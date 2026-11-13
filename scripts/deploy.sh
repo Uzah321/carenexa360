@@ -44,7 +44,7 @@
 
 set -euo pipefail
 
-REMOTE_HOST="root@187.7.20.140"
+REMOTE_HOST="root@72.62.132.32"
 PHP_FPM_SERVICE="php8.5-fpm"
 KEEP_BACKUPS=5
 
