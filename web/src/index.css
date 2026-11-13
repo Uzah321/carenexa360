@@ -20,6 +20,7 @@
   --color-coraltint: var(--coraltint);
   --color-limetint: var(--limetint);
   --color-ambertint: var(--ambertint);
+  --color-plumtint: var(--plumtint);
 
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
@@ -47,6 +48,7 @@
   --coraltint: oklch(0.955 0.028 27);
   --limetint: oklch(0.963 0.028 133);
   --ambertint: oklch(0.955 0.045 74);
+  --plumtint: oklch(0.955 0.035 305);
 }
 
 body {

@@ -26,6 +26,8 @@ export interface CreateIncidentInput {
   description: string;
   immediate_action?: string;
   assigned_to?: number | null;
+  /** Set when flagged from inside a visit — the API alerts managers by email. */
+  visit_id?: number | null;
 }
 
 export function useCreateIncident() {

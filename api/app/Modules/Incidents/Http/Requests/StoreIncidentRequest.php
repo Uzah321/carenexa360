@@ -32,6 +32,12 @@ class StoreIncidentRequest extends FormRequest
                 'integer',
                 Rule::exists('users', 'id')->where('tenant_id', $tenantId),
             ],
+            // Set when a carer flags a concern from inside a visit.
+            'visit_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('visits', 'id')->where('tenant_id', $tenantId),
+            ],
         ];
     }
 }

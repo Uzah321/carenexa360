@@ -26,6 +26,7 @@ export const REPORT_CATALOG: ReportCategory[] = [
       { label: "Review history", key: "review_history" },
       { label: "Visit history", key: "visit_history" },
       { label: "Missed visits", key: "missed_visits" },
+      { label: "Carer notes history (all carers' notes)", key: "carer_notes_history" },
       { label: "Daily notes", key: "daily_notes" },
       { label: "Family / contact activity", key: "family_contact_activity" },
       { label: "Admission / discharge history", key: "admission_discharge_history" },
@@ -35,6 +36,8 @@ export const REPORT_CATALOG: ReportCategory[] = [
     key: "care_delivery",
     label: "Care Delivery Reports",
     reports: [
+      { label: "Visit detail period (planned vs actual)", key: "visit_detail_period" },
+      { label: "Spoof report (visit verification)", key: "spoof_report" },
       { label: "Scheduled vs completed visits", key: "visit_status_breakdown" },
       { label: "Care tasks completed / not completed", key: "care_tasks" },
       { label: "Visit duration", key: "care_hours_delivered" },
@@ -84,6 +87,7 @@ export const REPORT_CATALOG: ReportCategory[] = [
     key: "incident_safeguarding",
     label: "Incident & Safeguarding Reports",
     reports: [
+      { label: "Incident report (all incidents)", key: "all_incidents" },
       { label: "Falls", key: "falls" },
       { label: "Medication errors", key: "medication_errors" },
       { label: "Injuries", key: "injuries" },
@@ -140,6 +144,7 @@ export const REPORT_CATALOG: ReportCategory[] = [
     key: "finance",
     label: "Finance Reports",
     reports: [
+      { label: "Visit detail period (invoicing & payroll check)", key: "visit_detail_period" },
       { label: "Invoices", key: "invoices" },
       { label: "Payments", key: "payments" },
       { label: "Outstanding balances", key: "outstanding_balances" },

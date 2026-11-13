@@ -615,7 +615,26 @@ export interface Visit {
   check_out_lat: number | null;
   check_out_lng: number | null;
   override_reason: string | null;
+  cancellation_reason?: string | null;
+  cancellation_notes?: string | null;
+  /** 0 = cancelled with no charge; null when the visit isn't cancelled. */
+  cancellation_charge_percent?: number | null;
+  cancelled_at?: string | null;
+  cancelled_by_name?: string | null;
+  /** Double-ups: every carer's place on the same call shares a group_key. */
+  group_key?: string | null;
+  carers_required?: number;
+  slot?: number;
+  co_carers?: VisitCoCarer[];
   created_at: string;
+}
+
+export interface VisitCoCarer {
+  visit_id: number;
+  slot: number;
+  carer_id: number | null;
+  carer_name: string | null;
+  status: VisitStatus;
 }
 
 export interface RouteStop {
@@ -796,10 +815,15 @@ export interface Observation {
 }
 
 export const INCIDENT_TYPES = [
-  "fall",
-  "medication_error",
-  "injury",
+  "accident",
   "behavioural",
+  "concern",
+  "fall",
+  "incident",
+  "medication_error",
+  "near_miss",
+  "safeguarding",
+  "injury",
   "missing_person",
   "property_damage",
   "staff_injury",
@@ -808,6 +832,36 @@ export const INCIDENT_TYPES = [
   "other",
 ] as const;
 export type IncidentType = (typeof INCIDENT_TYPES)[number];
+
+/** What a carer picks from when flagging something to a manager during a call. */
+export const CARER_CONCERN_CATEGORIES: IncidentType[] = [
+  "accident",
+  "behavioural",
+  "concern",
+  "fall",
+  "incident",
+  "medication_error",
+  "near_miss",
+  "safeguarding",
+];
+
+export const INCIDENT_TYPE_LABELS: Record<IncidentType, string> = {
+  accident: "Accident",
+  behavioural: "Behaviour",
+  concern: "Concern",
+  fall: "Fall",
+  incident: "Incident",
+  medication_error: "Medication",
+  near_miss: "Near miss",
+  safeguarding: "Safeguarding",
+  injury: "Injury",
+  missing_person: "Missing person",
+  property_damage: "Property damage",
+  staff_injury: "Staff injury",
+  infection: "Infection",
+  hospital_admission: "Hospital admission",
+  other: "Other",
+};
 
 export const INCIDENT_SEVERITIES = ["low", "medium", "high", "critical"] as const;
 export type IncidentSeverity = (typeof INCIDENT_SEVERITIES)[number];
@@ -826,6 +880,8 @@ export interface Incident {
   service_user_id: number | null;
   service_user_name?: string | null;
   type: IncidentType;
+  /** Set when a carer flagged it from inside a visit. */
+  visit_id?: number | null;
   severity: IncidentSeverity;
   description: string;
   immediate_action: string | null;

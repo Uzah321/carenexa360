@@ -41,10 +41,14 @@ class InvoiceController extends Controller
 
         $rate = (float) $request->validated('hourly_rate');
 
+        // Completed visits, plus any cancelled with "Charge" — some funders
+        // still pay for calls cancelled at short notice.
         $visits = Visit::where('service_user_id', $serviceUser->id)
-            ->where('status', 'completed')
+            ->where(fn ($q) => $q->where('status', 'completed')
+                ->orWhere(fn ($q) => $q->where('status', 'cancelled')->where('cancellation_charge_percent', '>', 0)))
             ->whereBetween('visit_date', [$request->validated('period_start'), $request->validated('period_end')])
             ->orderBy('visit_date')
+            ->orderBy('start_time')
             ->get();
 
         $invoice = DB::transaction(function () use ($request, $serviceUser, $visits, $rate) {
@@ -65,14 +69,26 @@ class InvoiceController extends Controller
             $subtotal = 0;
 
             foreach ($visits as $visit) {
-                $hours = WorkedHours::forVisit($visit);
+                $window = substr($visit->start_time, 0, 5).'–'.substr($visit->end_time, 0, 5);
+
+                if ($visit->isChargeableCancellation()) {
+                    // Nothing was delivered, so bill the planned time at the
+                    // charge percentage chosen when it was cancelled.
+                    $percent = (int) $visit->cancellation_charge_percent;
+                    $hours = round(WorkedHours::scheduledForVisit($visit) * $percent / 100, 2);
+                    $description = "Cancelled visit on {$visit->visit_date->toDateString()} ({$window}) — {$visit->cancellation_reason}, {$percent}% charge";
+                } else {
+                    $hours = WorkedHours::forVisit($visit);
+                    $description = "Visit on {$visit->visit_date->toDateString()} ({$window})";
+                }
+
                 $amount = round($hours * $rate, 2);
                 $subtotal += $amount;
 
                 $invoice->lineItems()->create([
                     'tenant_id' => $invoice->tenant_id,
                     'visit_id' => $visit->id,
-                    'description' => "Visit on {$visit->visit_date->toDateString()} ({$visit->start_time}–{$visit->end_time})",
+                    'description' => $description,
                     'quantity' => $hours,
                     'unit_rate' => $rate,
                     'amount' => $amount,

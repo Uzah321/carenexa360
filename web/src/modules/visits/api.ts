@@ -47,6 +47,9 @@ export interface CreateVisitInput {
     weekdays: number[];
     until: string;
   };
+  /** Double-ups: how many carers the call needs. carer_id fills place 1, additional_carer_ids the rest. */
+  carers_required?: number;
+  additional_carer_ids?: (number | null)[];
 }
 
 interface MutationResult<T> {
@@ -95,11 +98,20 @@ export function useUpdateVisit(visitId: number) {
   });
 }
 
-export function useUpdateVisitStatus() {
+export interface CancelVisitInput {
+  id: number;
+  reason: string;
+  notes?: string;
+  /** "Cancel visit – Charge" vs "Cancel visit – No charge". */
+  charge: boolean;
+}
+
+/** Cancels the visit (every carer's place, for a double-up) with a reason and charge choice. */
+export function useCancelVisit() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, status }: { id: number; status: string }) => {
-      const { data } = await apiClient.patch<{ data: Visit }>(`/visits/${id}`, { status });
+    mutationFn: async ({ id, ...input }: CancelVisitInput) => {
+      const { data } = await apiClient.post<{ data: Visit }>(`/visits/${id}/cancel`, input);
       return data.data;
     },
     onSuccess: () => {

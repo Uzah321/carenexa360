@@ -17,6 +17,7 @@ class IncidentResource extends JsonResource
                 fn () => $this->serviceUser ? trim("{$this->serviceUser->first_name} {$this->serviceUser->last_name}") : null
             ),
             'type' => $this->type,
+            'visit_id' => $this->visit_id,
             'severity' => $this->severity,
             'description' => $this->description,
             'immediate_action' => $this->immediate_action,

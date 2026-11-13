@@ -8,6 +8,7 @@ import { useCheckInDuty, useCheckOutDuty, useCurrentDutyPeriod } from "../../tra
 import { useLocationSharing } from "../../tracking/useLocationSharing";
 import { useVisits } from "../api";
 import { ClientAlertBadges } from "../components/ClientAlerts";
+import { TIME_BAND_LABEL, TIME_BAND_STYLE, timeBandFor } from "../timeBands";
 import { todayIso } from "../../../lib/dates";
 import { formatTime, getTenantPreferences } from "../../../lib/preferences";
 
@@ -166,15 +167,29 @@ export function MyDayPage() {
             <Link
               key={visit.id}
               to={`/visits/${visit.id}`}
-              className="block rounded-2xl border border-line bg-white p-4 transition-colors duration-150 hover:border-teal"
+              className="relative block overflow-hidden rounded-2xl border border-line bg-white p-4 pl-5 transition-colors duration-150 hover:border-teal"
             >
+              <span
+                className={`absolute inset-y-0 left-0 w-1.5 ${TIME_BAND_STYLE[timeBandFor(visit.start_time)].swatch}`}
+                aria-hidden
+              />
               <div className="flex items-center justify-between">
                 <span className="text-lg font-semibold text-ink">
                   {visit.start_time}–{visit.end_time}
+                  <span className="ml-2 text-xs font-medium text-inksoft">{TIME_BAND_LABEL[timeBandFor(visit.start_time)]}</span>
                 </span>
                 <StatusBadge label={visit.status.replaceAll("_", " ")} tone={STATUS_TONE[visit.status]} />
               </div>
               <div className="mt-1 text-sm text-inksoft">{visit.service_user_name ?? "—"}</div>
+              {(visit.carers_required ?? 1) > 1 && (
+                <div className="mt-1 text-xs font-medium text-ink">
+                  Double-up with{" "}
+                  {(visit.co_carers ?? []).map((c) => c.carer_name ?? "a carer still to be assigned").join(", ") || "another carer"}
+                </div>
+              )}
+              {visit.status === "cancelled" && visit.cancellation_reason && (
+                <div className="mt-1 text-xs text-inksoft">Cancelled: {visit.cancellation_reason}</div>
+              )}
               <ClientAlertBadges alerts={visit.client_alerts} />
               {visit.care_tasks.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1.5">

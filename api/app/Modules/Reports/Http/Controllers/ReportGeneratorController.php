@@ -4,6 +4,7 @@ namespace App\Modules\Reports\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Billing\Models\Invoice;
+use App\Modules\CareNotes\Models\CareNote;
 use App\Modules\CarePlanning\Models\CarePlan;
 use App\Modules\CarePlanning\Models\CarePlanRiskAssessment;
 use App\Modules\CarePlanning\Models\CarePlanSection;
@@ -30,6 +31,7 @@ use App\Modules\Staff\Models\StaffProfile;
 use App\Modules\Training\Models\TrainingRecord;
 use App\Modules\Visits\Models\Visit;
 use App\Support\Geo\Haversine;
+use App\Support\Scheduling\WorkedHours;
 use App\Support\Time\TenantClock;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -132,8 +134,11 @@ class ReportGeneratorController extends Controller
 
             // Care Delivery
             'visit_status_breakdown' => $this->visitStatusBreakdown($filters),
-            'cancelled_visits' => $this->visitList($filters, 'cancelled', 'Cancelled Visits'),
+            'cancelled_visits' => $this->cancelledVisits($filters),
             'late_visits' => $this->lateVisits($filters),
+            'visit_detail_period' => $this->visitDetailPeriod($filters),
+            'spoof_report' => $this->spoofReport($filters),
+            'carer_notes_history' => $this->carerNotesHistory($filters),
             'care_hours_delivered' => $this->careHoursDelivered($filters),
 
             // Medication
@@ -419,6 +424,304 @@ class ReportGeneratorController extends Controller
         ];
     }
 
+    /** Visits in the period, branch-scoped, oldest first. */
+    private function visitsInPeriod(array $filters)
+    {
+        return $this->scopeByBranch(
+            Visit::whereBetween('visit_date', [$filters['from'], $filters['to']]),
+            $filters['branch_id']
+        )->orderBy('visit_date')->orderBy('start_time')->orderBy('slot');
+    }
+
+    private function plannedMinutes(Visit $v): int
+    {
+        return max(0, $this->timeToMinutes($v->end_time) - $this->timeToMinutes($v->start_time));
+    }
+
+    private function hhmm(?string $time): string
+    {
+        return $time ? substr($time, 0, 5) : '—';
+    }
+
+    /** "1 of 2" for a double-up place, blank for an ordinary single-carer visit. */
+    private function place(Visit $v): string
+    {
+        return ($v->carers_required ?? 1) > 1 ? "{$v->slot} of {$v->carers_required}" : '';
+    }
+
+    /**
+     * Every visit with planned vs actual times — the one report to invoice,
+     * check payroll and audit visits from. Chargeable hours follow billing:
+     * actual time for a completed visit (planned if check-in/out is missing),
+     * the charged share of planned time for a cancellation with "Charge".
+     */
+    private function visitDetailPeriod(array $filters): array
+    {
+        $visits = $this->visitsInPeriod($filters)->with(['serviceUser.funder', 'carer'])->get();
+
+        return [
+            'title' => 'Visit Detail Period Report',
+            'columns' => [
+                ['key' => 'date', 'label' => 'Date'],
+                ['key' => 'client', 'label' => 'Client'],
+                ['key' => 'funder', 'label' => 'Funder'],
+                ['key' => 'carer', 'label' => 'Carer'],
+                ['key' => 'place', 'label' => 'Double-up'],
+                ['key' => 'planned', 'label' => 'Planned'],
+                ['key' => 'planned_mins', 'label' => 'Planned Mins'],
+                ['key' => 'actual_in', 'label' => 'Actual In'],
+                ['key' => 'actual_out', 'label' => 'Actual Out'],
+                ['key' => 'actual_mins', 'label' => 'Actual Mins'],
+                ['key' => 'variance', 'label' => 'Variance Mins'],
+                ['key' => 'status', 'label' => 'Status'],
+                ['key' => 'chargeable_hours', 'label' => 'Chargeable Hours'],
+                ['key' => 'cancellation', 'label' => 'Cancellation'],
+            ],
+            'rows' => $visits->map(function (Visit $v) {
+                $planned = $this->plannedMinutes($v);
+                $actual = $v->check_in_at && $v->check_out_at
+                    ? (int) round($v->check_in_at->floatDiffInMinutes($v->check_out_at))
+                    : null;
+
+                $chargeable = match (true) {
+                    $v->status === 'completed' => WorkedHours::forVisit($v),
+                    $v->isChargeableCancellation() => round(WorkedHours::scheduledForVisit($v) * $v->cancellation_charge_percent / 100, 2),
+                    default => 0,
+                };
+
+                return [
+                    'date' => $v->visit_date->toDateString(),
+                    'client' => $this->clientName($v->serviceUser),
+                    'funder' => $v->serviceUser?->funder?->name ?? ($v->serviceUser?->funding_source ? $this->label($v->serviceUser->funding_source) : '—'),
+                    'carer' => $v->carer->name ?? 'Unassigned',
+                    'place' => $this->place($v),
+                    'planned' => $this->hhmm($v->start_time).'–'.$this->hhmm($v->end_time),
+                    'planned_mins' => $planned,
+                    'actual_in' => $this->localTime($v->check_in_at),
+                    'actual_out' => $this->localTime($v->check_out_at),
+                    'actual_mins' => $actual ?? '—',
+                    'variance' => $actual === null ? '—' : $actual - $planned,
+                    'status' => str_replace('_', ' ', $v->status),
+                    'chargeable_hours' => $chargeable,
+                    'cancellation' => $v->status === 'cancelled'
+                        ? ($v->cancellation_reason ?? 'No reason recorded').' — '.($v->isChargeableCancellation() ? "charge {$v->cancellation_charge_percent}%" : 'no charge')
+                        : '',
+                ];
+            }),
+        ];
+    }
+
+    private function cancelledVisits(array $filters): array
+    {
+        $visits = $this->visitsInPeriod($filters)
+            ->where('status', 'cancelled')
+            ->with(['serviceUser', 'carer', 'cancelledBy'])
+            ->get();
+
+        return [
+            'title' => 'Cancelled Visits',
+            'columns' => [
+                ['key' => 'date', 'label' => 'Date'],
+                ['key' => 'client', 'label' => 'Client'],
+                ['key' => 'carer', 'label' => 'Carer'],
+                ['key' => 'time', 'label' => 'Time'],
+                ['key' => 'reason', 'label' => 'Reason'],
+                ['key' => 'notes', 'label' => 'Notes'],
+                ['key' => 'charge', 'label' => 'Charge'],
+                ['key' => 'cancelled_by', 'label' => 'Cancelled By'],
+                ['key' => 'cancelled_at', 'label' => 'Cancelled At'],
+            ],
+            'rows' => $visits->map(fn (Visit $v) => [
+                'date' => $v->visit_date->toDateString(),
+                'client' => $this->clientName($v->serviceUser),
+                'carer' => $v->carer->name ?? 'Unassigned',
+                'time' => $this->hhmm($v->start_time).'–'.$this->hhmm($v->end_time),
+                'reason' => $v->cancellation_reason ?? '—',
+                'notes' => $v->cancellation_notes ?: '—',
+                'charge' => $v->isChargeableCancellation() ? "Charge {$v->cancellation_charge_percent}%" : 'No charge',
+                'cancelled_by' => $v->cancelledBy->name ?? '—',
+                'cancelled_at' => $v->cancelled_at ? TenantClock::local($this->tenantId(), $v->cancelled_at)->format('Y-m-d H:i') : '—',
+            ]),
+        ];
+    }
+
+    /**
+     * Visits whose electronic record doesn't look right: started or finished
+     * late, much shorter than planned, checked in/out away from the client or
+     * with a poor GPS fix, completed without a check-in at all, or a
+     * double-up that fewer carers turned up to than it needed.
+     */
+    private function spoofReport(array $filters): array
+    {
+        $tenantId = $this->tenantId();
+        $grace = (int) TenantSettings::for($tenantId, 'late_arrival_minutes');
+        $shortPercent = (int) TenantSettings::for($tenantId, 'short_visit_percent');
+        $radius = (int) TenantSettings::for($tenantId, 'geofence_radius_meters');
+        $accuracyLimit = (int) TenantSettings::for($tenantId, 'gps_accuracy_max_meters');
+        $today = TenantClock::today($tenantId);
+
+        $visits = $this->visitsInPeriod($filters)
+            ->where('status', '!=', 'cancelled')
+            ->with(['serviceUser', 'carer'])
+            ->get();
+
+        $rows = collect();
+        $add = function (Visit $v, string $issue, string $detail) use ($rows) {
+            $rows->push([
+                'date' => $v->visit_date->toDateString(),
+                'client' => $this->clientName($v->serviceUser),
+                'carer' => $v->carer->name ?? 'Unassigned',
+                'planned' => $this->hhmm($v->start_time).'–'.$this->hhmm($v->end_time),
+                'actual' => $v->check_in_at ? $this->localTime($v->check_in_at).'–'.$this->localTime($v->check_out_at) : '—',
+                'issue' => $issue,
+                'detail' => $detail,
+                '_sort' => $v->visit_date->toDateString().' '.$v->start_time.' '.$v->id,
+            ]);
+        };
+
+        foreach ($visits as $v) {
+            $date = $v->visit_date->toDateString();
+
+            if ($v->status === 'completed' && ! $v->check_in_at) {
+                $add($v, 'No check-in', 'Marked completed without the carer checking in or out.');
+
+                continue;
+            }
+
+            if ($v->check_in_at) {
+                $lateBy = (int) round(($v->check_in_at->timestamp - TenantClock::wallClock($tenantId, $date, $v->start_time)->timestamp) / 60);
+                if ($lateBy > $grace) {
+                    $add($v, 'Late start', "Checked in {$lateBy} min after the planned start.");
+                }
+            }
+
+            if ($v->check_out_at) {
+                $lateBy = (int) round(($v->check_out_at->timestamp - TenantClock::wallClock($tenantId, $date, $v->end_time)->timestamp) / 60);
+                if ($lateBy > $grace) {
+                    $add($v, 'Late completion', "Checked out {$lateBy} min after the planned finish.");
+                }
+            }
+
+            $planned = $this->plannedMinutes($v);
+            if ($v->check_in_at && $v->check_out_at && $planned > 0) {
+                $actual = (int) round($v->check_in_at->floatDiffInMinutes($v->check_out_at));
+                if ($actual * 100 < $planned * $shortPercent) {
+                    $add($v, 'Short visit', sprintf('%d of %d planned minutes (%d%%).', $actual, $planned, round($actual * 100 / $planned)));
+                }
+            }
+
+            foreach (['in' => 'check-in', 'out' => 'check-out'] as $end => $label) {
+                if (! $v->{"check_{$end}_at"}) {
+                    continue;
+                }
+
+                $lat = $v->{"check_{$end}_lat"};
+                $lng = $v->{"check_{$end}_lng"};
+                $accuracy = $v->{"check_{$end}_accuracy"};
+
+                if ($lat === null || $lng === null) {
+                    $add($v, 'Location', "No location recorded at {$label}.");
+
+                    continue;
+                }
+
+                if ($v->serviceUser?->latitude && $v->serviceUser?->longitude) {
+                    $distance = (int) round(Haversine::distanceInMeters(
+                        (float) $v->serviceUser->latitude, (float) $v->serviceUser->longitude, (float) $lat, (float) $lng,
+                    ));
+                    if ($distance > $radius) {
+                        $override = $end === 'in' && $v->override_reason ? " Override reason: {$v->override_reason}" : '';
+                        $add($v, 'Location', "{$distance} m from the client's address at {$label} (limit {$radius} m).{$override}");
+                    }
+                }
+
+                if ($accuracy !== null && (float) $accuracy > $accuracyLimit) {
+                    $add($v, 'Location', sprintf('Poor GPS fix at %s (±%d m).', $label, round((float) $accuracy)));
+                }
+            }
+        }
+
+        // Double-ups: fewer carers completed the call than it needed. Only
+        // judged once the call is over (an earlier day, or every place closed).
+        $visits->whereNotNull('group_key')->groupBy('group_key')->each(function ($slots) use ($add, $today) {
+            $first = $slots->sortBy('slot')->first();
+            $finished = $first->visit_date->toDateString() < $today
+                || $slots->every(fn (Visit $s) => in_array($s->status, ['completed', 'missed'], true));
+            $required = (int) $first->carers_required;
+            $completed = $slots->where('status', 'completed');
+
+            if ($finished && $completed->count() < $required) {
+                $missing = $slots->where('status', '!=', 'completed')
+                    ->map(fn (Visit $s) => $s->carer->name ?? 'unassigned place')
+                    ->implode(', ');
+                $add(
+                    $completed->first() ?? $first,
+                    'Fewer carers than required',
+                    "{$completed->count()} of {$required} carers completed the call".($missing ? " (not completed: {$missing})." : '.'),
+                );
+            }
+        });
+
+        return [
+            'title' => 'Spoof Report',
+            'columns' => [
+                ['key' => 'date', 'label' => 'Date'],
+                ['key' => 'client', 'label' => 'Client'],
+                ['key' => 'carer', 'label' => 'Carer'],
+                ['key' => 'planned', 'label' => 'Planned'],
+                ['key' => 'actual', 'label' => 'Actual'],
+                ['key' => 'issue', 'label' => 'Issue'],
+                ['key' => 'detail', 'label' => 'Detail'],
+            ],
+            'rows' => $rows->sortBy('_sort')->map(fn ($row) => collect($row)->except('_sort')->all())->values(),
+        ];
+    }
+
+    /**
+     * Everything carers wrote about their visits: the note on each visit and
+     * every care note (text or voice) — the "History" view of a client's care.
+     */
+    private function carerNotesHistory(array $filters): array
+    {
+        $visitNotes = $this->visitsInPeriod($filters)
+            ->whereNotNull('notes')->where('notes', '!=', '')
+            ->with(['serviceUser', 'carer'])
+            ->get()
+            ->map(fn (Visit $v) => [
+                'when' => $v->visit_date->toDateString().' '.($v->check_out_at ? $this->localTime($v->check_out_at) : $this->hhmm($v->start_time)),
+                'client' => $this->clientName($v->serviceUser),
+                'carer' => $v->carer->name ?? '—',
+                'visit' => $v->visit_date->toDateString().' '.$this->hhmm($v->start_time).'–'.$this->hhmm($v->end_time),
+                'source' => 'Visit note',
+                'note' => $v->notes,
+            ]);
+
+        $careNotes = $this->scopeByBranch(CareNote::whereBetween('created_at', $this->utcRange($filters)), $filters['branch_id'])
+            ->with(['serviceUser', 'author', 'visit'])
+            ->get()
+            ->map(fn (CareNote $n) => [
+                'when' => TenantClock::local($this->tenantId(), $n->created_at)->format('Y-m-d H:i'),
+                'client' => $this->clientName($n->serviceUser),
+                'carer' => $n->author->name ?? '—',
+                'visit' => $n->visit ? $n->visit->visit_date->toDateString().' '.$this->hhmm($n->visit->start_time).'–'.$this->hhmm($n->visit->end_time) : '—',
+                'source' => $n->audio_path ? 'Voice note' : 'Care note',
+                'note' => $n->caption ?: ($n->audio_path ? '(voice recording)' : '—'),
+            ]);
+
+        return [
+            'title' => 'Carer Notes History',
+            'columns' => [
+                ['key' => 'when', 'label' => 'Date/Time'],
+                ['key' => 'client', 'label' => 'Client'],
+                ['key' => 'carer', 'label' => 'Carer'],
+                ['key' => 'visit', 'label' => 'Visit'],
+                ['key' => 'source', 'label' => 'Type'],
+                ['key' => 'note', 'label' => 'Note'],
+            ],
+            'rows' => $visitNotes->concat($careNotes)->sortBy('when')->values(),
+        ];
+    }
+
     private function careHoursDelivered(array $filters): array
     {
         $visits = $this->scopeByBranch(
@@ -498,19 +801,23 @@ class ReportGeneratorController extends Controller
                 ['key' => 'when', 'label' => 'Date/Time'],
                 ['key' => 'client', 'label' => 'Client'],
                 ['key' => 'medication', 'label' => 'Medication'],
+                ['key' => 'dose', 'label' => 'Dose'],
                 ['key' => 'due', 'label' => 'Dose Due'],
                 ['key' => 'status', 'label' => 'Status'],
                 ['key' => 'reason', 'label' => 'Reason Not Given'],
+                ['key' => 'notes', 'label' => 'Notes'],
                 ['key' => 'stock_checked', 'label' => 'Stock Checked'],
                 ['key' => 'administered_by', 'label' => 'Administered By'],
             ],
             'rows' => $administrations->map(fn (MedicationAdministration $m) => [
-                'when' => ($m->administered_at ?? $m->created_at)->format('Y-m-d H:i'),
+                'when' => TenantClock::local($this->tenantId(), $m->administered_at ?? $m->created_at)->format('Y-m-d H:i'),
                 'client' => $this->clientName($m->medication?->serviceUser),
                 'medication' => $m->medication?->name ?? '—',
+                'dose' => trim(($m->medication?->dose ?? '').' '.($m->medication?->strength ?? '')) ?: '—',
                 'due' => $m->scheduled_time ?? '—',
                 'status' => str_replace('_', ' ', $m->status),
                 'reason' => $m->not_given_reason ? str_replace('_', ' ', $m->not_given_reason) : '—',
+                'notes' => $m->notes ?: '—',
                 'stock_checked' => $m->stock_checked === null ? '—' : ($m->stock_checked ? 'Yes' : 'No'),
                 'administered_by' => $m->administeredBy->name ?? '—',
             ]),
@@ -907,7 +1214,7 @@ class ReportGeneratorController extends Controller
                 ->when($type, fn ($q) => $q->where('type', $type)),
             $filters['branch_id']
         )
-            ->with('serviceUser')
+            ->with(['serviceUser', 'reportedBy'])
             ->orderByDesc('created_at')
             ->get();
 
@@ -918,13 +1225,21 @@ class ReportGeneratorController extends Controller
                 ['key' => 'client', 'label' => 'Client'],
                 ['key' => 'type', 'label' => 'Type'],
                 ['key' => 'severity', 'label' => 'Severity'],
+                ['key' => 'description', 'label' => 'What Happened'],
+                ['key' => 'action', 'label' => 'Action Taken'],
+                ['key' => 'reported_by', 'label' => 'Reported By'],
+                ['key' => 'source', 'label' => 'Raised'],
                 ['key' => 'status', 'label' => 'Status'],
             ],
             'rows' => $incidents->map(fn (Incident $i) => [
-                'date' => $i->created_at->format('Y-m-d'),
+                'date' => TenantClock::local($this->tenantId(), $i->created_at)->format('Y-m-d H:i'),
                 'client' => $i->serviceUser ? $this->clientName($i->serviceUser) : '—',
                 'type' => str_replace('_', ' ', $i->type),
                 'severity' => str_replace('_', ' ', $i->severity),
+                'description' => $i->description ?: '—',
+                'action' => $i->immediate_action ?: '—',
+                'reported_by' => $i->reportedBy->name ?? '—',
+                'source' => $i->visit_id ? 'During a visit' : 'Office',
                 'status' => str_replace('_', ' ', $i->status),
             ]),
         ];

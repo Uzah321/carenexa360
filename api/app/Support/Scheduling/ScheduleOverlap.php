@@ -25,6 +25,8 @@ class ScheduleOverlap
         $visitConflict = Visit::withoutTenantScope()
             ->where('tenant_id', $tenantId)
             ->where('carer_id', $userId)
+            // A cancelled call frees the carer's time for something else.
+            ->where('status', '!=', 'cancelled')
             ->where('visit_date', $date)
             ->where('start_time', '<', $endTime)
             ->where('end_time', '>', $startTime)

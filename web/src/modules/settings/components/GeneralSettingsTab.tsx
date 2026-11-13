@@ -3,14 +3,16 @@ import { Alert, Button, Card, CardBody, CardHeader, FormField, Input } from "../
 import type { EffectiveTenantSettings } from "../defaults";
 import { useSaveSettings } from "./useSaveSettings";
 
-type NumericKey = Exclude<keyof EffectiveTenantSettings, "care_pathway" | "reference_data" | "session_timeout_minutes">;
+type FlatKey = Exclude<keyof EffectiveTenantSettings, "care_pathway" | "reference_data">;
 
 interface FieldDef {
-  key: NumericKey | "session_timeout_minutes";
+  key: FlatKey;
   label: string;
   help: string;
-  min: number;
-  max: number;
+  /** "time" fields hold an HH:MM string; everything else is a number. */
+  type?: "number" | "time";
+  min?: number;
+  max?: number;
   step?: string;
   optional?: boolean;
 }
@@ -29,9 +31,53 @@ const GROUPS: { title: string; fields: FieldDef[] }[] = [
       {
         key: "late_arrival_minutes",
         label: "Late arrival grace (minutes)",
-        help: "How long after the start time a visit check-in or shift clock-in still counts as on time. Used by Late Visits, Staff Attendance and the Service Quality Indicators.",
+        help: "How long after the start (or finish) time a visit check-in (or check-out) or shift clock-in still counts as on time. Used by Late Visits, the Spoof report, Staff Attendance and the Service Quality Indicators.",
         min: 0,
         max: 120,
+      },
+      {
+        key: "short_visit_percent",
+        label: "Short visit threshold (% of planned time)",
+        help: "A visit shorter than this share of its planned length is flagged on the Spoof report — e.g. 75 flags a 30-minute call that lasted under 23 minutes.",
+        min: 10,
+        max: 100,
+      },
+      {
+        key: "gps_accuracy_max_meters",
+        label: "GPS accuracy limit (metres)",
+        help: "A check-in or check-out whose GPS fix is less precise than this is flagged on the Spoof report.",
+        min: 10,
+        max: 1000,
+      },
+      {
+        key: "cancellation_charge_percent",
+        label: "Cancellation charge (% of the visit)",
+        help: "How much of a visit is billed when it's cancelled with \"Cancel visit – Charge\". \"No charge\" cancellations are never billed.",
+        min: 1,
+        max: 100,
+      },
+    ],
+  },
+  {
+    title: "Schedule colours",
+    fields: [
+      {
+        key: "visit_band_lunch_from",
+        type: "time",
+        label: "Lunch calls start at",
+        help: "Calls starting before this are morning calls (yellow); from this time they're lunch calls (green).",
+      },
+      {
+        key: "visit_band_tea_from",
+        type: "time",
+        label: "Tea calls start at",
+        help: "From this time, calls are tea-time calls (blue).",
+      },
+      {
+        key: "visit_band_evening_from",
+        type: "time",
+        label: "Evening / bed calls start at",
+        help: "From this time, calls are evening and bedtime calls (purple).",
       },
     ],
   },
@@ -154,11 +200,15 @@ function GeneralSettingsForm({
 
   async function handleSave(event: FormEvent) {
     event.preventDefault();
-    const settings: Record<string, number | null> = {};
+    const settings: Record<string, number | string | null> = {};
     for (const group of GROUPS) {
       for (const field of group.fields) {
         const raw = values[field.key] ?? "";
-        settings[field.key] = raw === "" && field.optional ? null : Number(raw);
+        if (field.type === "time") {
+          settings[field.key] = raw.slice(0, 5);
+        } else {
+          settings[field.key] = raw === "" && field.optional ? null : Number(raw);
+        }
       }
     }
     await save({ settings });
@@ -186,10 +236,10 @@ function GeneralSettingsForm({
                   <FormField label={field.label} htmlFor={`setting-${field.key}`}>
                     <Input
                       id={`setting-${field.key}`}
-                      type="number"
+                      type={field.type === "time" ? "time" : "number"}
                       min={field.min}
                       max={field.max}
-                      step={field.step ?? "1"}
+                      step={field.type === "time" ? undefined : (field.step ?? "1")}
                       required={!field.optional}
                       placeholder={field.optional ? "Not set" : undefined}
                       value={values[field.key] ?? ""}

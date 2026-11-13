@@ -18,6 +18,18 @@ class TenantSettings
         // Visits & GPS
         'geofence_radius_meters' => 100,
         'late_arrival_minutes' => 10,
+        // Spoof report: a visit shorter than this share of its planned length,
+        // or a check-in/out whose GPS fix is less precise than this, is flagged.
+        'short_visit_percent' => 75,
+        'gps_accuracy_max_meters' => 100,
+        // What share of the visit is billed when it's cancelled with "Charge".
+        'cancellation_charge_percent' => 100,
+
+        // Schedule colours: when each part of the day starts (HH:MM). Anything
+        // before lunch counts as a morning call.
+        'visit_band_lunch_from' => '11:00',
+        'visit_band_tea_from' => '15:00',
+        'visit_band_evening_from' => '18:00',
 
         // Workforce
         'overtime_weekly_hours' => 40,
@@ -75,12 +87,20 @@ class TenantSettings
             'vaccines' => [
                 'Influenza (annual)', 'COVID-19', 'Pneumococcal', 'Shingles', 'RSV', 'Tetanus, diphtheria and polio', 'Hepatitis B',
             ],
+            'cancellation_reasons' => [
+                'Unable to gain entry', 'Service user away from home', 'Client refused visit', 'Forgot to log in or out',
+                'Office notified', 'No reply', 'Planned absence', 'Cancellation – informal carer without correct notice',
+                'Cancellation – with correct notice', 'Cancellation – without correct notice', 'Delivered',
+                'Door-stop refusal', 'Emergency hospital admission', 'Missed visit – no service provided', 'Reablement',
+                'Respite', 'Scheduled hospital admission', 'Unplanned / emergency care', 'Other',
+            ],
         ],
     ];
 
     public const REFERENCE_LISTS = [
         'care_tasks', 'skills', 'job_titles', 'staff_document_categories', 'client_document_categories',
         'medication_routes', 'medication_forms', 'equipment', 'medical_conditions', 'allergens', 'vaccines',
+        'cancellation_reasons',
     ];
 
     /** Validation rules for a settings update (all optional — only what's sent is saved). */
@@ -90,6 +110,12 @@ class TenantSettings
             'settings' => ['sometimes', 'array'],
             'settings.geofence_radius_meters' => ['sometimes', 'integer', 'min:10', 'max:2000'],
             'settings.late_arrival_minutes' => ['sometimes', 'integer', 'min:0', 'max:120'],
+            'settings.short_visit_percent' => ['sometimes', 'integer', 'min:10', 'max:100'],
+            'settings.gps_accuracy_max_meters' => ['sometimes', 'integer', 'min:10', 'max:1000'],
+            'settings.cancellation_charge_percent' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            'settings.visit_band_lunch_from' => ['sometimes', 'date_format:H:i'],
+            'settings.visit_band_tea_from' => ['sometimes', 'date_format:H:i'],
+            'settings.visit_band_evening_from' => ['sometimes', 'date_format:H:i'],
             'settings.overtime_weekly_hours' => ['sometimes', 'numeric', 'min:1', 'max:100'],
             'settings.mileage_rate_per_mile' => ['sometimes', 'numeric', 'min:0', 'max:10'],
             'settings.training_expiry_warning_days' => ['sometimes', 'integer', 'min:1', 'max:180'],

@@ -14,6 +14,7 @@ export const REFERENCE_LISTS = [
   "medical_conditions",
   "allergens",
   "vaccines",
+  "cancellation_reasons",
 ] as const;
 export type ReferenceList = (typeof REFERENCE_LISTS)[number];
 
@@ -28,6 +29,13 @@ export interface CarePathwaySettings {
 export interface EffectiveTenantSettings {
   geofence_radius_meters: number;
   late_arrival_minutes: number;
+  short_visit_percent: number;
+  gps_accuracy_max_meters: number;
+  cancellation_charge_percent: number;
+  /** "HH:MM" — when each part of the day starts, for the schedule's colours. */
+  visit_band_lunch_from: string;
+  visit_band_tea_from: string;
+  visit_band_evening_from: string;
   overtime_weekly_hours: number;
   mileage_rate_per_mile: number;
   training_expiry_warning_days: number;
@@ -42,6 +50,12 @@ export interface EffectiveTenantSettings {
 export const DEFAULT_SETTINGS: EffectiveTenantSettings = {
   geofence_radius_meters: 100,
   late_arrival_minutes: 10,
+  short_visit_percent: 75,
+  gps_accuracy_max_meters: 100,
+  cancellation_charge_percent: 100,
+  visit_band_lunch_from: "11:00",
+  visit_band_tea_from: "15:00",
+  visit_band_evening_from: "18:00",
   overtime_weekly_hours: 40,
   mileage_rate_per_mile: 0.45,
   training_expiry_warning_days: 30,
@@ -86,6 +100,13 @@ export const DEFAULT_SETTINGS: EffectiveTenantSettings = {
     vaccines: [
       "Influenza (annual)", "COVID-19", "Pneumococcal", "Shingles", "RSV", "Tetanus, diphtheria and polio", "Hepatitis B",
     ],
+    cancellation_reasons: [
+      "Unable to gain entry", "Service user away from home", "Client refused visit", "Forgot to log in or out",
+      "Office notified", "No reply", "Planned absence", "Cancellation – informal carer without correct notice",
+      "Cancellation – with correct notice", "Cancellation – without correct notice", "Delivered",
+      "Door-stop refusal", "Emergency hospital admission", "Missed visit – no service provided", "Reablement",
+      "Respite", "Scheduled hospital admission", "Unplanned / emergency care", "Other",
+    ],
   },
 };
 
@@ -101,4 +122,5 @@ export const REFERENCE_LIST_LABELS: Record<ReferenceList, { label: string; usedF
   medical_conditions: { label: "Medical conditions", usedFor: "Offered when recording conditions, mental health and family history." },
   allergens: { label: "Allergens", usedFor: "Offered when recording a client's allergies." },
   vaccines: { label: "Vaccines", usedFor: "Offered when recording a client's immunisations." },
+  cancellation_reasons: { label: "Cancellation reasons", usedFor: "Offered when cancelling a visit, and shown on the Cancelled Visits and Visit Detail Period reports." },
 };

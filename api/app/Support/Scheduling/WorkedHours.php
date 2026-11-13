@@ -24,6 +24,12 @@ class WorkedHours
         return self::scheduledHours($visit->start_time, $visit->end_time);
     }
 
+    /** A visit's planned duration, whatever actually happened. */
+    public static function scheduledForVisit(Visit $visit): float
+    {
+        return self::scheduledHours($visit->start_time, $visit->end_time);
+    }
+
     /**
      * A shift's scheduled duration — Shift has no check-in/check-out
      * concept, so this is always the scheduled window.

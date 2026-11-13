@@ -4,6 +4,7 @@ import { useStaff } from "../../staff/api";
 import { VISIT_PRIORITIES, deliversVisits, type Visit } from "../../../lib/types";
 import { useUpdateVisit, type UpdateVisitInput } from "../api";
 import { tenantSettings } from "../../../lib/preferences";
+import { CancelVisitModal } from "./CancelVisitModal";
 
 function visitToEditForm(visit: Visit): UpdateVisitInput {
   return {
@@ -33,6 +34,8 @@ export function EditVisitModal({ visit, onClose }: { visit: Visit | null; onClos
   const [error, setError] = useState<string | null>(null);
   const { data: staff } = useStaff(1, 500);
   const updateVisit = useUpdateVisit(visit?.id ?? 0);
+  // Cancelling needs a reason and a charge choice, so it has its own dialog.
+  const [cancelling, setCancelling] = useState<Visit | null>(null);
 
   useEffect(() => {
     if (visit) {
@@ -40,6 +43,9 @@ export function EditVisitModal({ visit, onClose }: { visit: Visit | null; onClos
       setError(null);
     }
   }, [visit]);
+
+  const carersRequired = visit?.carers_required ?? 1;
+  const canCancel = visit && ["scheduled", "in_progress"].includes(visit.status);
 
   async function handleEdit(event: FormEvent) {
     event.preventDefault();
@@ -54,19 +60,27 @@ export function EditVisitModal({ visit, onClose }: { visit: Visit | null; onClos
   }
 
   return (
+    <>
     <Modal
-      isOpen={Boolean(visit)}
+      isOpen={Boolean(visit) && !cancelling}
       onClose={onClose}
       title="Edit Visit"
       footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button form="edit-visit-form" type="submit" isLoading={updateVisit.isPending}>
-            Save
-          </Button>
-        </>
+        <div className="flex w-full flex-wrap items-center gap-2">
+          {canCancel && (
+            <Button variant="danger" onClick={() => setCancelling(visit)}>
+              Cancel visit…
+            </Button>
+          )}
+          <div className="ml-auto flex gap-2">
+            <Button variant="secondary" onClick={onClose}>
+              Close
+            </Button>
+            <Button form="edit-visit-form" type="submit" isLoading={updateVisit.isPending}>
+              Save
+            </Button>
+          </div>
+        </div>
       }
     >
       <form id="edit-visit-form" onSubmit={handleEdit}>
@@ -74,6 +88,21 @@ export function EditVisitModal({ visit, onClose }: { visit: Visit | null; onClos
           <div className="mb-4">
             <Alert tone="danger">{error}</Alert>
           </div>
+        )}
+        {carersRequired > 1 && (
+          <p className="mb-4 rounded-xl bg-paper px-3 py-2 text-xs text-inksoft">
+            Place {visit?.slot ?? 1} of {carersRequired} on a double-up call
+            {(visit?.co_carers ?? []).length > 0 &&
+              ` with ${(visit?.co_carers ?? []).map((c) => c.carer_name ?? "an unassigned place").join(", ")}`}
+            . Changing the date or time moves every carer's place on the call.
+          </p>
+        )}
+        {visit?.status === "cancelled" && (
+          <p className="mb-4 rounded-xl bg-paper px-3 py-2 text-xs text-inksoft">
+            Cancelled: {visit.cancellation_reason ?? "no reason recorded"} ·{" "}
+            {visit.cancellation_charge_percent ? `charged ${visit.cancellation_charge_percent}%` : "no charge"}. Set the
+            status back to Scheduled to reinstate it.
+          </p>
         )}
         <FormField label="Carer" htmlFor="edit-visit-carer">
           <Select
@@ -146,7 +175,8 @@ export function EditVisitModal({ visit, onClose }: { visit: Visit | null; onClos
             <option value="in_progress">In progress</option>
             <option value="completed">Completed</option>
             <option value="missed">Missed</option>
-            <option value="cancelled">Cancelled</option>
+            {/* Cancelling goes through "Cancel visit…" so the reason and charge are recorded. */}
+            {visit?.status === "cancelled" && <option value="cancelled">Cancelled</option>}
           </Select>
         </FormField>
         <FormField label="Care tasks" htmlFor="edit-visit-tasks">
@@ -167,5 +197,11 @@ export function EditVisitModal({ visit, onClose }: { visit: Visit | null; onClos
         </FormField>
       </form>
     </Modal>
+    <CancelVisitModal
+      visit={cancelling}
+      onClose={() => setCancelling(null)}
+      onCancelled={onClose}
+    />
+    </>
   );
 }

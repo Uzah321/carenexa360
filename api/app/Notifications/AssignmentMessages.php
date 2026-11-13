@@ -47,6 +47,28 @@ class AssignmentMessages
         return new AssignmentNotification('incident', 'Incident assigned to you', $lines, 'View Incidents', '/incidents');
     }
 
+    public static function concernFlagged(Incident $incident, \App\Models\User $reporter): AssignmentNotification
+    {
+        $incident->loadMissing(['serviceUser', 'visit']);
+        $lines = [
+            "{$reporter->name} has flagged a concern during a visit.",
+            'Category: '.self::label($incident->type),
+            'Severity: '.self::label($incident->severity),
+        ];
+        if ($incident->serviceUser) {
+            $lines[] = 'Client: '.self::name($incident->serviceUser);
+        }
+        if ($incident->visit) {
+            $lines[] = 'Visit: '.$incident->visit->visit_date->toDateString().' '.substr($incident->visit->start_time, 0, 5).'–'.substr($incident->visit->end_time, 0, 5);
+        }
+        $lines[] = 'What happened: '.str($incident->description)->limit(300);
+        if ($incident->immediate_action) {
+            $lines[] = 'Action taken: '.str($incident->immediate_action)->limit(200);
+        }
+
+        return new AssignmentNotification('concern_flagged', 'Concern flagged by '.$reporter->name, $lines, 'View Incidents', '/incidents');
+    }
+
     public static function complaint(Complaint $complaint): AssignmentNotification
     {
         $complaint->loadMissing('serviceUser');

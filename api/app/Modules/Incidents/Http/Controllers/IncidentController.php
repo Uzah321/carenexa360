@@ -3,10 +3,12 @@
 namespace App\Modules\Incidents\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Modules\Incidents\Http\Requests\StoreIncidentRequest;
 use App\Modules\Incidents\Http\Requests\UpdateIncidentRequest;
 use App\Modules\Incidents\Http\Resources\IncidentResource;
 use App\Modules\Incidents\Models\Incident;
+use App\Modules\Visits\Models\Visit;
 use App\Notifications\AssignmentMessages;
 use App\Support\AssignmentNotifier;
 use Illuminate\Http\Request;
@@ -27,14 +29,28 @@ class IncidentController extends Controller
 
     public function store(StoreIncidentRequest $request)
     {
+        $attributes = $request->validated();
+
+        // Flagged from a visit: it's about that visit's client.
+        $visit = isset($attributes['visit_id']) ? Visit::find($attributes['visit_id']) : null;
+        if ($visit) {
+            $attributes['service_user_id'] = $visit->service_user_id;
+        }
+
         $incident = Incident::create([
-            ...$request->validated(),
+            ...$attributes,
             'tenant_id' => $request->user()->tenant_id,
             'status' => 'reported',
             'reported_by' => $request->user()->id,
         ]);
 
         AssignmentNotifier::notify($incident->assigned_to, AssignmentMessages::incident($incident));
+
+        // A carer flagging something during a call needs a manager to see it
+        // now, not whenever someone next opens the Incidents page.
+        if ($visit) {
+            $this->alertManagers($incident, $request->user());
+        }
 
         return (new IncidentResource($incident->load(['serviceUser', 'reportedBy', 'assignedTo'])))
             ->response()
@@ -89,5 +105,21 @@ class IncidentController extends Controller
         $incident->update(['archived_at' => $validated['archived'] ? now() : null]);
 
         return new IncidentResource($incident->fresh()->load(['serviceUser', 'reportedBy', 'assignedTo', 'reviewedBy']));
+    }
+
+    /** Emails the organisation's managers (not the reporter) about a concern flagged from a visit. */
+    protected function alertManagers(Incident $incident, User $reporter): void
+    {
+        $managers = User::where('tenant_id', $incident->tenant_id)
+            ->whereKeyNot($reporter->id)
+            ->whereKeyNot($incident->assigned_to ?? 0) // already told by the assignment email
+            ->whereHas('roles', fn ($q) => $q
+                ->whereIn('name', Incident::CONCERN_ALERT_ROLES)
+                ->where('roles.tenant_id', $incident->tenant_id))
+            ->get();
+
+        $message = AssignmentMessages::concernFlagged($incident, $reporter);
+
+        $managers->each(fn (User $manager) => AssignmentNotifier::notify($manager, $message));
     }
 }

@@ -45,6 +45,7 @@ use App\Modules\Tracking\Http\Controllers\DutyPeriodController;
 use App\Modules\Training\Http\Controllers\TrainingCourseController;
 use App\Modules\Training\Http\Controllers\TrainingRecordController;
 use App\Modules\Visits\Http\Controllers\RouteController;
+use App\Modules\Visits\Http\Controllers\VisitCancellationController;
 use App\Modules\Visits\Http\Controllers\VisitCheckInController;
 use App\Modules\Visits\Http\Controllers\VisitController;
 use Illuminate\Support\Facades\Route;
@@ -269,6 +270,7 @@ Route::prefix('v1')->group(function () {
                 Route::post('/', [VisitController::class, 'store']);
                 Route::get('/{visit}', [VisitController::class, 'show']);
                 Route::patch('/{visit}', [VisitController::class, 'update']);
+                Route::post('/{visit}/cancel', [VisitCancellationController::class, 'store']);
                 Route::post('/{visit}/check-in', [VisitCheckInController::class, 'checkIn']);
                 Route::post('/{visit}/check-out', [VisitCheckInController::class, 'checkOut']);
             });

@@ -3,13 +3,36 @@ import { useEffect, useMemo, useState } from "react";
 import { Alert, Card, CardBody, CardHeader, DataTable, EmptyState, PageHeader, Select, type Column } from "../../../design-system";
 import { useAuth } from "../../../lib/auth-context";
 import { useBranches } from "../../organization/api";
-import { useGenerateReport } from "../api";
+import { useGenerateReport, type GeneratedReport } from "../api";
 import { REPORT_CATALOG, type ReportDef } from "../reportCatalog";
 import { startOfMonthIso, todayIso } from "../../../lib/dates";
 import { branchOptionLabel } from "../../organization/branchLabel";
 
 function firstAvailable(reports: ReportDef[]): ReportDef | null {
   return reports.find((r) => r.key) ?? null;
+}
+
+function csvCell(value: string | number | null | undefined): string {
+  const text = value === null || value === undefined ? "" : String(value);
+  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+}
+
+/** The generated report as a CSV file — opens straight in Excel for invoicing, payroll checks and audits. */
+function downloadCsv(report: GeneratedReport) {
+  const lines = [
+    report.columns.map((c) => csvCell(c.label)).join(","),
+    ...report.rows.map((row) => report.columns.map((c) => csvCell(row[c.key])).join(",")),
+  ];
+  // Leading BOM so Excel reads it as UTF-8 (names, "–" dashes, "£").
+  const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `${report.key}_${report.filters.from}_to_${report.filters.to}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
 }
 
 export function ReportsPage() {
@@ -62,7 +85,7 @@ export function ReportsPage() {
       <div className="print:hidden">
         <PageHeader
           title="Reports"
-          description="Choose a report, filter by date, generate it, then download a PDF."
+          description="Choose a report, filter by date, generate it, then download it as a PDF or a CSV spreadsheet."
         />
 
         <Card className="mb-4">
@@ -141,6 +164,18 @@ export function ReportsPage() {
                 >
                   <Download className="h-4 w-4" aria-hidden />
                   Download PDF
+                </button>
+              )}
+              {report && (
+                <button
+                  type="button"
+                  onClick={() => downloadCsv(report)}
+                  disabled={report.rows.length === 0}
+                  title="A spreadsheet of this report — opens in Excel"
+                  className="flex items-center gap-1.5 rounded-full bg-tealtint px-4 py-2 text-sm font-semibold text-teal transition-colors duration-150 hover:bg-tealtint/80 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Download className="h-4 w-4" aria-hidden />
+                  Download CSV
                 </button>
               )}
             </div>

@@ -13,7 +13,10 @@ import {
   Textarea,
 } from "../../../design-system";
 import { useCheckIn, useCheckOut, useUpdateVisit, useVisit } from "../api";
+import { CancelVisitModal } from "../components/CancelVisitModal";
 import { ClientAlertsPanel } from "../components/ClientAlerts";
+import { FlagConcernModal } from "../components/FlagConcernModal";
+import { TIME_BAND_LABEL, TIME_BAND_STYLE, timeBandFor } from "../timeBands";
 import { useCurrentDutyPeriod } from "../../tracking/api";
 import { useAuth } from "../../../lib/auth-context";
 import { ROSTERING_ROLES } from "../../../lib/types";
@@ -44,6 +47,10 @@ export function VisitDetailPage() {
   const { user, hasAnyRole } = useAuth();
   const { data: dutyPeriod } = useCurrentDutyPeriod();
   const canStartVisit = Boolean(dutyPeriod) || hasAnyRole(ROSTERING_ROLES) || !user;
+
+  const canCancel = hasAnyRole(ROSTERING_ROLES);
+  const [isCancelOpen, setIsCancelOpen] = useState(false);
+  const [isConcernOpen, setIsConcernOpen] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
   const [overrideReason, setOverrideReason] = useState("");
@@ -138,15 +145,46 @@ export function VisitDetailPage() {
     );
   }
 
+  const band = timeBandFor(visit.start_time);
+  const carersRequired = visit.carers_required ?? 1;
+  const isCancelled = visit.status === "cancelled";
+
   return (
     <div>
       <PageHeader
         title={`Visit — ${visit.service_user_name}`}
         breadcrumbs={[{ label: "Visits", to: "/visits" }, { label: `#${visit.id}` }]}
-        actions={<StatusBadge label={visit.status.replaceAll("_", " ")} tone={STATUS_TONE[visit.status]} />}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge label={visit.status.replaceAll("_", " ")} tone={STATUS_TONE[visit.status]} />
+            {!isCancelled && (
+              <Button variant="secondary" onClick={() => setIsConcernOpen(true)}>
+                Flag a concern
+              </Button>
+            )}
+            {canCancel && ["scheduled", "in_progress"].includes(visit.status) && (
+              <Button variant="danger" onClick={() => setIsCancelOpen(true)}>
+                Cancel visit
+              </Button>
+            )}
+          </div>
+        }
       />
 
       <ClientAlertsPanel alerts={visit.client_alerts} />
+
+      {isCancelled && (
+        <div className="mb-4">
+          <Alert tone="warning" title="This visit was cancelled">
+            {visit.cancellation_reason ?? "No reason was recorded."}
+            {" · "}
+            {visit.cancellation_charge_percent ? `Charged at ${visit.cancellation_charge_percent}%` : "No charge"}
+            {visit.cancelled_by_name ? ` · by ${visit.cancelled_by_name}` : ""}
+            {visit.cancelled_at ? ` on ${formatDateTime(visit.cancelled_at)}` : ""}
+            {visit.cancellation_notes && <span className="mt-1 block">{visit.cancellation_notes}</span>}
+          </Alert>
+        </div>
+      )}
 
       <Card>
         <CardHeader>Visit Details</CardHeader>
@@ -158,12 +196,38 @@ export function VisitDetailPage() {
             </div>
             <div>
               <dt className="text-inksoft">Time</dt>
-              <dd className="font-medium text-ink">{visit.start_time}–{visit.end_time}</dd>
+              <dd className="flex items-center gap-2 font-medium text-ink">
+                {visit.start_time}–{visit.end_time}
+                <span
+                  className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${TIME_BAND_STYLE[band].bg} ${TIME_BAND_STYLE[band].border}`}
+                >
+                  {TIME_BAND_LABEL[band]}
+                </span>
+              </dd>
             </div>
             <div>
               <dt className="text-inksoft">Carer</dt>
-              <dd className="font-medium text-ink">{visit.carer_name ?? "Unassigned"}</dd>
+              <dd className="font-medium text-ink">
+                {visit.carer_name ?? "Unassigned"}
+                {carersRequired > 1 && (
+                  <span className="ml-2 text-xs font-normal text-inksoft">
+                    place {visit.slot ?? 1} of {carersRequired}
+                  </span>
+                )}
+              </dd>
             </div>
+            {carersRequired > 1 && (
+              <div>
+                <dt className="text-inksoft">Also on this call</dt>
+                <dd className="font-medium text-ink">
+                  {(visit.co_carers ?? []).length === 0
+                    ? "—"
+                    : (visit.co_carers ?? [])
+                        .map((c) => `${c.carer_name ?? "Unassigned place"} (${c.status.replaceAll("_", " ")})`)
+                        .join(", ")}
+                </dd>
+              </div>
+            )}
           </dl>
 
           {(visit.care_tasks.length > 0 || visit.medication_tasks) && (
@@ -265,6 +329,9 @@ export function VisitDetailPage() {
           )}
         </CardBody>
       </Card>
+
+      <FlagConcernModal visit={visit} isOpen={isConcernOpen} onClose={() => setIsConcernOpen(false)} />
+      <CancelVisitModal visit={isCancelOpen ? visit : null} onClose={() => setIsCancelOpen(false)} />
     </div>
   );
 }

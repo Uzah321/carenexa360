@@ -49,8 +49,39 @@ class VisitResource extends JsonResource
             'check_out_lat' => $this->check_out_lat,
             'check_out_lng' => $this->check_out_lng,
             'override_reason' => $this->override_reason,
+            'cancellation_reason' => $this->cancellation_reason,
+            'cancellation_notes' => $this->cancellation_notes,
+            'cancellation_charge_percent' => $this->cancellation_charge_percent,
+            'cancelled_at' => $this->cancelled_at,
+            'cancelled_by_name' => $this->whenLoaded('cancelledBy', fn () => $this->cancelledBy?->name),
+            // Double-ups: which place on the call this is ("1 of 2"), and who
+            // else is on it — so a carer knows who they're meeting there.
+            'group_key' => $this->group_key,
+            'carers_required' => $this->carers_required ?? 1,
+            'slot' => $this->slot ?? 1,
+            'co_carers' => $this->whenLoaded('groupVisits', fn () => $this->coCarers(), []),
             'created_at' => $this->created_at,
         ];
+    }
+
+    private function coCarers(): array
+    {
+        if (! $this->group_key) {
+            return [];
+        }
+
+        return $this->groupVisits
+            ->reject(fn ($slot) => $slot->id === $this->id)
+            ->sortBy('slot')
+            ->map(fn ($slot) => [
+                'visit_id' => $slot->id,
+                'slot' => $slot->slot,
+                'carer_id' => $slot->carer_id,
+                'carer_name' => $slot->relationLoaded('carer') ? $slot->carer?->name : null,
+                'status' => $slot->status,
+            ])
+            ->values()
+            ->all();
     }
 
     /**

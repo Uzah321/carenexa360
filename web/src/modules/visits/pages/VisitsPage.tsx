@@ -4,7 +4,6 @@ import {
   Alert,
   Button,
   Checkbox,
-  ConfirmDialog,
   DataTable,
   FilterBar,
   FormField,
@@ -17,10 +16,11 @@ import {
   TagInput,
   type Column,
 } from "../../../design-system";
-import { apiErrorMessage } from "../../../lib/api-error";
 import { useAuth } from "../../../lib/auth-context";
-import { useCreateVisit, useUpdateVisitStatus, useVisits, type CreateVisitInput } from "../api";
+import { useCreateVisit, useVisits, type CreateVisitInput } from "../api";
+import { CancelVisitModal } from "../components/CancelVisitModal";
 import { EditVisitModal } from "../components/EditVisitModal";
+import { TIME_BAND_LABEL, TIME_BAND_STYLE, timeBandFor } from "../timeBands";
 import { useServiceUsers } from "../../service-users/api";
 import { useStaff } from "../../staff/api";
 import { deliversVisits, ROSTERING_ROLES } from "../../../lib/types";
@@ -49,6 +49,8 @@ const EMPTY_FORM: CreateVisitInput = {
 
 const CANCELLABLE_STATUSES: VisitStatus[] = ["scheduled", "in_progress"];
 
+const MAX_CARERS = 4;
+
 export function VisitsPage() {
   const { hasAnyRole } = useAuth();
   const canCreateVisit = hasAnyRole(ROSTERING_ROLES);
@@ -73,20 +75,21 @@ export function VisitsPage() {
   const createVisit = useCreateVisit();
 
   const [editingVisit, setEditingVisit] = useState<Visit | null>(null);
-  const updateStatus = useUpdateVisitStatus();
-
   const [cancellingVisit, setCancellingVisit] = useState<Visit | null>(null);
-  const [cancelError, setCancelError] = useState<string | null>(null);
 
-  async function handleCancelVisit() {
-    if (!cancellingVisit) return;
-    setCancelError(null);
-    try {
-      await updateStatus.mutateAsync({ id: cancellingVisit.id, status: "cancelled" });
-      setCancellingVisit(null);
-    } catch (err) {
-      setCancelError(apiErrorMessage(err, "Could not cancel this visit. Please try again."));
-    }
+  const carersRequired = form.carers_required ?? 1;
+  const carerOptions = (staff?.data ?? []).filter((s) => deliversVisits(s.roles));
+
+  function setCarersRequired(count: number) {
+    const additional = (form.additional_carer_ids ?? []).slice(0, Math.max(0, count - 1));
+    setForm({ ...form, carers_required: count, additional_carer_ids: additional });
+  }
+
+  function setAdditionalCarer(index: number, userId: number | null) {
+    const additional = [...(form.additional_carer_ids ?? [])];
+    while (additional.length < index) additional.push(null);
+    additional[index] = userId;
+    setForm({ ...form, additional_carer_ids: additional });
   }
 
   async function handleCreate(event: FormEvent) {
@@ -133,13 +136,50 @@ export function VisitsPage() {
         </Link>
       ),
     },
-    { key: "time", header: "Time", render: (row) => `${row.start_time}–${row.end_time}` },
+    {
+      key: "time",
+      header: "Time",
+      render: (row) => {
+        const band = timeBandFor(row.start_time);
+        return (
+          <span className="flex items-center gap-2">
+            <span
+              className={`h-2.5 w-2.5 shrink-0 rounded-full ${TIME_BAND_STYLE[band].swatch}`}
+              title={`${TIME_BAND_LABEL[band]} call`}
+            />
+            {row.start_time}–{row.end_time}
+          </span>
+        );
+      },
+    },
     { key: "service_user", header: "Service User", render: (row) => row.service_user_name ?? "—" },
-    { key: "carer", header: "Carer", render: (row) => row.carer_name ?? "Unassigned" },
+    {
+      key: "carer",
+      header: "Carer",
+      render: (row) => (
+        <>
+          {row.carer_name ?? "Unassigned"}
+          {(row.carers_required ?? 1) > 1 && (
+            <span className="ml-1.5 rounded-full bg-paper px-1.5 py-0.5 text-[10px] font-semibold text-inksoft" title="Double-up call">
+              {row.slot ?? 1}/{row.carers_required}
+            </span>
+          )}
+        </>
+      ),
+    },
     {
       key: "status",
       header: "Status",
-      render: (row) => <StatusBadge label={row.status.replaceAll("_", " ")} tone={STATUS_TONE[row.status]} />,
+      render: (row) => (
+        <span title={row.status === "cancelled" ? (row.cancellation_reason ?? undefined) : undefined}>
+          <StatusBadge label={row.status.replaceAll("_", " ")} tone={STATUS_TONE[row.status]} />
+          {row.status === "cancelled" && (
+            <span className="ml-1.5 text-xs text-inksoft">
+              {row.cancellation_charge_percent ? `charged ${row.cancellation_charge_percent}%` : "no charge"}
+            </span>
+          )}
+        </span>
+      ),
     },
     {
       key: "actions",
@@ -153,7 +193,7 @@ export function VisitsPage() {
               label: "Cancel visit",
               tone: "danger",
               onClick: () => setCancellingVisit(row),
-              hidden: !CANCELLABLE_STATUSES.includes(row.status),
+              hidden: !canCreateVisit || !CANCELLABLE_STATUSES.includes(row.status),
             },
           ]}
         />
@@ -241,20 +281,49 @@ export function VisitsPage() {
               ))}
             </Select>
           </FormField>
-          <FormField label="Carer" htmlFor="visit-carer">
+          <FormField label="Carers needed" htmlFor="visit-carers-required">
+            <Select
+              id="visit-carers-required"
+              value={carersRequired}
+              onChange={(e) => setCarersRequired(Number(e.target.value))}
+            >
+              {Array.from({ length: MAX_CARERS }, (_, i) => i + 1).map((n) => (
+                <option key={n} value={n}>
+                  {n === 1 ? "1 carer" : `${n} carers (double-up)`}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+          <FormField label={carersRequired > 1 ? "Carer 1" : "Carer"} htmlFor="visit-carer">
             <Select
               id="visit-carer"
               value={form.carer_id ?? ""}
               onChange={(e) => setForm({ ...form, carer_id: e.target.value ? Number(e.target.value) : null })}
             >
               <option value="">Unassigned</option>
-              {(staff?.data ?? []).filter((s) => deliversVisits(s.roles)).map((s) => (
+              {carerOptions.map((s) => (
                 <option key={s.id} value={s.user_id}>
                   {s.name}
                 </option>
               ))}
             </Select>
           </FormField>
+          {Array.from({ length: carersRequired - 1 }, (_, index) => (
+            <FormField key={index} label={`Carer ${index + 2}`} htmlFor={`visit-carer-${index + 2}`}>
+              <Select
+                id={`visit-carer-${index + 2}`}
+                value={form.additional_carer_ids?.[index] ?? ""}
+                onChange={(e) => setAdditionalCarer(index, e.target.value ? Number(e.target.value) : null)}
+              >
+                <option value="">Unassigned — fill from the Schedule</option>
+                {carerOptions.map((s) => (
+                  <option key={s.id} value={s.user_id}>
+                    {s.name}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+          ))}
           <FormField label="Visit date" htmlFor="visit-date">
             <Input
               id="visit-date"
@@ -343,24 +412,7 @@ export function VisitsPage() {
 
       <EditVisitModal visit={editingVisit} onClose={() => setEditingVisit(null)} />
 
-      <ConfirmDialog
-        isOpen={Boolean(cancellingVisit)}
-        title="Cancel visit"
-        message={
-          cancellingVisit
-            ? `Cancel the ${cancellingVisit.visit_date} ${cancellingVisit.start_time} visit for ${cancellingVisit.service_user_name ?? "this service user"}?`
-            : ""
-        }
-        confirmLabel="Cancel visit"
-        tone="danger"
-        isLoading={updateStatus.isPending}
-        error={cancelError}
-        onConfirm={handleCancelVisit}
-        onCancel={() => {
-          setCancellingVisit(null);
-          setCancelError(null);
-        }}
-      />
+      <CancelVisitModal visit={cancellingVisit} onClose={() => setCancellingVisit(null)} />
     </div>
   );
 }

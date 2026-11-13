@@ -12,6 +12,7 @@ import { useLiveMap } from "../../tracking/api";
 import { AssignTaskModal } from "../components/AssignTaskModal";
 import { EditVisitModal } from "../components/EditVisitModal";
 import { useRescheduleVisit, useVisits } from "../api";
+import { TIME_BANDS, TIME_BAND_LABEL, TIME_BAND_STYLE, timeBandFor, timeBandRange } from "../timeBands";
 import { addDays, todayIso } from "../../../lib/dates";
 import { tenantMinutesNow } from "../../../lib/preferences";
 import { branchOptionLabel } from "../../organization/branchLabel";
@@ -32,6 +33,70 @@ const STATUS_STYLE: Record<VisitStatus, { bg: string; text: string; border: stri
   missed: { bg: "bg-coraltint", text: "text-coral", border: "border-coral" },
   cancelled: { bg: "bg-paper", text: "text-inksoft", border: "border-line" },
 };
+
+/** In time-of-day colouring the fill shows the part of the day, so status gets a small marker instead. */
+const STATUS_DOT: Partial<Record<VisitStatus, string>> = {
+  in_progress: "bg-amber animate-pulse",
+  completed: "bg-lime",
+  missed: "bg-coral",
+};
+
+/**
+ * Splits a row's overlapping visits into lanes, so a double-up's places (or
+ * several open calls at once) sit one above the other instead of on top of
+ * each other. Lane count is per cluster of overlapping visits, so a row only
+ * thins out where something actually overlaps.
+ */
+function assignLanes(visits: Visit[]): Map<number, { index: number; count: number }> {
+  const result = new Map<number, { index: number; count: number }>();
+  const sorted = [...visits].sort(
+    (a, b) => timeToMinutes(a.start_time) - timeToMinutes(b.start_time) || (a.slot ?? 1) - (b.slot ?? 1),
+  );
+
+  let cluster: Visit[] = [];
+  let laneEnds: number[] = [];
+  let clusterEnd = -1;
+
+  const closeCluster = () => {
+    for (const v of cluster) {
+      const lane = result.get(v.id);
+      if (lane) lane.count = laneEnds.length;
+    }
+    cluster = [];
+    laneEnds = [];
+  };
+
+  for (const visit of sorted) {
+    const start = timeToMinutes(visit.start_time);
+    const end = timeToMinutes(visit.end_time);
+    if (start >= clusterEnd) closeCluster();
+
+    let index = laneEnds.findIndex((laneEnd) => laneEnd <= start);
+    if (index === -1) {
+      index = laneEnds.length;
+      laneEnds.push(end);
+    } else {
+      laneEnds[index] = end;
+    }
+    result.set(visit.id, { index, count: 1 });
+    cluster.push(visit);
+    clusterEnd = Math.max(clusterEnd, end);
+  }
+  closeCluster();
+
+  return result;
+}
+
+type ColourBy = "time" | "status";
+const COLOUR_BY_KEY = "schedule.colourBy";
+
+function readColourBy(): ColourBy {
+  try {
+    return window.localStorage.getItem(COLOUR_BY_KEY) === "status" ? "status" : "time";
+  } catch {
+    return "time";
+  }
+}
 
 const LEGEND: { status: VisitStatus; label: string }[] = [
   { status: "scheduled", label: "Scheduled" },
@@ -85,6 +150,17 @@ export function SchedulePage() {
   // Two ways to read the same day: "client" asks whether everyone's care is
   // covered, "carer" asks whether anyone's round is overloaded.
   const [view, setView] = useState<"client" | "carer">("client");
+  // Colour calls by the part of the day (morning/lunch/tea/evening) so
+  // they're easy to pick out, or by status to see what's done.
+  const [colourBy, setColourByState] = useState<ColourBy>(readColourBy);
+  function setColourBy(mode: ColourBy) {
+    setColourByState(mode);
+    try {
+      window.localStorage.setItem(COLOUR_BY_KEY, mode);
+    } catch {
+      // Storage unavailable (private mode) — the choice just won't persist.
+    }
+  }
   const [clientSearch, setClientSearch] = useState("");
   const [branchId, setBranchId] = useState<number | null>(null);
   const [editingVisit, setEditingVisit] = useState<Visit | null>(null);
@@ -452,10 +528,22 @@ export function SchedulePage() {
 
   const draggingVisitId = dragPreview?.visit.id ?? null;
 
-  function renderBlock(visit: Visit, rowIndex: number) {
+  /** Renders a row's visits, stacking any that overlap into lanes. */
+  function renderRow(visits: Visit[], rowIndex: number) {
+    const shown = visits.filter((v) => v.id !== draggingVisitId);
+    const lanes = assignLanes(shown);
+    return shown.map((v) => renderBlock(v, rowIndex, lanes.get(v.id)));
+  }
+
+  function renderBlock(visit: Visit, rowIndex: number, lane?: { index: number; count: number }) {
     const start = timeToMinutes(visit.start_time);
     const end = timeToMinutes(visit.end_time);
-    const style = STATUS_STYLE[visit.status];
+    const stacked = Boolean(lane && lane.count > 1);
+    const laneHeight = stacked && lane ? (ROW_HEIGHT - 8) / lane.count : ROW_HEIGHT - 16;
+    const band = timeBandFor(visit.start_time);
+    const style = colourBy === "time" ? TIME_BAND_STYLE[band] : STATUS_STYLE[visit.status];
+    const statusDot = colourBy === "time" ? STATUS_DOT[visit.status] : undefined;
+    const carersRequired = visit.carers_required ?? 1;
 
     return (
       <div
@@ -471,14 +559,17 @@ export function SchedulePage() {
             setEditingVisit(visit);
           }
         }}
-        title={`${visit.service_user_name ?? "—"} with ${visit.carer_name ?? "Unassigned"} · ${visit.start_time}–${visit.end_time} · ${visit.status.replaceAll("_", " ")} · drag to reschedule`}
-        className={`group absolute top-1/2 flex -translate-y-1/2 cursor-grab items-center overflow-hidden rounded-lg border px-2 text-left text-xs font-medium shadow-sm transition-colors duration-150 hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal active:cursor-grabbing ${style.bg} ${style.text} ${style.border} ${
-          visit.status === "cancelled" ? "border-dashed line-through decoration-1" : ""
-        } ${carerDrag ? "ring-2 ring-teal/50" : ""}`}
+        title={`${visit.service_user_name ?? "—"} with ${visit.carer_name ?? "Unassigned"} · ${visit.start_time}–${visit.end_time} · ${TIME_BAND_LABEL[band]} call · ${visit.status.replaceAll("_", " ")}${
+          carersRequired > 1 ? ` · double-up, place ${visit.slot ?? 1} of ${carersRequired}` : ""
+        }${visit.status === "cancelled" && visit.cancellation_reason ? ` · ${visit.cancellation_reason}` : ""} · drag to reschedule`}
+        className={`group absolute flex ${stacked ? "" : "top-1/2 -translate-y-1/2"} cursor-grab items-center gap-1 overflow-hidden rounded-lg border px-2 text-left text-xs font-medium shadow-sm transition-colors duration-150 hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal active:cursor-grabbing ${style.bg} ${style.text} ${style.border} ${
+          visit.status === "cancelled" ? "border-dashed line-through decoration-1 opacity-60" : ""
+        } ${colourBy === "time" && visit.status === "missed" ? "ring-2 ring-coral" : ""} ${carerDrag ? "ring-2 ring-teal/50" : ""}`}
         style={{
           left: start * PX_PER_MINUTE,
           width: Math.max(24, (end - start) * PX_PER_MINUTE),
-          height: ROW_HEIGHT - 16,
+          height: stacked ? laneHeight - 2 : laneHeight,
+          ...(stacked && lane ? { top: 4 + lane.index * laneHeight } : {}),
           touchAction: "none",
         }}
       >
@@ -488,9 +579,15 @@ export function SchedulePage() {
             like the client was assigned to themselves. Show the *other*
             axis instead, so the block always tells you something the row
             header doesn't. */}
+        {statusDot && <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusDot}`} aria-hidden />}
         <span className="truncate">
           {view === "client" ? (visit.carer_name ?? "Unassigned") : (visit.service_user_name ?? "—")}
         </span>
+        {carersRequired > 1 && (
+          <span className="ml-auto shrink-0 rounded bg-white/70 px-1 text-[10px] font-semibold text-ink" aria-label="Double-up call">
+            {visit.slot ?? 1}/{carersRequired}
+          </span>
+        )}
         <div
           onPointerDown={(e) => startDrag(e, visit, "resize", rowIndex)}
           className="absolute right-0 top-0 h-full w-2 cursor-ew-resize bg-current opacity-0 group-hover:opacity-30"
@@ -580,12 +677,48 @@ export function SchedulePage() {
       )}
 
       <div className="mb-4 flex flex-wrap items-center gap-4 rounded-2xl border border-line bg-white px-4 py-2.5">
-        {LEGEND.map(({ status, label }) => (
-          <span key={status} className="flex items-center gap-1.5 text-xs text-inksoft">
-            <span className={`h-2.5 w-2.5 rounded-full ${STATUS_STYLE[status].bg} border ${STATUS_STYLE[status].border}`} />
-            {label}
-          </span>
-        ))}
+        <div className="flex shrink-0 rounded-full border border-line bg-paper p-0.5">
+          {(["time", "status"] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => setColourBy(mode)}
+              aria-pressed={colourBy === mode}
+              className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors duration-150 ${
+                colourBy === mode ? "bg-white text-ink shadow-sm" : "text-inksoft hover:text-ink"
+              }`}
+            >
+              {mode === "time" ? "Colour by time of day" : "Colour by status"}
+            </button>
+          ))}
+        </div>
+        {colourBy === "time" ? (
+          <>
+            {TIME_BANDS.map((band) => (
+              <span key={band} className="flex items-center gap-1.5 text-xs text-inksoft">
+                <span className={`h-2.5 w-2.5 rounded-full border ${TIME_BAND_STYLE[band].bg} ${TIME_BAND_STYLE[band].border}`} />
+                {TIME_BAND_LABEL[band]}
+                <span className="text-inksoft/70">{timeBandRange(band)}</span>
+              </span>
+            ))}
+            <span className="flex items-center gap-3 text-xs text-inksoft">
+              <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-amber" />in progress</span>
+              <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-lime" />completed</span>
+              <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-coral" />missed</span>
+              <span className="line-through">cancelled</span>
+            </span>
+          </>
+        ) : (
+          LEGEND.map(({ status, label }) => (
+            <span key={status} className="flex items-center gap-1.5 text-xs text-inksoft">
+              <span className={`h-2.5 w-2.5 rounded-full ${STATUS_STYLE[status].bg} border ${STATUS_STYLE[status].border}`} />
+              {label}
+            </span>
+          ))
+        )}
+        <span className="text-xs text-inksoft">
+          <span className="rounded bg-paper px-1 font-semibold text-ink">1/2</span> double-up
+        </span>
       </div>
 
       {view === "carer" && carersWithoutVisits.length > 0 && (
@@ -686,9 +819,7 @@ export function SchedulePage() {
                     style={{ left: hour * 60 * PX_PER_MINUTE }}
                   />
                 ))}
-                {unassignedVisits
-                  .filter((v) => v.id !== draggingVisitId)
-                  .map((v) => renderBlock(v, 0))}
+                {renderRow(unassignedVisits, 0)}
               </div>
             </div>
 
@@ -727,9 +858,7 @@ export function SchedulePage() {
                       style={{ left: nowMinutes * PX_PER_MINUTE }}
                     />
                   )}
-                  {(visitsByCarer.get(carer.user_id) ?? [])
-                    .filter((v) => v.id !== draggingVisitId)
-                    .map((v) => renderBlock(v, index + 1))}
+                  {renderRow(visitsByCarer.get(carer.user_id) ?? [], index + 1)}
                 </div>
               </div>
             ))}
@@ -880,9 +1009,7 @@ export function SchedulePage() {
                         style={{ left: nowMinutes * PX_PER_MINUTE }}
                       />
                     )}
-                    {clientVisits
-                      .filter((v) => v.id !== draggingVisitId)
-                      .map((v) => renderBlock(v, index + 1))}
+                    {renderRow(clientVisits, index + 1)}
                   </div>
                 </div>
               );

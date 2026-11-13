@@ -9,6 +9,7 @@ use App\Support\Concerns\HasAuditLog;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Visit extends Model
 {
@@ -17,6 +18,12 @@ class Visit extends Model
     public const STATUSES = ['scheduled', 'in_progress', 'completed', 'missed', 'cancelled'];
 
     public const PRIORITIES = ['low', 'medium', 'high'];
+
+    /** Statuses a visit can still be cancelled from. */
+    public const CANCELLABLE_STATUSES = ['scheduled', 'in_progress'];
+
+    /** Most carers a single call can be booked for (double-ups, occasionally triple). */
+    public const MAX_CARERS = 4;
 
     protected $fillable = [
         'tenant_id',
@@ -43,11 +50,23 @@ class Visit extends Model
         'check_out_at',
         'override_reason',
         'overridden_by',
+        'cancellation_reason',
+        'cancellation_notes',
+        'cancellation_charge_percent',
+        'cancelled_at',
+        'cancelled_by',
+        'group_key',
+        'carers_required',
+        'slot',
     ];
 
     protected function casts(): array
     {
         return [
+            'cancellation_charge_percent' => 'integer',
+            'cancelled_at' => 'datetime',
+            'carers_required' => 'integer',
+            'slot' => 'integer',
             'visit_date' => 'date',
             'care_tasks' => 'array',
             'completed_care_tasks' => 'array',
@@ -72,5 +91,43 @@ class Visit extends Model
     public function overriddenBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'overridden_by');
+    }
+
+    public function cancelledBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
+    /**
+     * Every slot of the same multi-carer call, this one included. Empty for a
+     * single-carer visit (no group_key), so callers should fall back to the
+     * visit itself — see groupSlots().
+     */
+    public function groupVisits(): HasMany
+    {
+        return $this->hasMany(self::class, 'group_key', 'group_key');
+    }
+
+    /**
+     * This visit plus the other carers' slots of the same call, ordered by slot.
+     *
+     * @return \Illuminate\Support\Collection<int, self>
+     */
+    public function groupSlots(): \Illuminate\Support\Collection
+    {
+        if (! $this->group_key) {
+            return collect([$this]);
+        }
+
+        $slots = $this->relationLoaded('groupVisits')
+            ? $this->groupVisits
+            : $this->groupVisits()->get();
+
+        return $slots->sortBy('slot')->values();
+    }
+
+    public function isChargeableCancellation(): bool
+    {
+        return $this->status === 'cancelled' && (int) $this->cancellation_charge_percent > 0;
     }
 }

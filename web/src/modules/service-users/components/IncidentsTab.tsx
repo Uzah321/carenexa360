@@ -23,6 +23,7 @@ import {
   INCIDENT_SEVERITIES,
   INCIDENT_STATUSES,
   INCIDENT_TYPES,
+  INCIDENT_TYPE_LABELS,
   type Incident,
   type IncidentSeverity,
   type IncidentStatus,
@@ -94,7 +95,7 @@ function EditIncidentModal({ incident, onClose }: { incident: Incident; onClose:
             <Select id="edit-incident-type" value={type} onChange={(e) => setType(e.target.value as IncidentType)}>
               {INCIDENT_TYPES.map((t) => (
                 <option key={t} value={t}>
-                  {t.replaceAll("_", " ")}
+                  {INCIDENT_TYPE_LABELS[t]}
                 </option>
               ))}
             </Select>
@@ -211,7 +212,7 @@ export function IncidentsTab({ serviceUserId }: { serviceUserId: number }) {
       header: "Reported",
       render: (row) => formatDateTime(row.created_at),
     },
-    { key: "type", header: "Type", render: (row) => row.type.replaceAll("_", " ") },
+    { key: "type", header: "Type", render: (row) => INCIDENT_TYPE_LABELS[row.type] ?? row.type.replaceAll("_", " ") },
     {
       key: "severity",
       header: "Severity",
@@ -294,7 +295,7 @@ export function IncidentsTab({ serviceUserId }: { serviceUserId: number }) {
               <Select id="incident-type" value={type} onChange={(e) => setType(e.target.value as IncidentType)}>
                 {INCIDENT_TYPES.map((t) => (
                   <option key={t} value={t}>
-                    {t.replaceAll("_", " ")}
+                    {INCIDENT_TYPE_LABELS[t]}
                   </option>
                 ))}
               </Select>
