@@ -24,6 +24,9 @@ function money(value: number): string {
 
 export function OperationsDashboardPage() {
   const { data, isLoading } = useOperationsDashboard();
+  // The API leaves the money out (null) for roles kept out of finance.
+  const showFinance = data?.headline.revenue_this_month !== null;
+  const revenue = data?.trends.revenue ?? null;
 
   const branchColumns: Column<OperationsDashboardData["branches"][number]>[] = [
     { key: "name", header: "Branch", render: (row) => row.name },
@@ -46,7 +49,7 @@ export function OperationsDashboardPage() {
         </Card>
       ) : (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <div className={`grid grid-cols-2 gap-3 sm:grid-cols-3 ${showFinance ? "lg:grid-cols-6" : "lg:grid-cols-4"}`}>
             <StatTile
               label="Active service users"
               value={String(data.headline.active_service_users)}
@@ -58,16 +61,16 @@ export function OperationsDashboardPage() {
               value={String(data.headline.visits_this_month)}
               tone="lime"
             />
-            <StatTile
-              label="Revenue this month"
-              value={money(data.headline.revenue_this_month)}
-              tone="teal"
-            />
-            <StatTile
-              label="Outstanding invoices"
-              value={money(data.headline.outstanding_invoices_total)}
-              tone="amber"
-            />
+            {data.headline.revenue_this_month !== null && (
+              <StatTile label="Revenue this month" value={money(data.headline.revenue_this_month)} tone="teal" />
+            )}
+            {data.headline.outstanding_invoices_total !== null && (
+              <StatTile
+                label="Outstanding invoices"
+                value={money(data.headline.outstanding_invoices_total)}
+                tone="amber"
+              />
+            )}
             <StatTile label="Open incidents" value={String(data.headline.open_incidents)} tone="coral" />
           </div>
 
@@ -81,16 +84,18 @@ export function OperationsDashboardPage() {
                 />
               </CardBody>
             </Card>
-            <Card>
-              <CardHeader>Revenue per week</CardHeader>
-              <CardBody>
-                <TrendLineChart
-                  tone="lime"
-                  valueFormatter={money}
-                  data={data.trends.weeks.map((w, i) => ({ label: weekLabel(w), value: data.trends.revenue[i] }))}
-                />
-              </CardBody>
-            </Card>
+            {revenue && (
+              <Card>
+                <CardHeader>Revenue per week</CardHeader>
+                <CardBody>
+                  <TrendLineChart
+                    tone="lime"
+                    valueFormatter={money}
+                    data={data.trends.weeks.map((w, i) => ({ label: weekLabel(w), value: revenue[i] }))}
+                  />
+                </CardBody>
+              </Card>
+            )}
             <Card>
               <CardHeader>Incidents per week</CardHeader>
               <CardBody>

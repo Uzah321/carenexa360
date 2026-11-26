@@ -5,7 +5,8 @@ import { useAuth } from "../../../lib/auth-context";
 import { useBranches } from "../../organization/api";
 import { useServiceUsers } from "../../service-users/api";
 import { useGenerateReport, type GeneratedReport } from "../api";
-import { REPORT_CATALOG, type ReportDef } from "../reportCatalog";
+import { visibleReportCatalog, type ReportDef } from "../reportCatalog";
+import { FINANCE_REPORT_ROLES } from "../../../lib/types";
 import { startOfMonthIso, todayIso } from "../../../lib/dates";
 import { branchOptionLabel } from "../../organization/branchLabel";
 
@@ -37,9 +38,11 @@ function downloadCsv(report: GeneratedReport) {
 }
 
 export function ReportsPage() {
-  const { user } = useAuth();
-  const [categoryKey, setCategoryKey] = useState(REPORT_CATALOG[0].key);
-  const category = REPORT_CATALOG.find((c) => c.key === categoryKey) ?? REPORT_CATALOG[0];
+  const { user, hasAnyRole } = useAuth();
+  const canSeeFinance = hasAnyRole(FINANCE_REPORT_ROLES);
+  const catalog = useMemo(() => visibleReportCatalog(canSeeFinance), [canSeeFinance]);
+  const [categoryKey, setCategoryKey] = useState(catalog[0].key);
+  const category = catalog.find((c) => c.key === categoryKey) ?? catalog[0];
 
   const [selectedLabel, setSelectedLabel] = useState<string | null>(firstAvailable(category.reports)?.label ?? null);
   const selectedReport = category.reports.find((r) => r.label === selectedLabel) ?? null;
@@ -62,7 +65,7 @@ export function ReportsPage() {
 
   // The client filter only goes to reports built from a client's record,
   // and a one-client report waits until a client is picked.
-  const activeReport = REPORT_CATALOG.flatMap((c) => c.reports).find((r) => r.key === activeKey) ?? null;
+  const activeReport = catalog.flatMap((c) => c.reports).find((r) => r.key === activeKey) ?? null;
   const waitingForClient = activeReport?.client === "required" && !clientId;
   const { data: report, isLoading, isFetching, isError } = useGenerateReport(
     waitingForClient ? null : activeKey,
@@ -121,7 +124,7 @@ export function ReportsPage() {
               <div>
                 <label className="mb-1 block text-xs font-semibold text-inksoft">Category</label>
                 <Select value={categoryKey} onChange={(e) => setCategoryKey(e.target.value)}>
-                  {REPORT_CATALOG.map((c) => (
+                  {catalog.map((c) => (
                     <option key={c.key} value={c.key}>
                       {c.label}
                     </option>

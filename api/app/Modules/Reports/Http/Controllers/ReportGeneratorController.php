@@ -70,6 +70,12 @@ class ReportGeneratorController extends Controller
             'service_user_id' => ['nullable', 'integer'],
         ]);
 
+        abort_if(
+            in_array($validated['key'], ReportRoles::FINANCE_REPORT_KEYS, true)
+                && ! $request->user()->hasAnyRole(ReportRoles::FINANCE),
+            403
+        );
+
         $filters = [
             'from' => $validated['from'] ?? TenantClock::now($request->user()->tenant_id)->startOfMonth()->toDateString(),
             'to' => $validated['to'] ?? TenantClock::today($request->user()->tenant_id),

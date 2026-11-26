@@ -38,4 +38,17 @@ class AnnouncementController extends Controller
             ->response()
             ->setStatusCode(201);
     }
+
+    /** Pins an announcement to the top of the list, or unpins it — anyone who can post can do either. */
+    public function pin(Request $request, Announcement $announcement)
+    {
+        abort_unless($request->user()->hasAnyRole(CommunicationRoles::ALLOWED), 403);
+        abort_unless($request->user()->ownsTenant($announcement->tenant_id), 403);
+
+        $validated = $request->validate(['pinned' => ['required', 'boolean']]);
+
+        $announcement->update(['pinned' => $validated['pinned']]);
+
+        return new AnnouncementResource($announcement->load(['branch', 'postedBy']));
+    }
 }

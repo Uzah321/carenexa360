@@ -17,14 +17,16 @@ export interface OperationsDashboardData {
     active_service_users: number;
     active_staff: number;
     visits_this_month: number;
-    revenue_this_month: number;
-    outstanding_invoices_total: number;
+    /** Null for roles kept out of finance (Care Managers) — see AnalyticsRoles::FINANCE_FIGURES in the API. */
+    revenue_this_month: number | null;
+    outstanding_invoices_total: number | null;
     open_incidents: number;
   };
   trends: {
     weeks: string[];
     visits: number[];
-    revenue: number[];
+    /** Null for roles kept out of finance, like the headline money figures. */
+    revenue: number[] | null;
     incidents: number[];
     rota_coverage_pct: (number | null)[];
   };

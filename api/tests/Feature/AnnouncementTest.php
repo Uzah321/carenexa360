@@ -54,6 +54,55 @@ class AnnouncementTest extends TestCase
         $response->assertCreated()->assertJsonPath('data.pinned', true);
     }
 
+    public function test_a_care_manager_can_unpin_and_pin_an_announcement_but_a_carer_cannot(): void
+    {
+        $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
+        $manager = User::factory()->create(['tenant_id' => $tenant->id]);
+        $carer = User::factory()->create(['tenant_id' => $tenant->id]);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($tenant->id);
+        $manager->assignRole(Role::where(['name' => 'Care Manager', 'tenant_id' => $tenant->id])->firstOrFail());
+
+        $announcement = Announcement::create([
+            'tenant_id' => $tenant->id, 'title' => 'New rota system', 'body' => 'Starts Monday.', 'pinned' => true,
+        ]);
+
+        $this->actingAs($carer)
+            ->patchJson("/api/v1/announcements/{$announcement->id}/pin", ['pinned' => false])
+            ->assertForbidden();
+
+        $this->actingAs($manager)
+            ->patchJson("/api/v1/announcements/{$announcement->id}/pin", ['pinned' => false])
+            ->assertOk()
+            ->assertJsonPath('data.pinned', false);
+        $this->assertFalse($announcement->fresh()->pinned);
+
+        $this->actingAs($manager)
+            ->patchJson("/api/v1/announcements/{$announcement->id}/pin", ['pinned' => true])
+            ->assertOk()
+            ->assertJsonPath('data.pinned', true);
+    }
+
+    public function test_another_organisations_announcement_cannot_be_unpinned(): void
+    {
+        $tenantA = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
+        $tenantB = Tenant::create(['name' => 'Tenant B', 'slug' => 'tenant-b', 'country' => 'UK']);
+        $managerB = User::factory()->create(['tenant_id' => $tenantB->id]);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($tenantB->id);
+        $managerB->assignRole(Role::where(['name' => 'Care Manager', 'tenant_id' => $tenantB->id])->firstOrFail());
+
+        $announcement = Announcement::create([
+            'tenant_id' => $tenantA->id, 'title' => 'Tenant A only', 'body' => 'Pinned.', 'pinned' => true,
+        ]);
+
+        $status = $this->actingAs($managerB)
+            ->patchJson("/api/v1/announcements/{$announcement->id}/pin", ['pinned' => false])
+            ->status();
+
+        $this->assertContains($status, [403, 404]);
+        app(\App\Support\TenantContext::class)->set(null);
+        $this->assertTrue(Announcement::withoutGlobalScopes()->find($announcement->id)->pinned);
+    }
+
     public function test_tenant_isolation_applies_to_announcements(): void
     {
         $tenantA = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);

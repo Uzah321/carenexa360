@@ -14,6 +14,37 @@ export interface ReportCategory {
   key: string;
   label: string;
   reports: ReportDef[];
+  /** A finance category — hidden as a whole from roles without FINANCE_REPORT_ROLES. */
+  finance?: boolean;
+}
+
+/**
+ * Reports with invoice, revenue, pay or cost figures — only for
+ * FINANCE_REPORT_ROLES. Mirrors ReportRoles::FINANCE_REPORT_KEYS, which the
+ * API enforces.
+ */
+export const FINANCE_REPORT_KEYS = new Set([
+  "invoices",
+  "payments",
+  "outstanding_balances",
+  "revenue_breakdown",
+  "care_hours_billed",
+  "funding_utilization",
+  "payroll_cost",
+  "mileage_reimbursement",
+  "profit_margin",
+]);
+
+/** The catalog as a given user should see it: no money reports for roles kept out of finance. */
+export function visibleReportCatalog(canSeeFinance: boolean): ReportCategory[] {
+  if (canSeeFinance) return REPORT_CATALOG;
+
+  return REPORT_CATALOG.filter((category) => !category.finance)
+    .map((category) => ({
+      ...category,
+      reports: category.reports.filter((report) => !report.key || !FINANCE_REPORT_KEYS.has(report.key)),
+    }))
+    .filter((category) => category.reports.length > 0);
 }
 
 // The full report taxonomy. Every report has a `key` wired to a backend
@@ -157,6 +188,7 @@ export const REPORT_CATALOG: ReportCategory[] = [
   {
     key: "finance",
     label: "Finance Reports",
+    finance: true,
     reports: [
       { label: "Visit detail period (invoicing & payroll check)", key: "visit_detail_period" },
       { label: "Invoices", key: "invoices" },

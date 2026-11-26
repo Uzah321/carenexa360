@@ -1158,6 +1158,15 @@ export const REPORT_ROLES = [
   "HR Officer",
 ] as const;
 
+// Mirrors ReportRoles::FINANCE — who sees the reports with money in them
+// (Care Managers stay out of finance).
+export const FINANCE_REPORT_ROLES = [
+  "Organization Owner",
+  "Organization Admin",
+  "Branch Manager",
+  "Compliance Officer",
+  "HR Officer",
+] as const;
 // Mirrors App\Modules\Staff\Support\StaffRoles::ALLOWED on the backend.
 export const STAFF_ROLES = [
   "Organization Owner",

@@ -19,6 +19,19 @@ export interface CreateAnnouncementInput {
   pinned?: boolean;
 }
 
+export function usePinAnnouncement() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, pinned }: { id: number; pinned: boolean }) => {
+      const { data } = await apiClient.patch<{ data: Announcement }>(`/announcements/${id}/pin`, { pinned });
+      return data.data;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["announcements"] });
+    },
+  });
+}
+
 export function useCreateAnnouncement() {
   const queryClient = useQueryClient();
   return useMutation({

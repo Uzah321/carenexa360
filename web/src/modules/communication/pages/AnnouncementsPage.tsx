@@ -3,7 +3,7 @@ import { Alert, Button, Checkbox, EmptyState, FormField, Input, Modal, StatusBad
 import { useAuth } from "../../../lib/auth-context";
 import { apiErrorMessage } from "../../../lib/api-error";
 import { COMMUNICATION_ROLES } from "../../../lib/types";
-import { useAnnouncements, useCreateAnnouncement, type CreateAnnouncementInput } from "../api";
+import { useAnnouncements, useCreateAnnouncement, usePinAnnouncement, type CreateAnnouncementInput } from "../api";
 import { formatDate } from "../../../lib/preferences";
 
 const EMPTY_FORM: CreateAnnouncementInput = { title: "", body: "" };
@@ -14,10 +14,21 @@ export function AnnouncementsPage() {
 
   const { data: announcements, isLoading } = useAnnouncements();
   const createAnnouncement = useCreateAnnouncement();
+  const pinAnnouncement = usePinAnnouncement();
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [form, setForm] = useState<CreateAnnouncementInput>(EMPTY_FORM);
   const [error, setError] = useState<string | null>(null);
+  const [pinError, setPinError] = useState<string | null>(null);
+
+  async function handlePin(id: number, pinned: boolean) {
+    setPinError(null);
+    try {
+      await pinAnnouncement.mutateAsync({ id, pinned });
+    } catch (err) {
+      setPinError(apiErrorMessage(err, pinned ? "Could not pin the announcement." : "Could not unpin the announcement."));
+    }
+  }
 
   async function handleCreate(event: FormEvent) {
     event.preventDefault();
@@ -43,6 +54,12 @@ export function AnnouncementsPage() {
         </div>
       </div>
 
+      {pinError && (
+        <div className="mb-4">
+          <Alert tone="danger">{pinError}</Alert>
+        </div>
+      )}
+
       {!isLoading && (announcements ?? []).length === 0 ? (
         <EmptyState message="No announcements yet." />
       ) : (
@@ -51,7 +68,19 @@ export function AnnouncementsPage() {
             <div key={announcement.id} className="rounded-2xl border border-line bg-white p-5">
               <div className="flex items-start justify-between gap-3">
                 <h2 className="font-semibold text-ink">{announcement.title}</h2>
-                {announcement.pinned && <StatusBadge label="Pinned" tone="info" />}
+                <div className="flex shrink-0 items-center gap-2">
+                  {announcement.pinned && <StatusBadge label="Pinned" tone="info" />}
+                  {canPost && (
+                    <Button
+                      variant="ghost"
+                      className="text-xs"
+                      isLoading={pinAnnouncement.isPending && pinAnnouncement.variables?.id === announcement.id}
+                      onClick={() => handlePin(announcement.id, !announcement.pinned)}
+                    >
+                      {announcement.pinned ? "Unpin" : "Pin to top"}
+                    </Button>
+                  )}
+                </div>
               </div>
               <p className="mt-2 whitespace-pre-wrap text-sm text-inksoft">{announcement.body}</p>
               <p className="mt-3 text-xs text-inksoft">

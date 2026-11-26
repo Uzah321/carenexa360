@@ -36,13 +36,17 @@ class OperationsDashboardController extends Controller
         abort_unless($request->user()->hasAnyRole(AnalyticsRoles::ALLOWED), 403);
 
         $weekStarts = $this->lastNWeekStarts(self::TREND_WEEKS);
+        // Money figures are null for roles kept out of finance (Care Managers).
+        $showFinance = $request->user()->hasAnyRole(AnalyticsRoles::FINANCE_FIGURES);
 
         return response()->json([
-            'headline' => $this->headline(),
+            'headline' => $this->headline($showFinance),
             'trends' => [
                 'weeks' => $weekStarts->map(fn (Carbon $d) => $d->toDateString())->values(),
                 'visits' => $this->weeklyCounts(Visit::query(), 'visit_date', $weekStarts),
-                'revenue' => $this->weeklySums(Invoice::whereIn('status', self::BILLED_STATUSES), 'issue_date', 'total', $weekStarts),
+                'revenue' => $showFinance
+                    ? $this->weeklySums(Invoice::whereIn('status', self::BILLED_STATUSES), 'issue_date', 'total', $weekStarts)
+                    : null,
                 'incidents' => $this->weeklyCounts(Incident::query(), 'created_at', $weekStarts),
                 'rota_coverage_pct' => $this->weeklyRotaCoverage($weekStarts),
             ],
@@ -62,23 +66,23 @@ class OperationsDashboardController extends Controller
         return collect(range($n - 1, 0))->map(fn (int $i) => $thisWeekStart->copy()->subWeeks($i));
     }
 
-    protected function headline(): array
+    protected function headline(bool $showFinance): array
     {
         $tenantId = auth()->user()?->tenant_id;
         $monthStart = TenantClock::now($tenantId)->startOfMonth()->toDateString();
         $today = TenantClock::today($tenantId);
 
-        $revenueThisMonth = Invoice::whereIn('status', self::BILLED_STATUSES)
-            ->whereBetween('issue_date', [$monthStart, $today])
-            ->sum('total');
-        $outstanding = Invoice::whereIn('status', ['sent', 'overdue'])->sum('total');
+        $revenueThisMonth = $showFinance
+            ? Invoice::whereIn('status', self::BILLED_STATUSES)->whereBetween('issue_date', [$monthStart, $today])->sum('total')
+            : null;
+        $outstanding = $showFinance ? Invoice::whereIn('status', ['sent', 'overdue'])->sum('total') : null;
 
         return [
             'active_service_users' => ServiceUser::where('status', 'active')->count(),
             'active_staff' => StaffProfile::where('employment_status', '!=', 'inactive')->count(),
             'visits_this_month' => Visit::whereBetween('visit_date', [$monthStart, $today])->count(),
-            'revenue_this_month' => round((float) $revenueThisMonth, 2),
-            'outstanding_invoices_total' => round((float) $outstanding, 2),
+            'revenue_this_month' => $showFinance ? round((float) $revenueThisMonth, 2) : null,
+            'outstanding_invoices_total' => $showFinance ? round((float) $outstanding, 2) : null,
             'open_incidents' => Incident::where('status', '!=', 'closed')->count(),
         ];
     }

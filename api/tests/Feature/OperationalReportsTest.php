@@ -34,7 +34,7 @@ class OperationalReportsTest extends TestCase
         $this->tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'UK', 'currency' => 'GBP']);
         $this->manager = User::factory()->create(['tenant_id' => $this->tenant->id]);
         app(PermissionRegistrar::class)->setPermissionsTeamId($this->tenant->id);
-        $this->manager->assignRole(Role::where(['name' => 'Care Manager', 'tenant_id' => $this->tenant->id])->firstOrFail());
+        $this->manager->assignRole(Role::where(['name' => 'Branch Manager', 'tenant_id' => $this->tenant->id])->firstOrFail());
     }
 
     protected function staff(string $name, array $profile = []): User

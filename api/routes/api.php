@@ -299,6 +299,7 @@ Route::prefix('v1')->group(function () {
             Route::prefix('announcements')->group(function () {
                 Route::get('/', [AnnouncementController::class, 'index']);
                 Route::post('/', [AnnouncementController::class, 'store']);
+                Route::patch('/{announcement}/pin', [AnnouncementController::class, 'pin']);
             });
 
             Route::get('/today', [TodayController::class, 'index']);
