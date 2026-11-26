@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Alert, Card, CardBody, CardHeader, DataTable, EmptyState, PageHeader, Select, type Column } from "../../../design-system";
 import { useAuth } from "../../../lib/auth-context";
 import { useBranches } from "../../organization/api";
+import { useServiceUsers } from "../../service-users/api";
 import { useGenerateReport, type GeneratedReport } from "../api";
 import { REPORT_CATALOG, type ReportDef } from "../reportCatalog";
 import { startOfMonthIso, todayIso } from "../../../lib/dates";
@@ -46,10 +47,31 @@ export function ReportsPage() {
   const [from, setFrom] = useState(startOfMonthIso);
   const [to, setTo] = useState(todayIso);
   const [branchId, setBranchId] = useState<number | null>(null);
+  const [clientId, setClientId] = useState<number | null>(null);
   const [activeKey, setActiveKey] = useState<string | null>(null);
 
   const { data: branches } = useBranches(user?.tenant_id ?? 0);
-  const { data: report, isLoading, isFetching, isError } = useGenerateReport(activeKey, from, to, branchId);
+  const { data: clientsData } = useServiceUsers(1, { perPage: 200 });
+  const clients = useMemo(
+    () =>
+      [...(clientsData?.data ?? [])].sort((a, b) =>
+        `${a.first_name} ${a.last_name}`.localeCompare(`${b.first_name} ${b.last_name}`),
+      ),
+    [clientsData],
+  );
+
+  // The client filter only goes to reports built from a client's record,
+  // and a one-client report waits until a client is picked.
+  const activeReport = REPORT_CATALOG.flatMap((c) => c.reports).find((r) => r.key === activeKey) ?? null;
+  const waitingForClient = activeReport?.client === "required" && !clientId;
+  const { data: report, isLoading, isFetching, isError } = useGenerateReport(
+    waitingForClient ? null : activeKey,
+    from,
+    to,
+    branchId,
+    activeReport?.client ? clientId : null,
+  );
+  const needsClientPicked = selectedReport?.client === "required" && !clientId;
 
   // Switching category resets to that category's first real report and
   // clears whatever was previously generated — a stale report from a
@@ -71,6 +93,9 @@ export function ReportsPage() {
   );
 
   const branchName = branchId ? (branches?.data ?? []).find((b) => b.id === branchId)?.name : null;
+  const reportClient = report?.filters.service_user_id
+    ? clients.find((c) => c.id === report.filters.service_user_id)
+    : null;
 
   // Report rows have no stable id of their own — tag each with a synthetic
   // index key for React/DataTable's benefit. Columns are rendered from
@@ -90,7 +115,9 @@ export function ReportsPage() {
 
         <Card className="mb-4">
           <CardBody>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <div
+              className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${selectedReport?.client ? "lg:grid-cols-6" : "lg:grid-cols-5"}`}
+            >
               <div>
                 <label className="mb-1 block text-xs font-semibold text-inksoft">Category</label>
                 <Select value={categoryKey} onChange={(e) => setCategoryKey(e.target.value)}>
@@ -144,12 +171,29 @@ export function ReportsPage() {
                   ))}
                 </Select>
               </div>
+              {selectedReport?.client && (
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-inksoft">Client</label>
+                  <Select
+                    value={clientId ?? ""}
+                    onChange={(e) => setClientId(e.target.value ? Number(e.target.value) : null)}
+                  >
+                    <option value="">{selectedReport.client === "required" ? "Choose a client…" : "All clients"}</option>
+                    {clients.map((client) => (
+                      <option key={client.id} value={client.id}>
+                        {client.first_name} {client.last_name}
+                        {client.status && client.status !== "active" ? ` (${client.status})` : ""}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              )}
             </div>
 
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                disabled={!selectedReport?.key}
+                disabled={!selectedReport?.key || needsClientPicked}
                 onClick={() => setActiveKey(selectedReport?.key ?? null)}
                 className="rounded-full bg-teal px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-teal/90 disabled:cursor-not-allowed disabled:opacity-50"
               >
@@ -183,6 +227,9 @@ export function ReportsPage() {
             {!selectedReport?.key && (
               <p className="mt-3 text-sm text-inksoft">This report isn't wired up to real data yet — pick another one from the list.</p>
             )}
+            {selectedReport?.key && needsClientPicked && (
+              <p className="mt-3 text-sm text-inksoft">This report covers one person. Choose a client, then generate it.</p>
+            )}
           </CardBody>
         </Card>
       </div>
@@ -206,7 +253,9 @@ export function ReportsPage() {
               <p className="font-display text-lg font-bold text-ink">{report.title}</p>
               <p className="text-xs text-inksoft">
                 {report.filters.from} to {report.filters.to}
-                {branchName ? ` · ${branchName}` : ""} · {report.rows.length} record{report.rows.length === 1 ? "" : "s"}
+                {branchName ? ` · ${branchName}` : ""}
+                {reportClient ? ` · ${reportClient.first_name} ${reportClient.last_name}` : ""}{" "}
+                · {report.rows.length} record{report.rows.length === 1 ? "" : "s"}
               </p>
             </div>
           </CardHeader>

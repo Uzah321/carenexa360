@@ -2,6 +2,12 @@ export interface ReportDef {
   label: string;
   /** Present only when the report is backed by real data and can be generated. */
   key?: string;
+  /**
+   * Whether the report can be narrowed to one client ("optional": all
+   * clients until one is picked) or is about one client only ("required").
+   * Other reports don't show the client picker.
+   */
+  client?: "optional" | "required";
 }
 
 export interface ReportCategory {
@@ -19,7 +25,11 @@ export const REPORT_CATALOG: ReportCategory[] = [
     key: "client",
     label: "Client / Service User Reports",
     reports: [
+      { label: "Detailed care report (one client)", key: "detailed_care_report", client: "required" },
       { label: "Client profile summary", key: "client_profile_summary" },
+      { label: "Assessments (history, scores, latest)", key: "assessment_report", client: "optional" },
+      { label: "Medical condition summary", key: "medical_conditions", client: "optional" },
+      { label: "Vaccination records", key: "vaccinations", client: "optional" },
       { label: "Care history", key: "care_history" },
       { label: "Care-plan summary", key: "care_plan_summary" },
       { label: "Care pathway progress", key: "care_pathway" },
@@ -81,6 +91,8 @@ export const REPORT_CATALOG: ReportCategory[] = [
       { label: "Abnormal observation alerts", key: "abnormal_observation_alerts" },
       { label: "NEWS2 scores", key: "news2_scores" },
       { label: "NEWS2 escalations", key: "news2_escalations" },
+      { label: "Medical condition summary", key: "medical_conditions", client: "optional" },
+      { label: "Vaccination records", key: "vaccinations", client: "optional" },
     ],
   },
   {
@@ -103,6 +115,8 @@ export const REPORT_CATALOG: ReportCategory[] = [
     key: "staff_workforce",
     label: "Staff & Workforce Reports",
     reports: [
+      { label: "Carer detail report", key: "carer_detail" },
+      { label: "Carer role report", key: "carer_roles" },
       { label: "Staff attendance", key: "staff_attendance" },
       { label: "Clock-in / out", key: "clock_in_out" },
       { label: "Worked hours", key: "worked_hours" },

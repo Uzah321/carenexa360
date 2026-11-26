@@ -22,8 +22,10 @@ use App\Modules\Organization\Models\Branch;
 use App\Modules\Organization\Models\Tenant;
 use App\Modules\Organization\Support\TenantSettings;
 use App\Modules\Payroll\Models\Payslip;
+use App\Modules\Reports\Support\ClientRecordReports;
 use App\Modules\Reports\Support\OperationalReports;
 use App\Modules\Reports\Support\ReportRoles;
+use App\Modules\Reports\Support\StaffRecordReports;
 use App\Modules\Rostering\Models\Shift;
 use App\Modules\Safeguarding\Models\SafeguardingCase;
 use App\Modules\ServiceUsers\Models\ServiceUser;
@@ -63,12 +65,16 @@ class ReportGeneratorController extends Controller
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date'],
             'branch_id' => ['nullable', 'integer'],
+            // One client — only the reports built from a client's record
+            // (ClientRecordReports) read it; the rest ignore it.
+            'service_user_id' => ['nullable', 'integer'],
         ]);
 
         $filters = [
             'from' => $validated['from'] ?? TenantClock::now($request->user()->tenant_id)->startOfMonth()->toDateString(),
             'to' => $validated['to'] ?? TenantClock::today($request->user()->tenant_id),
             'branch_id' => $validated['branch_id'] ?? null,
+            'service_user_id' => isset($validated['service_user_id']) ? (int) $validated['service_user_id'] : null,
         ];
 
         try {
@@ -87,8 +93,18 @@ class ReportGeneratorController extends Controller
     private function dispatch(string $key, array $filters): array
     {
         $ops = new OperationalReports($filters);
+        $clientRecords = new ClientRecordReports($filters);
+        $staffRecords = new StaffRecordReports($filters);
 
         return match ($key) {
+            // Built from the client's or staff member's record.
+            'assessment_report' => $clientRecords->assessments(),
+            'medical_conditions' => $clientRecords->medicalConditions(),
+            'vaccinations' => $clientRecords->vaccinations(),
+            'detailed_care_report' => $clientRecords->detailedCare(),
+            'carer_detail' => $staffRecords->carerDetail(),
+            'carer_roles' => $staffRecords->carerRoles(),
+
             // Client history, care delivery, workforce, rostering, travel and
             // finance reports live in OperationalReports.
             'care_history' => $ops->careHistory(),

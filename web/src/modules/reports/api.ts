@@ -10,17 +10,23 @@ export interface GeneratedReport {
   key: string;
   title: string;
   generated_at: string;
-  filters: { from: string; to: string; branch_id: number | null };
+  filters: { from: string; to: string; branch_id: number | null; service_user_id: number | null };
   columns: GeneratedReportColumn[];
   rows: Record<string, string | number>[];
 }
 
-export function useGenerateReport(reportKey: string | null, from: string, to: string, branchId: number | null) {
+export function useGenerateReport(
+  reportKey: string | null,
+  from: string,
+  to: string,
+  branchId: number | null,
+  serviceUserId: number | null = null,
+) {
   return useQuery({
-    queryKey: ["reports", "generate", reportKey, from, to, branchId],
+    queryKey: ["reports", "generate", reportKey, from, to, branchId, serviceUserId],
     queryFn: async () => {
       const { data } = await apiClient.get<GeneratedReport>("/reports/generate", {
-        params: { key: reportKey, from, to, branch_id: branchId ?? undefined },
+        params: { key: reportKey, from, to, branch_id: branchId ?? undefined, service_user_id: serviceUserId ?? undefined },
       });
       return data;
     },
