@@ -42,7 +42,7 @@ class AnnouncementTest extends TestCase
         $manager = User::factory()->create(['tenant_id' => $tenant->id]);
 
         app(PermissionRegistrar::class)->setPermissionsTeamId($tenant->id);
-        $role = Role::where(['name' => 'Care Manager', 'tenant_id' => $tenant->id])->firstOrFail();
+        $role = Role::where(['name' => 'Operations Management', 'tenant_id' => $tenant->id])->firstOrFail();
         $manager->assignRole($role);
 
         $response = $this->actingAs($manager)->postJson('/api/v1/announcements', [
@@ -60,7 +60,7 @@ class AnnouncementTest extends TestCase
         $manager = User::factory()->create(['tenant_id' => $tenant->id]);
         $carer = User::factory()->create(['tenant_id' => $tenant->id]);
         app(PermissionRegistrar::class)->setPermissionsTeamId($tenant->id);
-        $manager->assignRole(Role::where(['name' => 'Care Manager', 'tenant_id' => $tenant->id])->firstOrFail());
+        $manager->assignRole(Role::where(['name' => 'Operations Management', 'tenant_id' => $tenant->id])->firstOrFail());
 
         $announcement = Announcement::create([
             'tenant_id' => $tenant->id, 'title' => 'New rota system', 'body' => 'Starts Monday.', 'pinned' => true,
@@ -88,7 +88,7 @@ class AnnouncementTest extends TestCase
         $tenantB = Tenant::create(['name' => 'Tenant B', 'slug' => 'tenant-b', 'country' => 'UK']);
         $managerB = User::factory()->create(['tenant_id' => $tenantB->id]);
         app(PermissionRegistrar::class)->setPermissionsTeamId($tenantB->id);
-        $managerB->assignRole(Role::where(['name' => 'Care Manager', 'tenant_id' => $tenantB->id])->firstOrFail());
+        $managerB->assignRole(Role::where(['name' => 'Operations Management', 'tenant_id' => $tenantB->id])->firstOrFail());
 
         $announcement = Announcement::create([
             'tenant_id' => $tenantA->id, 'title' => 'Tenant A only', 'body' => 'Pinned.', 'pinned' => true,

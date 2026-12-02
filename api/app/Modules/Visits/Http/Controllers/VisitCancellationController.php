@@ -3,11 +3,11 @@
 namespace App\Modules\Visits\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Identity\Support\RoleAccess;
 use App\Modules\Organization\Support\TenantSettings;
 use App\Modules\Visits\Http\Requests\CancelVisitRequest;
 use App\Modules\Visits\Http\Resources\VisitResource;
 use App\Modules\Visits\Models\Visit;
-use App\Modules\Visits\Support\SchedulingRoles;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -21,7 +21,7 @@ class VisitCancellationController extends Controller
     public function store(CancelVisitRequest $request, Visit $visit)
     {
         abort_unless(
-            $request->user()->hasAnyRole(SchedulingRoles::ALLOWED),
+            $request->user()->hasAnyRole(RoleAccess::SCHEDULING),
             403,
             'You do not have permission to cancel visits.'
         );

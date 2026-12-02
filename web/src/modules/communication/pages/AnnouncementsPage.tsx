@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Alert, Button, Checkbox, EmptyState, FormField, Input, Modal, StatusBadge, Textarea } from "../../../design-system";
+import { ACCESS } from "../../../lib/access";
 import { useAuth } from "../../../lib/auth-context";
 import { apiErrorMessage } from "../../../lib/api-error";
-import { COMMUNICATION_ROLES } from "../../../lib/types";
 import { useAnnouncements, useCreateAnnouncement, usePinAnnouncement, type CreateAnnouncementInput } from "../api";
 import { formatDate } from "../../../lib/preferences";
 
@@ -10,7 +10,7 @@ const EMPTY_FORM: CreateAnnouncementInput = { title: "", body: "" };
 
 export function AnnouncementsPage() {
   const { hasAnyRole } = useAuth();
-  const canPost = hasAnyRole(COMMUNICATION_ROLES);
+  const canPost = hasAnyRole(ACCESS.MESSAGES);
 
   const { data: announcements, isLoading } = useAnnouncements();
   const createAnnouncement = useCreateAnnouncement();

@@ -16,6 +16,7 @@ import {
   Textarea,
   type Column,
 } from "../../../design-system";
+import { ACCESS } from "../../../lib/access";
 import { useAuth } from "../../../lib/auth-context";
 import { apiErrorMessage } from "../../../lib/api-error";
 import { useStaff } from "../../staff/api";
@@ -27,7 +28,6 @@ import {
   type CreateTrainingCourseInput,
 } from "../api";
 import type { TrainingRecord, TrainingRecordStatus } from "../../../lib/types";
-import { COMPLIANCE_ROLES } from "../../../lib/types";
 
 const STATUS_TONE: Record<TrainingRecordStatus, "success" | "warning" | "danger" | "neutral"> = {
   valid: "success",
@@ -284,7 +284,7 @@ function AllStaffTrainingSection() {
 
 export function TrainingPage() {
   const { hasAnyRole, user } = useAuth();
-  const isComplianceAdmin = hasAnyRole(COMPLIANCE_ROLES);
+  const isComplianceAdmin = hasAnyRole(ACCESS.TRAINING_MANAGEMENT);
 
   const { data: myRecords, isLoading } = useTrainingRecords({ user_id: user?.id });
 

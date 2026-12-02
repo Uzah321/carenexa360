@@ -18,7 +18,7 @@ export interface CreateStaffInput {
   name: string;
   email: string;
   password: string;
-  role: string;
+  roles: string[];
   branch_id?: number | null;
   employee_number?: string;
   job_title?: string;

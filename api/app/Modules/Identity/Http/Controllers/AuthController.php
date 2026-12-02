@@ -23,9 +23,9 @@ class AuthController extends Controller
     /**
      * Self-service sign-up from the marketing site's "Get Started" flow —
      * creates a brand-new tenant (on a trial plan) plus its first user, who
-     * becomes that tenant's Organization Owner. TenantObserver seeds the
-     * tenant's roles as soon as it's created, so "Organization Owner"
-     * already exists by the time assignRole() below runs.
+     * becomes that tenant's Administrator. TenantObserver seeds the
+     * tenant's roles as soon as it's created, so "Administrator" already
+     * exists by the time assignRole() below runs.
      */
     public function register(RegisterRequest $request)
     {
@@ -51,7 +51,7 @@ class AuthController extends Controller
         // ambient Spatie team context is still unset — set it explicitly or
         // assignRole() would file the role under the wrong team.
         app(PermissionRegistrar::class)->setPermissionsTeamId($tenant->id);
-        $role = Role::where('name', DefaultRoles::TENANT_ROLES[0])
+        $role = Role::where('name', DefaultRoles::ADMINISTRATOR)
             ->where('tenant_id', $tenant->id)
             ->firstOrFail();
         $user->assignRole($role);

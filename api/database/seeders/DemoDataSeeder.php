@@ -108,23 +108,23 @@ class DemoDataSeeder extends Seeder
         $this->staff['Organization Admin'] = $orgAdmin;
 
         $definitions = [
-            ['name' => 'Grace Mutasa', 'role' => 'Branch Manager', 'branch' => $this->harare, 'title' => 'Branch Manager', 'skills' => ['Rota Planning', 'Team Leadership'], 'rate' => null],
-            ['name' => 'Tendai Moyo', 'role' => 'Care Manager', 'branch' => $this->harare, 'title' => 'Care Manager', 'skills' => ['Care Planning', 'Risk Assessment'], 'rate' => null],
-            ['name' => 'Chiedza Gumbo', 'role' => 'Care Coordinator', 'branch' => $this->bulawayo, 'title' => 'Care Coordinator', 'skills' => ['Scheduling', 'Family Liaison'], 'rate' => 12.50],
-            ['name' => 'Rutendo Chikafu', 'role' => 'Nurse', 'branch' => $this->harare, 'title' => 'Registered Nurse', 'skills' => ['Medication Administration', 'Wound Care', 'Clinical Observations'], 'rate' => 16.00],
-            ['name' => 'Farai Ncube', 'role' => 'Senior Carer', 'branch' => $this->harare, 'title' => 'Senior Carer', 'skills' => ['Manual Handling', 'Medication Administration', 'Personal Care'], 'rate' => 13.00],
-            ['name' => 'Chipo Dube', 'role' => 'Carer / Support Worker', 'branch' => $this->harare, 'title' => 'Care Assistant', 'skills' => ['Personal Care', 'Meal Preparation'], 'rate' => 11.50],
-            ['name' => 'Tinashe Sibanda', 'role' => 'Carer / Support Worker', 'branch' => $this->bulawayo, 'title' => 'Care Assistant', 'skills' => ['Personal Care', 'Mobility Support'], 'rate' => 11.50],
-            ['name' => 'Blessing Moyo', 'role' => 'Carer / Support Worker', 'branch' => $this->harare, 'title' => 'Care Assistant', 'skills' => ['Personal Care', 'Dementia Care'], 'rate' => 11.50],
-            ['name' => 'Nyasha Chirwa', 'role' => 'Finance Officer', 'branch' => $this->harare, 'title' => 'Finance Officer', 'skills' => ['Invoicing', 'Payroll'], 'rate' => null],
-            ['name' => 'Rumbidzai Marufu', 'role' => 'HR Officer', 'branch' => $this->harare, 'title' => 'HR Officer', 'skills' => ['Recruitment', 'Employee Relations'], 'rate' => null],
-            ['name' => 'Kudzai Chivasa', 'role' => 'Compliance Officer', 'branch' => $this->harare, 'title' => 'Compliance Officer', 'skills' => ['CQC Standards', 'Audit'], 'rate' => null],
-            ['name' => 'Tendekayi Marange', 'role' => 'Organization Owner', 'branch' => $this->harare, 'title' => 'Managing Director', 'skills' => ['Strategic Leadership', 'Governance'], 'rate' => null],
-            ['name' => 'Simbarashe Chitiyo', 'role' => 'Doctor', 'branch' => $this->harare, 'title' => 'General Practitioner', 'skills' => ['Diagnosis', 'Prescribing'], 'rate' => 20.00],
-            ['name' => 'Rufaro Machingura', 'role' => 'Therapist', 'branch' => $this->harare, 'title' => 'Physiotherapist', 'skills' => ['Physiotherapy', 'Mobility Rehabilitation'], 'rate' => 15.00],
-            ['name' => 'Tatenda Mhike', 'role' => 'Pharmacist', 'branch' => $this->harare, 'title' => 'Pharmacist', 'skills' => ['Medication Review', 'Dispensing'], 'rate' => 15.00],
-            ['name' => 'Precious Zulu', 'role' => 'Receptionist', 'branch' => $this->bulawayo, 'title' => 'Receptionist', 'skills' => ['Front Desk', 'Scheduling Support'], 'rate' => 9.50],
-            ['name' => 'Farirai Chitando', 'role' => 'Auditor', 'branch' => $this->harare, 'title' => 'Internal Auditor', 'skills' => ['Compliance Audit', 'Risk Review'], 'rate' => null],
+            ['name' => 'Grace Mutasa', 'key' => 'Branch Manager', 'roles' => ['Manager'], 'branch' => $this->harare, 'title' => 'Branch Manager', 'skills' => ['Rota Planning', 'Team Leadership'], 'rate' => null],
+            ['name' => 'Tendai Moyo', 'key' => 'Care Manager', 'roles' => ['Operations Management'], 'branch' => $this->harare, 'title' => 'Care Manager', 'skills' => ['Care Planning', 'Risk Assessment'], 'rate' => null],
+            ['name' => 'Chiedza Gumbo', 'key' => 'Care Coordinator', 'roles' => ['Staff Allocation'], 'branch' => $this->bulawayo, 'title' => 'Care Coordinator', 'skills' => ['Scheduling', 'Family Liaison'], 'rate' => 12.50],
+            ['name' => 'Rutendo Chikafu', 'key' => 'Nurse', 'roles' => ['Nurse / Senior Carer'], 'branch' => $this->harare, 'title' => 'Registered Nurse', 'skills' => ['Medication Administration', 'Wound Care', 'Clinical Observations'], 'rate' => 16.00],
+            ['name' => 'Farai Ncube', 'key' => 'Senior Carer', 'roles' => ['Nurse / Senior Carer'], 'branch' => $this->harare, 'title' => 'Senior Carer', 'skills' => ['Manual Handling', 'Medication Administration', 'Personal Care'], 'rate' => 13.00],
+            ['name' => 'Chipo Dube', 'key' => 'Carer / Support Worker', 'roles' => ['Carer / Domestic'], 'branch' => $this->harare, 'title' => 'Care Assistant', 'skills' => ['Personal Care', 'Meal Preparation'], 'rate' => 11.50],
+            ['name' => 'Tinashe Sibanda', 'key' => 'Carer / Support Worker', 'roles' => ['Carer / Domestic'], 'branch' => $this->bulawayo, 'title' => 'Care Assistant', 'skills' => ['Personal Care', 'Mobility Support'], 'rate' => 11.50],
+            ['name' => 'Blessing Moyo', 'key' => 'Carer / Support Worker', 'roles' => ['Carer / Domestic'], 'branch' => $this->harare, 'title' => 'Care Assistant', 'skills' => ['Personal Care', 'Dementia Care'], 'rate' => 11.50],
+            ['name' => 'Nyasha Chirwa', 'key' => 'Finance Officer', 'roles' => ['Staff Allocation'], 'branch' => $this->harare, 'title' => 'Finance Officer', 'skills' => ['Invoicing', 'Payroll'], 'rate' => null],
+            ['name' => 'Rumbidzai Marufu', 'key' => 'HR Officer', 'roles' => ['Manager'], 'branch' => $this->harare, 'title' => 'HR Officer', 'skills' => ['Recruitment', 'Employee Relations'], 'rate' => null],
+            ['name' => 'Kudzai Chivasa', 'key' => 'Compliance Officer', 'roles' => ['Manager'], 'branch' => $this->harare, 'title' => 'Compliance Officer', 'skills' => ['CQC Standards', 'Audit'], 'rate' => null],
+            ['name' => 'Tendekayi Marange', 'key' => 'Managing Director', 'roles' => ['Administrator'], 'branch' => $this->harare, 'title' => 'Managing Director', 'skills' => ['Strategic Leadership', 'Governance'], 'rate' => null],
+            ['name' => 'Simbarashe Chitiyo', 'key' => 'Doctor', 'roles' => ['Nurse / Senior Carer'], 'branch' => $this->harare, 'title' => 'General Practitioner', 'skills' => ['Diagnosis', 'Prescribing'], 'rate' => 20.00],
+            ['name' => 'Rufaro Machingura', 'key' => 'Therapist', 'roles' => ['Nurse / Senior Carer'], 'branch' => $this->harare, 'title' => 'Physiotherapist', 'skills' => ['Physiotherapy', 'Mobility Rehabilitation'], 'rate' => 15.00],
+            ['name' => 'Tatenda Mhike', 'key' => 'Pharmacist', 'roles' => ['Nurse / Senior Carer'], 'branch' => $this->harare, 'title' => 'Pharmacist', 'skills' => ['Medication Review', 'Dispensing'], 'rate' => 15.00],
+            ['name' => 'Precious Zulu', 'key' => 'Receptionist', 'roles' => ['Carer / Domestic'], 'branch' => $this->bulawayo, 'title' => 'Receptionist', 'skills' => ['Front Desk', 'Scheduling Support'], 'rate' => 9.50],
+            ['name' => 'Farirai Chitando', 'key' => 'Auditor', 'roles' => ['Privacy Officer'], 'branch' => $this->harare, 'title' => 'Internal Auditor', 'skills' => ['Compliance Audit', 'Risk Review'], 'rate' => null],
         ];
 
         foreach ($definitions as $i => $def) {
@@ -135,8 +135,7 @@ class DemoDataSeeder extends Seeder
                 'email' => $email,
                 'password' => 'password',
             ]);
-            $role = Role::where('name', $def['role'])->where('tenant_id', $this->tenant->id)->firstOrFail();
-            $user->assignRole($role);
+            $user->assignRole(Role::where('tenant_id', $this->tenant->id)->whereIn('name', $def['roles'])->get());
 
             StaffProfile::create([
                 'tenant_id' => $this->tenant->id,
@@ -150,10 +149,10 @@ class DemoDataSeeder extends Seeder
                 'hourly_rate' => $def['rate'],
             ]);
 
-            // Keep the first user created per role as "the" representative for
-            // that role (used elsewhere for care_manager_id, reported_by, etc.);
-            // don't overwrite on the (currently impossible) case of duplicate roles.
-            $this->staff[$def['role']] ??= $user;
+            // Keep the first person in each job as "the" representative for it
+            // (used elsewhere for care_manager_id, reported_by, etc.). The key
+            // is their job, not their role: several jobs share a role.
+            $this->staff[$def['key']] ??= $user;
         }
     }
 

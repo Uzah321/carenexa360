@@ -28,7 +28,7 @@ class VisitTest extends TestCase
             'last_name' => 'Smith',
         ]);
 
-        $this->assignRole($admin, $tenant, 'Organization Admin');
+        $this->assignRole($admin, $tenant, 'Administrator');
 
         return compact('tenant', 'admin', 'carer', 'serviceUser');
     }
@@ -254,7 +254,7 @@ class VisitTest extends TestCase
     public function test_a_carer_cannot_reschedule_or_reassign_a_visit(): void
     {
         ['tenant' => $tenant, 'carer' => $carer, 'serviceUser' => $serviceUser] = $this->makeTenantWithCarer();
-        $this->assignRole($carer, $tenant, 'Carer / Support Worker');
+        $this->assignRole($carer, $tenant, 'Carer / Domestic');
         $visit = \App\Modules\Visits\Models\Visit::create([
             'tenant_id' => $tenant->id,
             'service_user_id' => $serviceUser->id,
@@ -277,7 +277,7 @@ class VisitTest extends TestCase
     public function test_a_carer_cannot_create_a_visit(): void
     {
         ['tenant' => $tenant, 'carer' => $carer, 'serviceUser' => $serviceUser] = $this->makeTenantWithCarer();
-        $this->assignRole($carer, $tenant, 'Carer / Support Worker');
+        $this->assignRole($carer, $tenant, 'Carer / Domestic');
 
         $this->actingAs($carer)->postJson('/api/v1/visits', [
             'service_user_id' => $serviceUser->id,
@@ -295,7 +295,7 @@ class VisitTest extends TestCase
         ['tenant' => $tenant, 'carer' => $carerA, 'serviceUser' => $serviceUser] = $this->makeTenantWithCarer();
         $carerB = User::factory()->create(['tenant_id' => $tenant->id]);
         $coordinator = User::factory()->create(['tenant_id' => $tenant->id]);
-        $this->assignRole($coordinator, $tenant, 'Care Coordinator');
+        $this->assignRole($coordinator, $tenant, 'Staff Allocation');
         $visit = \App\Modules\Visits\Models\Visit::create([
             'tenant_id' => $tenant->id,
             'service_user_id' => $serviceUser->id,
@@ -317,7 +317,7 @@ class VisitTest extends TestCase
         ['tenant' => $tenant, 'carer' => $carerA, 'serviceUser' => $serviceUser] = $this->makeTenantWithCarer();
         $carerB = User::factory()->create(['tenant_id' => $tenant->id]);
         $coordinator = User::factory()->create(['tenant_id' => $tenant->id]);
-        $this->assignRole($coordinator, $tenant, 'Care Coordinator');
+        $this->assignRole($coordinator, $tenant, 'Staff Allocation');
         $visit = \App\Modules\Visits\Models\Visit::create([
             'tenant_id' => $tenant->id,
             'service_user_id' => $serviceUser->id,
@@ -340,7 +340,7 @@ class VisitTest extends TestCase
         Notification::fake();
         ['tenant' => $tenant, 'carer' => $carer, 'serviceUser' => $serviceUser] = $this->makeTenantWithCarer();
         $coordinator = User::factory()->create(['tenant_id' => $tenant->id]);
-        $this->assignRole($coordinator, $tenant, 'Care Coordinator');
+        $this->assignRole($coordinator, $tenant, 'Staff Allocation');
         $visit = \App\Modules\Visits\Models\Visit::create([
             'tenant_id' => $tenant->id,
             'service_user_id' => $serviceUser->id,
@@ -362,7 +362,7 @@ class VisitTest extends TestCase
         Notification::fake();
         ['tenant' => $tenant, 'carer' => $carer, 'serviceUser' => $serviceUser] = $this->makeTenantWithCarer();
         $coordinator = User::factory()->create(['tenant_id' => $tenant->id]);
-        $this->assignRole($coordinator, $tenant, 'Care Coordinator');
+        $this->assignRole($coordinator, $tenant, 'Staff Allocation');
         $visit = \App\Modules\Visits\Models\Visit::create([
             'tenant_id' => $tenant->id,
             'service_user_id' => $serviceUser->id,

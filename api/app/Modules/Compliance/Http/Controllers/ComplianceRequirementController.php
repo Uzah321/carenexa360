@@ -7,7 +7,7 @@ use App\Modules\Compliance\Http\Requests\StoreComplianceRequirementRequest;
 use App\Modules\Compliance\Http\Requests\UpdateComplianceRequirementRequest;
 use App\Modules\Compliance\Http\Resources\ComplianceRequirementResource;
 use App\Modules\Compliance\Models\ComplianceRequirement;
-use App\Modules\Training\Support\ComplianceRoles;
+use App\Modules\Identity\Support\RoleAccess;
 use App\Notifications\AssignmentMessages;
 use App\Support\AssignmentNotifier;
 use Illuminate\Http\Request;
@@ -16,7 +16,7 @@ class ComplianceRequirementController extends Controller
 {
     public function index(Request $request)
     {
-        abort_unless($request->user()->hasAnyRole(ComplianceRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::RECRUITMENT_COMPLIANCE), 403);
 
         $requirements = ComplianceRequirement::with('responsibleUser')
             ->when($request->query('status'), fn ($q, $status) => $q->where('status', $status))
@@ -34,7 +34,7 @@ class ComplianceRequirementController extends Controller
 
     public function store(StoreComplianceRequirementRequest $request)
     {
-        abort_unless($request->user()->hasAnyRole(ComplianceRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::RECRUITMENT_COMPLIANCE), 403);
 
         $requirement = ComplianceRequirement::create([
             ...$request->validated(),
@@ -52,7 +52,7 @@ class ComplianceRequirementController extends Controller
 
     public function show(Request $request, ComplianceRequirement $complianceRequirement)
     {
-        abort_unless($request->user()->hasAnyRole(ComplianceRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::RECRUITMENT_COMPLIANCE), 403);
         abort_unless(
             $request->user()->isPlatformAdmin() || $request->user()->tenant_id === $complianceRequirement->tenant_id,
             403
@@ -63,7 +63,7 @@ class ComplianceRequirementController extends Controller
 
     public function update(UpdateComplianceRequirementRequest $request, ComplianceRequirement $complianceRequirement)
     {
-        abort_unless($request->user()->hasAnyRole(ComplianceRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::RECRUITMENT_COMPLIANCE), 403);
         abort_unless($request->user()->ownsTenant($complianceRequirement->tenant_id), 403);
 
         $previousResponsible = $complianceRequirement->responsible_user_id;
@@ -80,7 +80,7 @@ class ComplianceRequirementController extends Controller
 
     public function destroy(Request $request, ComplianceRequirement $complianceRequirement)
     {
-        abort_unless($request->user()->hasAnyRole(ComplianceRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::RECRUITMENT_COMPLIANCE), 403);
         abort_unless($request->user()->ownsTenant($complianceRequirement->tenant_id), 403);
 
         $complianceRequirement->delete();

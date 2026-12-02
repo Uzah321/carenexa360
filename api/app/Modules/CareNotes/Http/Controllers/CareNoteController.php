@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\CareNotes\Http\Requests\StoreCareNoteRequest;
 use App\Modules\CareNotes\Http\Resources\CareNoteResource;
 use App\Modules\CareNotes\Models\CareNote;
+use App\Modules\Identity\Support\RoleAccess;
 use App\Modules\ServiceUsers\Models\ServiceUser;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -13,19 +14,6 @@ use Illuminate\Support\Str;
 
 class CareNoteController extends Controller
 {
-    /**
-     * Roles that can remove a note recorded by someone else — everyone can
-     * remove their own. Mirrors the tier that can force-close a duty period
-     * or reassign a visit: people accountable for a carer's work, not the
-     * whole staff roster.
-     */
-    private const CAN_MODERATE = [
-        'Organization Owner',
-        'Organization Admin',
-        'Branch Manager',
-        'Care Manager',
-    ];
-
     public function index(Request $request, ServiceUser $serviceUser)
     {
         abort_unless($request->user()->ownsTenant($serviceUser->tenant_id), 403);
@@ -77,7 +65,7 @@ class CareNoteController extends Controller
 
         abort_unless(
             $user->ownsTenant($careNote->tenant_id)
-                && ($user->id === $careNote->author_id || $user->hasAnyRole(self::CAN_MODERATE)),
+                && ($user->id === $careNote->author_id || $user->hasAnyRole(RoleAccess::CARE_LEADS)),
             403
         );
 

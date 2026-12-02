@@ -58,7 +58,7 @@ class LeaveRequestTest extends TestCase
         $hrOfficer = User::factory()->create(['tenant_id' => $tenant->id]);
 
         app(PermissionRegistrar::class)->setPermissionsTeamId($tenant->id);
-        $role = Role::where(['name' => 'HR Officer', 'tenant_id' => $tenant->id])->firstOrFail();
+        $role = Role::where(['name' => 'Manager', 'tenant_id' => $tenant->id])->firstOrFail();
         $hrOfficer->assignRole($role);
 
         $leaveRequest = LeaveRequest::create([

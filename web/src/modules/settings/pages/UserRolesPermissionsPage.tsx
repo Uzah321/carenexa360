@@ -11,14 +11,15 @@ import {
   Modal,
   PageHeader,
   RowActionsMenu,
-  Select,
   StatusBadge,
   type Column,
   type RowAction,
 } from "../../../design-system";
 import { useAuth } from "../../../lib/auth-context";
 import { apiErrorMessage } from "../../../lib/api-error";
-import { ADMINISTRATION_ROLES, STAFF_ASSIGNABLE_ROLES, type UserRoleAssignment } from "../../../lib/types";
+import { ACCESS, CARER_DOMESTIC } from "../../../lib/access";
+import type { UserRoleAssignment } from "../../../lib/types";
+import { RoleBadges, RolePicker } from "../../identity/components/RolePicker";
 import {
   useCreateUserRole,
   useDeleteUser,
@@ -28,7 +29,7 @@ import {
   type CreateUserInput,
 } from "../../identity/api";
 
-const EMPTY_NEW_USER: CreateUserInput = { name: "", email: "", password: "", role: STAFF_ASSIGNABLE_ROLES[0] };
+const EMPTY_NEW_USER: CreateUserInput = { name: "", email: "", password: "", roles: [CARER_DOMESTIC] };
 
 function NewUserModal({ onClose }: { onClose: () => void }) {
   const createUser = useCreateUserRole();
@@ -56,7 +57,7 @@ function NewUserModal({ onClose }: { onClose: () => void }) {
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button form="new-user-form" type="submit" isLoading={createUser.isPending}>
+          <Button form="new-user-form" type="submit" isLoading={createUser.isPending} disabled={form.roles.length === 0}>
             Create
           </Button>
         </>
@@ -95,19 +96,7 @@ function NewUserModal({ onClose }: { onClose: () => void }) {
             onChange={(e) => setForm({ ...form, password: e.target.value })}
           />
         </FormField>
-        <FormField label="Role" htmlFor="new-user-role">
-          <Select
-            id="new-user-role"
-            value={form.role}
-            onChange={(e) => setForm({ ...form, role: e.target.value })}
-          >
-            {STAFF_ASSIGNABLE_ROLES.map((r) => (
-              <option key={r} value={r}>
-                {r}
-              </option>
-            ))}
-          </Select>
-        </FormField>
+        <RolePicker idPrefix="new-user-role" value={form.roles} onChange={(roles) => setForm({ ...form, roles })} />
       </form>
     </Modal>
   );
@@ -121,17 +110,16 @@ function ChangeRoleModal({
   onClose: () => void;
 }) {
   const updateRole = useUpdateUserRole();
-  const isOwner = useAuth().hasAnyRole(["Organization Owner"]);
-  const [role, setRole] = useState(target.role ?? STAFF_ASSIGNABLE_ROLES[0]);
+  const [roles, setRoles] = useState<string[]>(target.roles);
   const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit() {
     setError(null);
     try {
-      await updateRole.mutateAsync({ id: target.id, role });
+      await updateRole.mutateAsync({ id: target.id, roles });
       onClose();
     } catch (err) {
-      setError(apiErrorMessage(err, "Could not change this role. Please try again."));
+      setError(apiErrorMessage(err, "Could not change these roles. Please try again."));
     }
   }
 
@@ -139,13 +127,13 @@ function ChangeRoleModal({
     <Modal
       isOpen
       onClose={onClose}
-      title={`Change role — ${target.name}`}
+      title={`Change roles — ${target.name}`}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit} isLoading={updateRole.isPending}>
+          <Button onClick={handleSubmit} isLoading={updateRole.isPending} disabled={roles.length === 0}>
             Save
           </Button>
         </>
@@ -156,22 +144,14 @@ function ChangeRoleModal({
           <Alert tone="danger">{error}</Alert>
         </div>
       )}
-      <FormField label="Role" htmlFor="change-role-select">
-        <Select id="change-role-select" value={role} onChange={(e) => setRole(e.target.value)}>
-          {STAFF_ASSIGNABLE_ROLES.filter((r) => isOwner || r !== "Organization Owner").map((r) => (
-            <option key={r} value={r}>
-              {r}
-            </option>
-          ))}
-        </Select>
-      </FormField>
+      <RolePicker idPrefix="change-roles" value={roles} onChange={setRoles} />
     </Modal>
   );
 }
 
 export function UserRolesPermissionsPage() {
   const { user, hasAnyRole } = useAuth();
-  const isAuthorized = hasAnyRole(ADMINISTRATION_ROLES);
+  const isAuthorized = hasAnyRole(ACCESS.ADMINISTRATION);
   const { data: users, isLoading } = useUserRoles();
   const [editTarget, setEditTarget] = useState<UserRoleAssignment | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -211,9 +191,9 @@ export function UserRolesPermissionsPage() {
     { key: "email", header: "Email", render: (row) => row.email },
     { key: "job_title", header: "Job Title", render: (row) => row.job_title ?? "—" },
     {
-      key: "role",
-      header: "Role",
-      render: (row) => (row.role ? <StatusBadge label={row.role} tone="neutral" /> : "—"),
+      key: "roles",
+      header: "Roles",
+      render: (row) => <RoleBadges roles={row.roles} />,
     },
     {
       key: "status",
@@ -229,12 +209,11 @@ export function UserRolesPermissionsPage() {
       render: (row) => {
         // You can't lock yourself out — the API refuses it as well.
         const isSelf = row.id === user?.id;
-        const isOwnerRow = row.role === "Organization Owner";
         const actions: RowAction[] = [
           {
-            label: "Change role",
+            label: "Change roles",
             onClick: () => setEditTarget(row),
-            hidden: isSelf || (isOwnerRow && !hasAnyRole(["Organization Owner"])),
+            hidden: isSelf,
           },
           {
             label: "Reactivate",
@@ -263,7 +242,7 @@ export function UserRolesPermissionsPage() {
     <div>
       <PageHeader
         title="User Roles & Permissions"
-        description="Every staff member's role determines what they can see and do across the system."
+        description="What each person can see and do is all of their roles combined. Nobody can change their own roles."
         actions={<Button onClick={() => setIsCreateOpen(true)}>New User</Button>}
       />
 

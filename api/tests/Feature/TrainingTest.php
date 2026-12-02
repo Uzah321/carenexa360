@@ -21,7 +21,7 @@ class TrainingTest extends TestCase
         $admin = User::factory()->create(['tenant_id' => $tenant->id]);
 
         app(PermissionRegistrar::class)->setPermissionsTeamId($tenant->id);
-        $role = Role::where(['name' => 'Compliance Officer', 'tenant_id' => $tenant->id])->firstOrFail();
+        $role = Role::where(['name' => 'Manager', 'tenant_id' => $tenant->id])->firstOrFail();
         $admin->assignRole($role);
 
         return compact('tenant', 'admin');

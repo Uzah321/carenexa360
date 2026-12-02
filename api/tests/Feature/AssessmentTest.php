@@ -15,7 +15,7 @@ class AssessmentTest extends TestCase
     public function test_tenant_user_can_create_a_template_and_submit_a_response(): void
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $user = User::factory()->create(['tenant_id' => $tenant->id]);
+        $user = User::factory()->withRoles('Operations Management')->create(['tenant_id' => $tenant->id]);
         $serviceUser = ServiceUser::create([
             'tenant_id' => $tenant->id,
             'first_name' => 'John',
@@ -53,7 +53,7 @@ class AssessmentTest extends TestCase
     public function test_template_field_type_must_be_a_supported_type(): void
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $user = User::factory()->create(['tenant_id' => $tenant->id]);
+        $user = User::factory()->withRoles('Operations Management')->create(['tenant_id' => $tenant->id]);
 
         $response = $this->actingAs($user)->postJson('/api/v1/assessment-templates', [
             'name' => 'Bad Template',

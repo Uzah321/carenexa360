@@ -2,7 +2,8 @@
 
 namespace App\Modules\Staff\Http\Resources;
 
-use App\Modules\Staff\Support\StaffRoles;
+use App\Modules\Identity\Support\RoleAccess;
+use App\Modules\Identity\Support\UserRoles;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -16,14 +17,14 @@ class StaffResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $canManage = $request->user()?->hasAnyRole(StaffRoles::ALLOWED) ?? false;
+        $canManage = $request->user()?->hasAnyRole(RoleAccess::STAFF_RECORDS) ?? false;
 
         return [
             'id' => $this->id,
             'user_id' => $this->user_id,
             'name' => $this->whenLoaded('user', fn () => $this->user?->name),
             'email' => $this->whenLoaded('user', fn () => $this->user?->email),
-            'roles' => $this->whenLoaded('user', fn () => $this->user?->getRoleNames()),
+            'roles' => $this->whenLoaded('user', fn () => UserRoles::sorted($this->user?->getRoleNames() ?? [])),
             'branch_id' => $this->branch_id,
             'job_title' => $this->job_title,
             'skills' => $this->skills ?? [],

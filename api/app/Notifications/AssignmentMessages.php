@@ -9,6 +9,7 @@ use App\Modules\Incidents\Models\Incident;
 use App\Modules\Quality\Models\Complaint;
 use App\Modules\Rostering\Models\Shift;
 use App\Modules\ServiceUsers\Models\ServiceUser;
+use Illuminate\Support\Arr;
 
 /**
  * The wording of each assignment email, in one place so they read alike.
@@ -152,20 +153,24 @@ class AssignmentMessages
         return new AssignmentNotification('care_plan', "Care plan responsibilities for {$name}", $lines, 'View Care Plan', "/service-users/{$serviceUser->id}");
     }
 
-    public static function role(string $role, bool $newAccount): AssignmentNotification
+    /** @param  list<string>  $roles  the roles being given (for an existing account, only the new ones) */
+    public static function role(array $roles, bool $newAccount): AssignmentNotification
     {
+        $names = Arr::join($roles, ', ', ' and ');
+        $noun = count($roles) === 1 ? 'role' : 'roles';
+
         return $newAccount
             ? new AssignmentNotification(
                 'role',
                 'Your CareNexa360 account is ready',
-                ["An account has been created for you with the {$role} role.", 'Sign in with this email address. Ask your manager for your password if you were not given one.'],
+                ["An account has been created for you with the {$names} {$noun}.", 'Sign in with this email address. Ask your manager for your password if you were not given one.'],
                 'Sign In',
                 '/login',
             )
             : new AssignmentNotification(
                 'role',
-                "You've been given the {$role} role",
-                ["Your role in CareNexa360 is now {$role}. What you can see and do in the app has changed to match."],
+                "You've been given the {$names} {$noun}",
+                ["You now have the {$names} {$noun} in CareNexa360. What you can see and do in the app has changed to match."],
                 'Open CareNexa360',
                 '/',
             );

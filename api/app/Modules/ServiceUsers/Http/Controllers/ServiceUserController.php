@@ -3,7 +3,7 @@
 namespace App\Modules\ServiceUsers\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Modules\Identity\Support\AdministrationRoles;
+use App\Modules\Identity\Support\RoleAccess;
 use App\Modules\ServiceUsers\Http\Requests\StoreServiceUserRequest;
 use App\Modules\ServiceUsers\Http\Requests\UpdateServiceUserRequest;
 use App\Modules\ServiceUsers\Http\Resources\ServiceUserResource;
@@ -21,9 +21,14 @@ class ServiceUserController extends Controller
      * Search and status filtering are applied server-side, before pagination —
      * filtering the current page in the browser instead would silently miss
      * every match that happens to sit on another page.
+     *
+     * Without RoleAccess::SERVICE_USERS (a carer) this lists only the clients
+     * they're assigned to or have visits with — enough to say who an
+     * incident was about, without opening up everyone's details.
      */
     public function index(Request $request)
     {
+        $user = $request->user();
         $search = trim((string) $request->query('search', ''));
         $status = $request->query('status');
         // Capped so a caller can't ask for an unbounded page.
@@ -31,6 +36,9 @@ class ServiceUserController extends Controller
 
         return ServiceUserResource::collection(
             ServiceUser::with('carers')
+                ->when(! $user->hasAnyRole(RoleAccess::SERVICE_USERS), fn ($query) => $query->where(fn ($q) => $q
+                    ->whereHas('carers', fn ($carers) => $carers->whereKey($user->id))
+                    ->orWhereHas('visits', fn ($visits) => $visits->where('carer_id', $user->id))))
                 ->when($search !== '', function ($query) use ($search) {
                     $term = '%'.str_replace(['%', '_'], ['\%', '\_'], $search).'%';
 
@@ -163,7 +171,7 @@ class ServiceUserController extends Controller
 
     protected function authorizeAdministration(Request $request, ServiceUser $serviceUser): void
     {
-        abort_unless($request->user()->hasAnyRole(AdministrationRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::ADMINISTRATION), 403);
         abort_unless($request->user()->ownsTenant($serviceUser->tenant_id), 403);
     }
 }

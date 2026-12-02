@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Alert, Button, FormField, Input, Modal, Select, TagInput, Textarea } from "../../../design-system";
 import { useStaff } from "../../staff/api";
-import { VISIT_PRIORITIES, deliversVisits, type Visit } from "../../../lib/types";
+import { deliversVisits } from "../../../lib/access";
+import { VISIT_PRIORITIES, type Visit } from "../../../lib/types";
 import { useUpdateVisit, type UpdateVisitInput } from "../api";
 import { tenantSettings } from "../../../lib/preferences";
 import { CancelVisitModal } from "./CancelVisitModal";

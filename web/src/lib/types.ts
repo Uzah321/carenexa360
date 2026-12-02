@@ -232,18 +232,6 @@ export interface MedicalHistoryEntry {
   updated_at: string;
 }
 
-// Mirrors App\Modules\MedicalHistory\Support\MedicalHistoryRoles::CLINICAL_LEADS
-// on the backend — who can sign a history off as reviewed, and remove an
-// entry someone else recorded.
-export const MEDICAL_HISTORY_LEAD_ROLES = [
-  "Organization Owner",
-  "Organization Admin",
-  "Branch Manager",
-  "Care Manager",
-  "Nurse",
-  "Doctor",
-] as const;
-
 export const CARE_PLAN_AREAS = [
   "personal_care",
   "mobility",
@@ -505,57 +493,13 @@ export interface CareNote {
   created_at: string;
 }
 
-// Mirrors App\Modules\CareNotes\Http\Controllers\CareNoteController::CAN_MODERATE
-// on the backend — who can delete a care note someone else recorded.
-export const CARE_NOTE_MODERATOR_ROLES = [
-  "Organization Owner",
-  "Organization Admin",
-  "Branch Manager",
-  "Care Manager",
-] as const;
-
-// Mirrors App\Modules\Identity\Support\DefaultRoles::TENANT_ROLES on the
-// backend — every tenant is auto-seeded with exactly these roles (see
-// TenantObserver), and custom roles aren't supported yet, so it's safe to
-// hardcode the list here rather than adding a "list this tenant's roles"
-// endpoint just for a select dropdown.
-export const TENANT_ROLES = [
-  "Organization Owner",
-  "Organization Admin",
-  "Branch Manager",
-  "Care Manager",
-  "Care Coordinator",
-  "Nurse",
-  "Senior Carer",
-  "Carer / Support Worker",
-  "Doctor",
-  "Therapist",
-  "Pharmacist",
-  "Finance Officer",
-  "HR Officer",
-  "Compliance Officer",
-  "Receptionist",
-  "Family Member",
-  "Service User / Patient",
-  "Auditor",
-] as const;
-
-// Family Member / Service User portal accounts are excluded — assigning
-// either to an actual staff member would break their access (StaffOnly
-// middleware blocks Family Member from every internal screen) rather than
-// just change what they can do, so they don't belong in this picker even
-// though the backend's TENANT_ROLES validation itself doesn't forbid it.
-export const STAFF_ASSIGNABLE_ROLES = TENANT_ROLES.filter(
-  (role) => role !== "Family Member" && role !== "Service User / Patient",
-);
-
 export interface UserRoleAssignment {
   id: number;
   name: string;
   email: string;
   status: "active" | "inactive";
   job_title: string | null;
-  role: string | null;
+  roles: string[];
 }
 
 export interface StaffMember {
@@ -568,7 +512,7 @@ export interface StaffMember {
   job_title: string | null;
   skills: string[];
   employment_status: "active" | "on_leave" | "inactive";
-  /** HR-sensitive — only present in the API response for STAFF_ROLES. */
+  /** HR-sensitive — only present in the API response for ACCESS.STAFF_RECORDS. */
   employee_number?: string | null;
   employment_start_date?: string | null;
   hourly_rate?: string | null;
@@ -902,18 +846,6 @@ export interface Incident {
 export const SAFEGUARDING_CASE_STATUSES = ["reported", "investigating", "actions_taken", "closed"] as const;
 export type SafeguardingCaseStatus = (typeof SAFEGUARDING_CASE_STATUSES)[number];
 
-// Mirrors App\Modules\Safeguarding\Support\SafeguardingRoles::ALLOWED on the
-// backend — used to hide the Safeguarding nav item and page from users who
-// hold none of these roles (the backend re-checks this on every request;
-// this is a UI convenience, not the actual access boundary).
-export const SAFEGUARDING_ROLES = [
-  "Organization Owner",
-  "Organization Admin",
-  "Care Manager",
-  "Compliance Officer",
-  "Auditor",
-] as const;
-
 export interface SafeguardingCase {
   id: number;
   service_user_id: number | null;
@@ -1018,23 +950,6 @@ export interface Payslip {
   generated_at: string | null;
 }
 
-// Mirrors App\Modules\Billing\Support\FinanceRoles / Payroll\Support\PayrollRoles
-// on the backend — UI convenience for nav gating, not the access boundary itself.
-export const FINANCE_ROLES = ["Organization Owner", "Organization Admin", "Finance Officer"] as const;
-export const PAYROLL_ROLES = [
-  "Organization Owner",
-  "Organization Admin",
-  "HR Officer",
-  "Finance Officer",
-] as const;
-export const HR_ROLES = ["Organization Owner", "Organization Admin", "HR Officer"] as const;
-export const COMPLIANCE_ROLES = [
-  "Organization Owner",
-  "Organization Admin",
-  "Compliance Officer",
-  "HR Officer",
-] as const;
-
 export const LEAVE_TYPES = ["annual", "sick", "unpaid", "other"] as const;
 export type LeaveType = (typeof LEAVE_TYPES)[number];
 
@@ -1085,15 +1000,6 @@ export interface TrainingRecord {
   created_at: string;
 }
 
-// Mirrors App\Modules\Communication\Support\CommunicationRoles::ALLOWED on
-// the backend — who may post an announcement (reading is open to everyone).
-export const COMMUNICATION_ROLES = [
-  "Organization Owner",
-  "Organization Admin",
-  "Branch Manager",
-  "Care Manager",
-] as const;
-
 export interface Announcement {
   id: number;
   branch_id: number | null;
@@ -1123,98 +1029,6 @@ export interface FamilyPortalDetail {
   documents: CareDocument[];
   incidents: FamilyPortalIncident[];
 }
-
-// Mirrors App\Modules\Analytics\Support\AnalyticsRoles::ALLOWED on the
-// backend — UI convenience for nav gating, not the access boundary itself.
-export const ANALYTICS_ROLES = [
-  "Organization Owner",
-  "Organization Admin",
-  "Branch Manager",
-  "Care Manager",
-  "Finance Officer",
-] as const;
-
-// UI-only nav gating for the Administration category's admin-sensitive
-// pages (System Settings, User Roles & Permissions) — no backend route
-// exists yet for either, so there's no server-side mirror to reference.
-export const ADMINISTRATION_ROLES = ["Organization Owner", "Organization Admin"] as const;
-
-// Mirrors App\Modules\Tracking\Support\TrackingRoles::ALLOWED on the
-// backend — UI convenience for nav gating, not the access boundary itself.
-export const TRACKING_ROLES = [
-  "Organization Owner",
-  "Organization Admin",
-  "Branch Manager",
-  "Care Manager",
-] as const;
-
-// Mirrors App\Modules\Reports\Support\ReportRoles::ALLOWED on the backend.
-export const REPORT_ROLES = [
-  "Organization Owner",
-  "Organization Admin",
-  "Branch Manager",
-  "Care Manager",
-  "Compliance Officer",
-  "HR Officer",
-] as const;
-
-// Mirrors ReportRoles::FINANCE — who sees the reports with money in them
-// (Care Managers stay out of finance).
-export const FINANCE_REPORT_ROLES = [
-  "Organization Owner",
-  "Organization Admin",
-  "Branch Manager",
-  "Compliance Officer",
-  "HR Officer",
-] as const;
-// Mirrors App\Modules\Staff\Support\StaffRoles::ALLOWED on the backend.
-export const STAFF_ROLES = [
-  "Organization Owner",
-  "Organization Admin",
-  "Branch Manager",
-  "HR Officer",
-] as const;
-
-// Roles that actually attend a service user's visit. Used to decide who gets a
-// carer row on the schedule and who can be offered a visit to deliver — a
-// Finance Officer or Pharmacist holds a staff profile but is never sent out on
-// a care visit, so listing them as "carers with no visits" invites a nonsense
-// assignment. Note this gates *suggestions* only: a visit already assigned to
-// someone outside this list still gets its own row, so nothing is ever hidden.
-export const VISIT_DELIVERY_ROLES = [
-  "Carer / Support Worker",
-  "Senior Carer",
-  "Nurse",
-  "Care Coordinator",
-  "Care Manager",
-  "Branch Manager",
-] as const;
-
-export function deliversVisits(roles: readonly string[]): boolean {
-  return roles.some((role) => (VISIT_DELIVERY_ROLES as readonly string[]).includes(role));
-}
-
-// Mirrors App\Modules\Rostering\Support\RosteringRoles::ALLOWED on the backend.
-export const ROSTERING_ROLES = [
-  "Organization Owner",
-  "Organization Admin",
-  "Branch Manager",
-  "Care Manager",
-  "Care Coordinator",
-] as const;
-
-// Mirrors App\Modules\Audit\Support\AuditRoles::ALLOWED on the backend.
-export const AUDIT_ROLES = [
-  "Organization Owner",
-  "Organization Admin",
-  "Compliance Officer",
-  "Auditor",
-] as const;
-
-// Platform-level, not a tenant role — only App\Modules\Identity\Support\
-// DefaultRoles::PLATFORM_SUPER_ADMIN carries this, so a tenant-scoped user
-// (any TENANT_ROLES member) never matches it.
-export const PLATFORM_ADMIN_ROLES = ["Platform Super Admin"] as const;
 
 export const COMPLIANCE_REQUIREMENT_STATUSES = ["pending", "compliant", "non_compliant"] as const;
 export type ComplianceRequirementStatus = (typeof COMPLIANCE_REQUIREMENT_STATUSES)[number];
@@ -1276,18 +1090,6 @@ export interface ClientSnapshot {
 }
 
 // ---- Quality: complaints and spot checks ------------------------------------
-
-// Mirrors App\Modules\Quality\Support\QualityRoles::ALLOWED (UI gating only —
-// the API re-checks every request).
-export const QUALITY_ROLES = [
-  "Organization Owner",
-  "Organization Admin",
-  "Branch Manager",
-  "Care Manager",
-  "Care Coordinator",
-  "Compliance Officer",
-  "Auditor",
-] as const;
 
 export const COMPLAINT_CHANNELS = ["phone", "email", "letter", "in_person", "online", "other"] as const;
 export const COMPLAINT_CATEGORIES = [

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { Card, CardBody, PageHeader, StatusBadge, Tabs } from "../../../design-system";
+import { ACCESS } from "../../../lib/access";
+import { useAuth } from "../../../lib/auth-context";
 import { useServiceUser } from "../api";
 import { OverviewTab } from "../components/OverviewTab";
 import { MedicalHistoryTab } from "../components/MedicalHistoryTab";
@@ -22,6 +24,9 @@ export function ServiceUserDetailPage() {
   const { serviceUserId } = useParams<{ serviceUserId: string }>();
   const id = Number(serviceUserId);
   const [tab, setTab] = useState("overview");
+  // Incidents are their own area: without it the list would only hold the
+  // ones you reported, so the tab is left off rather than shown part-empty.
+  const canSeeIncidents = useAuth().hasAnyRole(ACCESS.INCIDENT_MANAGEMENT);
 
   const { data: serviceUser, isLoading } = useServiceUser(id);
 
@@ -51,7 +56,7 @@ export function ServiceUserDetailPage() {
           { key: "assessments", label: "Assessments" },
           { key: "medications", label: "Medications" },
           { key: "observations", label: "Observations" },
-          { key: "incidents", label: "Incidents" },
+          ...(canSeeIncidents ? [{ key: "incidents", label: "Incidents" }] : []),
           { key: "documents", label: "Documents" },
           { key: "notes", label: "Notes" },
         ]}
@@ -65,7 +70,7 @@ export function ServiceUserDetailPage() {
         {tab === "assessments" && <AssessmentsTab serviceUserId={id} />}
         {tab === "medications" && <MedicationsTab serviceUserId={id} />}
         {tab === "observations" && <ObservationsTab serviceUserId={id} />}
-        {tab === "incidents" && <IncidentsTab serviceUserId={id} />}
+        {tab === "incidents" && canSeeIncidents && <IncidentsTab serviceUserId={id} />}
         {tab === "documents" && <DocumentsTab serviceUserId={id} />}
         {tab === "notes" && <CareNotesTab serviceUserId={id} />}
       </div>

@@ -17,7 +17,7 @@ class ServiceUserTest extends TestCase
     public function test_tenant_user_can_create_and_view_a_service_user(): void
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $user = User::factory()->create(['tenant_id' => $tenant->id]);
+        $user = User::factory()->withRoles('Nurse / Senior Carer')->create(['tenant_id' => $tenant->id]);
 
         $response = $this->actingAs($user)->postJson('/api/v1/service-users', [
             'first_name' => 'John',
@@ -43,7 +43,7 @@ class ServiceUserTest extends TestCase
     public function test_a_service_user_can_be_created_with_hospital_records(): void
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $user = User::factory()->create(['tenant_id' => $tenant->id]);
+        $user = User::factory()->withRoles('Nurse / Senior Carer')->create(['tenant_id' => $tenant->id]);
 
         $response = $this->actingAs($user)->postJson('/api/v1/service-users', [
             'first_name' => 'John',
@@ -83,7 +83,7 @@ class ServiceUserTest extends TestCase
         $tenantA = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
         $tenantB = Tenant::create(['name' => 'Tenant B', 'slug' => 'tenant-b', 'country' => 'UK']);
 
-        $userA = User::factory()->create(['tenant_id' => $tenantA->id]);
+        $userA = User::factory()->withRoles('Nurse / Senior Carer')->create(['tenant_id' => $tenantA->id]);
         $serviceUserB = ServiceUser::create([
             'tenant_id' => $tenantB->id,
             'first_name' => 'Jane',
@@ -101,7 +101,7 @@ class ServiceUserTest extends TestCase
     public function test_service_user_contacts_can_be_added_and_listed(): void
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $user = User::factory()->create(['tenant_id' => $tenant->id]);
+        $user = User::factory()->withRoles('Nurse / Senior Carer')->create(['tenant_id' => $tenant->id]);
         $serviceUser = ServiceUser::create([
             'tenant_id' => $tenant->id,
             'first_name' => 'John',
@@ -122,9 +122,9 @@ class ServiceUserTest extends TestCase
             ->assertJsonPath('data.0.name', 'Mary Smith');
     }
 
-    protected function makeAdmin(Tenant $tenant, string $roleName = 'Organization Admin'): User
+    protected function makeAdmin(Tenant $tenant, string $roleName = 'Administrator'): User
     {
-        $user = User::factory()->create(['tenant_id' => $tenant->id]);
+        $user = User::factory()->withRoles('Nurse / Senior Carer')->create(['tenant_id' => $tenant->id]);
         app(PermissionRegistrar::class)->setPermissionsTeamId($tenant->id);
         $user->assignRole(Role::where(['name' => $roleName, 'tenant_id' => $tenant->id])->firstOrFail());
 
@@ -165,7 +165,7 @@ class ServiceUserTest extends TestCase
     public function test_a_non_admin_cannot_deactivate_or_delete_a_service_user(): void
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $carer = $this->makeAdmin($tenant, 'Carer / Support Worker');
+        $carer = $this->makeAdmin($tenant, 'Carer / Domestic');
         $serviceUser = ServiceUser::create(['tenant_id' => $tenant->id, 'first_name' => 'John', 'last_name' => 'Smith']);
 
         $this->actingAs($carer)

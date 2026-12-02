@@ -32,7 +32,7 @@ class SystemSettingsTest extends TestCase
         parent::setUp();
         TenantSettings::forget();
         $this->tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe', 'timezone' => 'Africa/Harare', 'currency' => 'USD']);
-        $this->owner = $this->userWithRole('Organization Owner');
+        $this->owner = $this->userWithRole('Administrator');
     }
 
     protected function userWithRole(string $role): User
@@ -106,7 +106,7 @@ class SystemSettingsTest extends TestCase
 
     public function test_only_owners_and_admins_can_change_settings(): void
     {
-        $carer = $this->userWithRole('Carer / Support Worker');
+        $carer = $this->userWithRole('Carer / Domestic');
 
         $this->actingAs($carer)->patchJson("/api/v1/organizations/tenants/{$this->tenant->id}", ['settings' => ['overtime_weekly_hours' => 10]])
             ->assertForbidden();
@@ -116,7 +116,7 @@ class SystemSettingsTest extends TestCase
 
     public function test_late_arrival_grace_and_timezone_decide_late_visits(): void
     {
-        $manager = $this->userWithRole('Care Manager');
+        $manager = $this->userWithRole('Operations Management');
         $carer = User::factory()->create(['tenant_id' => $this->tenant->id]);
         $ruth = $this->client();
         $visit = fn (string $checkInUtc) => Visit::create([
@@ -140,7 +140,7 @@ class SystemSettingsTest extends TestCase
 
     public function test_overtime_threshold_comes_from_settings(): void
     {
-        $manager = $this->userWithRole('Care Manager');
+        $manager = $this->userWithRole('Operations Management');
         $amy = User::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Amy Moyo']);
         StaffProfile::create(['tenant_id' => $this->tenant->id, 'user_id' => $amy->id]);
         foreach (['2026-06-08', '2026-06-09', '2026-06-10', '2026-06-11'] as $d) {
@@ -156,7 +156,7 @@ class SystemSettingsTest extends TestCase
     public function test_complaint_response_days_and_stock_reorder_days_come_from_settings(): void
     {
         $this->saveSettings(['settings' => ['complaint_response_days' => 10, 'stock_reorder_days' => 30]]);
-        $manager = $this->userWithRole('Care Manager');
+        $manager = $this->userWithRole('Manager');
 
         $this->actingAs($manager)->postJson('/api/v1/complaints', [
             'received_date' => '2026-06-01', 'complainant_name' => 'A', 'category' => 'other', 'description' => 'x',
@@ -202,7 +202,7 @@ class SystemSettingsTest extends TestCase
         $this->assertSame(2, $checks['clients_without_plan']['count']);
         $this->assertSame(0, $checks['stale_visits']['count']);
 
-        $carer = $this->userWithRole('Carer / Support Worker');
+        $carer = $this->userWithRole('Carer / Domestic');
         $this->actingAs($carer)->getJson('/api/v1/data-maintenance/checks')->assertForbidden();
         $this->actingAs($carer)->get('/api/v1/data-maintenance/exports/service_users')->assertForbidden();
     }
@@ -246,7 +246,7 @@ class SystemSettingsTest extends TestCase
         $this->assertSame(['done_late', '2026-06-06', '2026-06-09'], [$stages['care_plan']['status'], $stages['care_plan']['due'], $stages['care_plan']['done']]);
         $this->assertSame(['overdue', '2026-06-16'], [$stages['first_review']['status'], $stages['first_review']['due']]);
 
-        $manager = $this->userWithRole('Care Manager');
+        $manager = $this->userWithRole('Operations Management');
         $this->actingAs($manager)->getJson('/api/v1/reports/generate?key=care_pathway')
             ->assertOk()
             ->assertJsonPath('rows.0.first_review', 'Overdue (2026-06-16)')

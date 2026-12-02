@@ -26,7 +26,7 @@ class CarePlanTest extends TestCase
     public function test_creating_a_care_plan_versions_correctly_and_never_overwrites_history(): void
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $user = User::factory()->create(['tenant_id' => $tenant->id]);
+        $user = User::factory()->withRoles('Nurse / Senior Carer')->create(['tenant_id' => $tenant->id]);
         $serviceUser = ServiceUser::create([
             'tenant_id' => $tenant->id,
             'first_name' => 'John',
@@ -72,7 +72,7 @@ class CarePlanTest extends TestCase
     public function test_a_section_accepts_equipment_and_a_valid_risk_level(): void
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $user = User::factory()->create(['tenant_id' => $tenant->id]);
+        $user = User::factory()->withRoles('Nurse / Senior Carer')->create(['tenant_id' => $tenant->id]);
         $serviceUser = ServiceUser::create(['tenant_id' => $tenant->id, 'first_name' => 'John', 'last_name' => 'Smith']);
 
         $section = $this->createSection();
@@ -92,7 +92,7 @@ class CarePlanTest extends TestCase
     public function test_an_invalid_risk_level_is_rejected(): void
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $user = User::factory()->create(['tenant_id' => $tenant->id]);
+        $user = User::factory()->withRoles('Nurse / Senior Carer')->create(['tenant_id' => $tenant->id]);
         $serviceUser = ServiceUser::create(['tenant_id' => $tenant->id, 'first_name' => 'John', 'last_name' => 'Smith']);
 
         $section = $this->createSection();
@@ -107,8 +107,8 @@ class CarePlanTest extends TestCase
     public function test_the_list_endpoint_includes_responsible_staff_name(): void
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $user = User::factory()->create(['tenant_id' => $tenant->id]);
-        $responsibleStaff = User::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Sarah Jones']);
+        $user = User::factory()->withRoles('Nurse / Senior Carer')->create(['tenant_id' => $tenant->id]);
+        $responsibleStaff = User::factory()->withRoles('Nurse / Senior Carer')->create(['tenant_id' => $tenant->id, 'name' => 'Sarah Jones']);
         $serviceUser = ServiceUser::create(['tenant_id' => $tenant->id, 'first_name' => 'John', 'last_name' => 'Smith']);
 
         $section = $this->createSection();
@@ -130,8 +130,8 @@ class CarePlanTest extends TestCase
     public function test_risk_assessments_are_saved_scored_and_versioned_with_the_plan(): void
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $user = User::factory()->create(['tenant_id' => $tenant->id]);
-        $owner = User::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Sarah Jones']);
+        $user = User::factory()->withRoles('Nurse / Senior Carer')->create(['tenant_id' => $tenant->id]);
+        $owner = User::factory()->withRoles('Nurse / Senior Carer')->create(['tenant_id' => $tenant->id, 'name' => 'Sarah Jones']);
         $serviceUser = ServiceUser::create(['tenant_id' => $tenant->id, 'first_name' => 'John', 'last_name' => 'Smith']);
 
         $v1 = $this->actingAs($user)->postJson("/api/v1/service-users/{$serviceUser->id}/care-plans", [
@@ -191,7 +191,7 @@ class CarePlanTest extends TestCase
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
         $otherTenant = Tenant::create(['name' => 'Tenant B', 'slug' => 'tenant-b', 'country' => 'Zimbabwe']);
-        $user = User::factory()->create(['tenant_id' => $tenant->id]);
+        $user = User::factory()->withRoles('Nurse / Senior Carer')->create(['tenant_id' => $tenant->id]);
         $outsider = User::factory()->create(['tenant_id' => $otherTenant->id]);
         $serviceUser = ServiceUser::create(['tenant_id' => $tenant->id, 'first_name' => 'John', 'last_name' => 'Smith']);
 
@@ -216,7 +216,7 @@ class CarePlanTest extends TestCase
     public function test_only_one_active_care_plan_per_service_user(): void
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $user = User::factory()->create(['tenant_id' => $tenant->id]);
+        $user = User::factory()->withRoles('Nurse / Senior Carer')->create(['tenant_id' => $tenant->id]);
         $serviceUser = ServiceUser::create([
             'tenant_id' => $tenant->id,
             'first_name' => 'John',
@@ -240,7 +240,7 @@ class CarePlanTest extends TestCase
     public function test_home_care_plan_is_saved_sanitised_and_carried_per_version(): void
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $user = User::factory()->create(['tenant_id' => $tenant->id]);
+        $user = User::factory()->withRoles('Nurse / Senior Carer')->create(['tenant_id' => $tenant->id]);
         $serviceUser = ServiceUser::create(['tenant_id' => $tenant->id, 'first_name' => 'John', 'last_name' => 'Smith']);
 
         $response = $this->actingAs($user)->postJson("/api/v1/service-users/{$serviceUser->id}/care-plans", [
@@ -281,7 +281,7 @@ class CarePlanTest extends TestCase
     public function test_home_care_plan_rejects_unknown_areas_and_fields(): void
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $user = User::factory()->create(['tenant_id' => $tenant->id]);
+        $user = User::factory()->withRoles('Nurse / Senior Carer')->create(['tenant_id' => $tenant->id]);
         $serviceUser = ServiceUser::create(['tenant_id' => $tenant->id, 'first_name' => 'John', 'last_name' => 'Smith']);
 
         $this->actingAs($user)->postJson("/api/v1/service-users/{$serviceUser->id}/care-plans", [
@@ -297,7 +297,7 @@ class CarePlanTest extends TestCase
     public function test_risk_assessment_type_details_triggers_target_and_contingency_plan(): void
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $user = User::factory()->create(['tenant_id' => $tenant->id]);
+        $user = User::factory()->withRoles('Nurse / Senior Carer')->create(['tenant_id' => $tenant->id]);
         $serviceUser = ServiceUser::create(['tenant_id' => $tenant->id, 'first_name' => 'John', 'last_name' => 'Smith']);
 
         $base = [

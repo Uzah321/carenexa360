@@ -2,6 +2,7 @@
 
 namespace App\Modules\Identity\Http\Resources;
 
+use App\Modules\Identity\Support\UserRoles;
 use App\Modules\Organization\Support\TenantSettings;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -17,7 +18,7 @@ class UserResource extends JsonResource
             'email' => $this->email,
             'status' => $this->status,
             'mfa_enabled' => $this->hasTwoFactorEnabled(),
-            'roles' => $this->getRoleNames(),
+            'roles' => UserRoles::sorted($this->getRoleNames()),
             'permissions' => $this->getAllPermissions()->pluck('name'),
             // The organisation's preferences the whole app formats and
             // suggests by: currency, locale, timezone, reference lists,

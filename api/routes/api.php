@@ -19,9 +19,6 @@ use App\Modules\Identity\Http\Controllers\AuthController;
 use App\Modules\Identity\Http\Controllers\TwoFactorController;
 use App\Modules\Identity\Http\Controllers\UserRoleController;
 use App\Modules\Incidents\Http\Controllers\IncidentController;
-use App\Modules\Organization\Http\Controllers\DataMaintenanceController;
-use App\Modules\Quality\Http\Controllers\ComplaintController;
-use App\Modules\Quality\Http\Controllers\SpotCheckController;
 use App\Modules\Marketing\Http\Controllers\DemoRequestController;
 use App\Modules\MedicalHistory\Http\Controllers\MedicalHistoryController;
 use App\Modules\Medications\Http\Controllers\MedicationAdministrationController;
@@ -29,11 +26,14 @@ use App\Modules\Medications\Http\Controllers\MedicationController;
 use App\Modules\Observations\Http\Controllers\ClinicalAlertController;
 use App\Modules\Observations\Http\Controllers\ObservationController;
 use App\Modules\Organization\Http\Controllers\BranchController;
+use App\Modules\Organization\Http\Controllers\DataMaintenanceController;
 use App\Modules\Organization\Http\Controllers\DepartmentController;
 use App\Modules\Organization\Http\Controllers\TenantController;
 use App\Modules\Payroll\Http\Controllers\PayPeriodController;
-use App\Modules\Reports\Http\Controllers\ReportGeneratorController;
 use App\Modules\Payroll\Http\Controllers\PayslipController;
+use App\Modules\Quality\Http\Controllers\ComplaintController;
+use App\Modules\Quality\Http\Controllers\SpotCheckController;
+use App\Modules\Reports\Http\Controllers\ReportGeneratorController;
 use App\Modules\Rostering\Http\Controllers\ShiftController;
 use App\Modules\Safeguarding\Http\Controllers\SafeguardingCaseController;
 use App\Modules\ServiceUsers\Http\Controllers\FamilyPortalController;
@@ -94,7 +94,14 @@ Route::prefix('v1')->group(function () {
             Route::get('/audit-log/{auditLog}', [AuditLogController::class, 'show']);
 
             Route::prefix('service-users')->group(function () {
+                // Open to all staff so a carer can pick a client when
+                // reporting an incident, but narrowed to the clients they
+                // look after for anyone without SERVICE_USERS (see index()).
                 Route::get('/', [ServiceUserController::class, 'index']);
+            });
+
+            // Clients' records. Carers work from their own visits instead.
+            Route::middleware('access:SERVICE_USERS')->prefix('service-users')->group(function () {
                 Route::post('/', [ServiceUserController::class, 'store']);
                 Route::get('/{serviceUser}', [ServiceUserController::class, 'show']);
                 Route::patch('/{serviceUser}', [ServiceUserController::class, 'update']);
@@ -133,36 +140,40 @@ Route::prefix('v1')->group(function () {
                 Route::get('/{serviceUser}/clinical-alerts', [ClinicalAlertController::class, 'index']);
             });
 
-            Route::get('/care-plans/{carePlan}', [CarePlanController::class, 'show']);
+            Route::middleware('access:SERVICE_USERS')->group(function () {
+                Route::get('/care-plans/{carePlan}', [CarePlanController::class, 'show']);
 
-            Route::get('/assessment-templates', [AssessmentTemplateController::class, 'index']);
-            Route::post('/assessment-templates', [AssessmentTemplateController::class, 'store']);
-            Route::get('/assessment-responses/{assessmentResponse}', [AssessmentResponseController::class, 'show']);
-            Route::patch('/assessment-responses/{assessmentResponse}', [AssessmentResponseController::class, 'update']);
-            Route::patch('/assessment-responses/{assessmentResponse}/archive', [AssessmentResponseController::class, 'archive']);
+                Route::get('/assessment-templates', [AssessmentTemplateController::class, 'index']);
+                Route::post('/assessment-templates', [AssessmentTemplateController::class, 'store']);
+                Route::get('/assessment-responses/{assessmentResponse}', [AssessmentResponseController::class, 'show']);
+                Route::patch('/assessment-responses/{assessmentResponse}', [AssessmentResponseController::class, 'update']);
+                Route::patch('/assessment-responses/{assessmentResponse}/archive', [AssessmentResponseController::class, 'archive']);
 
-            Route::get('/documents/{document}/download', [DocumentController::class, 'download']);
-            Route::delete('/documents/{document}', [DocumentController::class, 'destroy']);
+                Route::get('/care-notes/{careNote}/audio', [CareNoteController::class, 'audio']);
+                Route::delete('/care-notes/{careNote}', [CareNoteController::class, 'destroy']);
 
-            Route::get('/care-notes/{careNote}/audio', [CareNoteController::class, 'audio']);
-            Route::delete('/care-notes/{careNote}', [CareNoteController::class, 'destroy']);
+                Route::patch('/medical-history/{medicalHistoryEntry}', [MedicalHistoryController::class, 'update']);
+                Route::delete('/medical-history/{medicalHistoryEntry}', [MedicalHistoryController::class, 'destroy']);
 
-            Route::patch('/medical-history/{medicalHistoryEntry}', [MedicalHistoryController::class, 'update']);
-            Route::delete('/medical-history/{medicalHistoryEntry}', [MedicalHistoryController::class, 'destroy']);
+                Route::prefix('medications')->group(function () {
+                    Route::get('/{medication}', [MedicationController::class, 'show']);
+                    Route::patch('/{medication}', [MedicationController::class, 'update']);
+                    Route::patch('/{medication}/archive', [MedicationController::class, 'archive']);
+                    Route::get('/{medication}/administrations', [MedicationAdministrationController::class, 'index']);
+                    Route::post('/{medication}/administrations', [MedicationAdministrationController::class, 'store']);
+                });
 
-            Route::prefix('medications')->group(function () {
-                Route::get('/{medication}', [MedicationController::class, 'show']);
-                Route::patch('/{medication}', [MedicationController::class, 'update']);
-                Route::patch('/{medication}/archive', [MedicationController::class, 'archive']);
-                Route::get('/{medication}/administrations', [MedicationAdministrationController::class, 'index']);
-                Route::post('/{medication}/administrations', [MedicationAdministrationController::class, 'store']);
+                Route::get('/observations/{observation}', [ObservationController::class, 'show']);
+                Route::patch('/observations/{observation}', [ObservationController::class, 'update']);
+                Route::patch('/observations/{observation}/archive', [ObservationController::class, 'archive']);
+
+                Route::post('/clinical-alerts/{alert}/acknowledge', [ClinicalAlertController::class, 'acknowledge']);
             });
 
-            Route::get('/observations/{observation}', [ObservationController::class, 'show']);
-            Route::patch('/observations/{observation}', [ObservationController::class, 'update']);
-            Route::patch('/observations/{observation}/archive', [ObservationController::class, 'archive']);
-
-            Route::post('/clinical-alerts/{alert}/acknowledge', [ClinicalAlertController::class, 'acknowledge']);
+            // Client and staff documents both download and delete through
+            // these, so DocumentController checks access by what it belongs to.
+            Route::get('/documents/{document}/download', [DocumentController::class, 'download']);
+            Route::delete('/documents/{document}', [DocumentController::class, 'destroy']);
 
             Route::prefix('incidents')->group(function () {
                 Route::get('/', [IncidentController::class, 'index']);

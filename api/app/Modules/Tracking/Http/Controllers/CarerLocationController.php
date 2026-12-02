@@ -3,12 +3,11 @@
 namespace App\Modules\Tracking\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
+use App\Modules\Identity\Support\RoleAccess;
 use App\Modules\Tracking\Http\Requests\StoreCarerLocationRequest;
 use App\Modules\Tracking\Models\CarerLocation;
 use App\Modules\Tracking\Models\DutyPeriod;
 use App\Modules\Tracking\Support\RoadSnapper;
-use App\Modules\Tracking\Support\TrackingRoles;
 use App\Modules\Visits\Models\Visit;
 use App\Support\Time\TenantClock;
 use Illuminate\Http\Request;
@@ -36,7 +35,7 @@ class CarerLocationController extends Controller
      */
     public function live(Request $request)
     {
-        abort_unless($request->user()->hasAnyRole(TrackingRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::OPERATIONS_DASHBOARD), 403);
 
         // "Today" is the tenant's calendar day, and started_at/recorded_at are
         // stored in UTC — so filter on the UTC instants bounding that local day

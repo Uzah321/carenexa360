@@ -6,6 +6,16 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import {
+  ACCESS,
+  ADMINISTRATOR,
+  CARER_DOMESTIC,
+  FAMILY_MEMBER,
+  MANAGER,
+  NURSE_SENIOR_CARER,
+  OPERATIONS_MANAGEMENT,
+  STAFF_ALLOCATION,
+} from "./access";
 import { apiClient, ensureCsrfCookie, setSessionExpiredHandler } from "./api-client";
 import { setTenantPreferences } from "./preferences";
 import { queryClient } from "./query-client";
@@ -167,11 +177,15 @@ export function useAuth() {
  * be duplicated, and a Family Member role added to one copy but not the
  * other sent family logins into the staff console instead of the portal.
  */
-const OWNER_ADMIN_ROLES = ["Organization Owner", "Organization Admin"];
-const CARER_ROLES = ["Carer / Support Worker", "Senior Carer"];
+const OFFICE_ROLES: readonly string[] = [ADMINISTRATOR, MANAGER, OPERATIONS_MANAGEMENT, STAFF_ALLOCATION];
+const FRONT_LINE: readonly string[] = [NURSE_SENIOR_CARER, CARER_DOMESTIC];
 
+/**
+ * Every page returned here must be one that user can open — a role-gated
+ * route redirects here, so pointing at a page they can't see would loop.
+ */
 export function getDefaultRouteFor(user: User): string {
-  if (user.roles.includes("Family Member")) {
+  if (user.roles.includes(FAMILY_MEMBER)) {
     return "/family-portal";
   }
 
@@ -179,13 +193,20 @@ export function getDefaultRouteFor(user: User): string {
     return "/organizations";
   }
 
-  if (user.roles.some((role) => OWNER_ADMIN_ROLES.includes(role))) {
+  const has = (roles: readonly string[]) => user.roles.some((role) => roles.includes(role));
+
+  if (has(OFFICE_ROLES)) {
     return "/operations-dashboard";
   }
 
-  if (user.roles.some((role) => CARER_ROLES.includes(role))) {
+  if (has(FRONT_LINE)) {
     return "/my-day";
   }
 
-  return "/service-users";
+  if (has(ACCESS.SERVICE_USERS)) {
+    return "/service-users";
+  }
+
+  // My Day is open to everyone, so it's the safe landing for anyone else.
+  return "/my-day";
 }

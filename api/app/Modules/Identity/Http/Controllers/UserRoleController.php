@@ -7,22 +7,19 @@ use App\Models\User;
 use App\Modules\Identity\Http\Requests\StoreUserRequest;
 use App\Modules\Identity\Http\Requests\UpdateUserRoleRequest;
 use App\Modules\Identity\Http\Resources\UserRoleResource;
-use App\Modules\Identity\Support\AdministrationRoles;
 use App\Modules\Identity\Support\DefaultRoles;
+use App\Modules\Identity\Support\RoleAccess;
 use App\Modules\Identity\Support\UserAccounts;
+use App\Modules\Identity\Support\UserRoles;
 use App\Modules\Staff\Models\StaffProfile;
-use App\Notifications\AssignmentMessages;
-use App\Support\AssignmentNotifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Spatie\Permission\Models\Role;
-use Spatie\Permission\PermissionRegistrar;
 
 class UserRoleController extends Controller
 {
     public function index(Request $request)
     {
-        abort_unless($request->user()->hasAnyRole(AdministrationRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::ADMINISTRATION), 403);
 
         $users = User::whereDoesntHave('roles', fn ($q) => $q->where('name', DefaultRoles::FAMILY_MEMBER))
             ->with(['roles', 'staffProfile'])
@@ -35,8 +32,9 @@ class UserRoleController extends Controller
     public function store(StoreUserRequest $request)
     {
         $tenantId = $request->user()->tenant_id;
+        $roleNames = $request->validated('roles');
 
-        $user = DB::transaction(function () use ($request, $tenantId) {
+        $user = DB::transaction(function () use ($request, $tenantId, $roleNames) {
             $user = User::create([
                 'tenant_id' => $tenantId,
                 'name' => $request->validated('name'),
@@ -44,10 +42,7 @@ class UserRoleController extends Controller
                 'password' => $request->validated('password'),
             ]);
 
-            $role = Role::where('name', $request->validated('role'))
-                ->where('tenant_id', $tenantId)
-                ->firstOrFail();
-            $user->assignRole($role);
+            UserRoles::sync($user, $roleNames);
 
             // Every "who can this be assigned to" list in the app (Schedule,
             // visit reassignment, witness selection, the Staff directory
@@ -65,7 +60,7 @@ class UserRoleController extends Controller
             return $user;
         });
 
-        AssignmentNotifier::notify($user, AssignmentMessages::role($request->validated('role'), true));
+        UserRoles::announce($user, $roleNames, true);
 
         return (new UserRoleResource($user->load(['roles', 'staffProfile'])))
             ->response()
@@ -74,32 +69,13 @@ class UserRoleController extends Controller
 
     public function update(UpdateUserRoleRequest $request, User $user)
     {
-        // A platform admin managing another tenant's user has the wrong
-        // "team" context active (ResolveTenant scoped it to the admin's own
-        // — null — tenant, not this user's), which would assign the role
-        // under the wrong team id. Force it to the target user's tenant.
-        app(PermissionRegistrar::class)->setPermissionsTeamId($user->tenant_id);
+        // Nobody changes their own roles: an Administrator who removed their
+        // own would have no way back. So a tenant always keeps at least the
+        // Administrator making the change.
+        abort_if($request->user()->is($user), 422, 'You cannot change your own roles.');
 
-        // An admin demoting themselves can't undo it, and an Admin able to
-        // grant or strip Owner could take over the organisation — only an
-        // Owner (or platform admin) touches the Owner role.
-        $actor = $request->user();
-        abort_if($actor->is($user), 422, 'You cannot change your own role.');
-        if (! $actor->isPlatformAdmin()
-            && ($user->hasRole('Organization Owner') || $request->validated('role') === 'Organization Owner')) {
-            abort_unless($actor->hasRole('Organization Owner'), 403, 'Only an Organization Owner can give or remove the Owner role.');
-        }
-
-        $role =Role::where('name', $request->validated('role'))
-            ->where('tenant_id', $user->tenant_id)
-            ->firstOrFail();
-
-        $hadRole = $user->hasRole($role);
-        $user->syncRoles([$role]);
-
-        if (! $hadRole) {
-            AssignmentNotifier::notify($user, AssignmentMessages::role($role->name, false));
-        }
+        $added = UserRoles::sync($user, $request->validated('roles'));
+        UserRoles::announce($user, $added, false);
 
         return new UserRoleResource($user->fresh()->load(['roles', 'staffProfile']));
     }

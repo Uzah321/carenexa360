@@ -3,10 +3,10 @@
 namespace App\Modules\Payroll\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Identity\Support\RoleAccess;
 use App\Modules\Payroll\Http\Requests\UpdatePayslipRequest;
 use App\Modules\Payroll\Http\Resources\PayslipResource;
 use App\Modules\Payroll\Models\Payslip;
-use App\Modules\Payroll\Support\PayrollRoles;
 use Illuminate\Http\Request;
 
 class PayslipController extends Controller
@@ -14,7 +14,7 @@ class PayslipController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $isPayrollAdmin = $user->hasAnyRole(PayrollRoles::ALLOWED);
+        $isPayrollAdmin = $user->hasAnyRole(RoleAccess::FINANCE);
 
         $payslips = Payslip::with(['payPeriod', 'user'])
             ->when(! $isPayrollAdmin, fn ($q) => $q->where('user_id', $user->id))
@@ -30,7 +30,7 @@ class PayslipController extends Controller
     {
         $user = $request->user();
         abort_unless(
-            $user->hasAnyRole(PayrollRoles::ALLOWED) || $user->id === $payslip->user_id,
+            $user->hasAnyRole(RoleAccess::FINANCE) || $user->id === $payslip->user_id,
             403
         );
         abort_unless($user->isPlatformAdmin() || $user->tenant_id === $payslip->tenant_id, 403);
@@ -40,7 +40,7 @@ class PayslipController extends Controller
 
     public function update(UpdatePayslipRequest $request, Payslip $payslip)
     {
-        abort_unless($request->user()->hasAnyRole(PayrollRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::FINANCE), 403);
         abort_unless($request->user()->ownsTenant($payslip->tenant_id), 403);
 
         $attributes = $request->validated();

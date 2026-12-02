@@ -34,21 +34,7 @@ import { CompliancePage } from "../modules/compliance/pages/CompliancePage";
 import { ReportsPage } from "../modules/reports/pages/ReportsPage";
 import { SystemSettingsPage } from "../modules/settings/pages/SystemSettingsPage";
 import { UserRolesPermissionsPage } from "../modules/settings/pages/UserRolesPermissionsPage";
-import {
-  ADMINISTRATION_ROLES,
-  ANALYTICS_ROLES,
-  AUDIT_ROLES,
-  COMPLIANCE_ROLES,
-  FINANCE_ROLES,
-  PAYROLL_ROLES,
-  PLATFORM_ADMIN_ROLES,
-  QUALITY_ROLES,
-  REPORT_ROLES,
-  ROSTERING_ROLES,
-  SAFEGUARDING_ROLES,
-  STAFF_ROLES,
-  TRACKING_ROLES,
-} from "../lib/types";
+import { ACCESS, PLATFORM_ADMIN_ROLES } from "../lib/access";
 
 function Routing() {
   return (
@@ -82,7 +68,7 @@ function Routing() {
       <Route
         path="/audit-log"
         element={
-          <ProtectedRoute roles={AUDIT_ROLES}>
+          <ProtectedRoute roles={ACCESS.AUDIT_LOG}>
             <AuditLogPage />
           </ProtectedRoute>
         }
@@ -90,7 +76,7 @@ function Routing() {
       <Route
         path="/service-users"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute roles={ACCESS.SERVICE_USERS}>
             <ServiceUsersPage />
           </ProtectedRoute>
         }
@@ -98,7 +84,7 @@ function Routing() {
       <Route
         path="/service-users/:serviceUserId"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute roles={ACCESS.SERVICE_USERS}>
             <ServiceUserDetailPage />
           </ProtectedRoute>
         }
@@ -106,7 +92,7 @@ function Routing() {
       <Route
         path="/assessment-templates"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute roles={ACCESS.SERVICE_USERS}>
             <AssessmentTemplatesPage />
           </ProtectedRoute>
         }
@@ -114,7 +100,7 @@ function Routing() {
       <Route
         path="/staff"
         element={
-          <ProtectedRoute roles={STAFF_ROLES}>
+          <ProtectedRoute roles={ACCESS.STAFF_DIRECTORY}>
             <StaffPage />
           </ProtectedRoute>
         }
@@ -138,7 +124,7 @@ function Routing() {
       <Route
         path="/visits"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute roles={ACCESS.SCHEDULING}>
             <VisitsPage />
           </ProtectedRoute>
         }
@@ -146,7 +132,7 @@ function Routing() {
       <Route
         path="/schedule"
         element={
-          <ProtectedRoute roles={ROSTERING_ROLES}>
+          <ProtectedRoute roles={ACCESS.SCHEDULING}>
             <SchedulePage />
           </ProtectedRoute>
         }
@@ -154,7 +140,7 @@ function Routing() {
       <Route
         path="/rostering"
         element={
-          <ProtectedRoute roles={ROSTERING_ROLES}>
+          <ProtectedRoute roles={ACCESS.SCHEDULING}>
             <RosteringPage />
           </ProtectedRoute>
         }
@@ -170,7 +156,7 @@ function Routing() {
       <Route
         path="/complaints"
         element={
-          <ProtectedRoute roles={QUALITY_ROLES}>
+          <ProtectedRoute roles={ACCESS.AUDIT_MANAGEMENT}>
             <ComplaintsPage />
           </ProtectedRoute>
         }
@@ -178,7 +164,7 @@ function Routing() {
       <Route
         path="/spot-checks"
         element={
-          <ProtectedRoute roles={QUALITY_ROLES}>
+          <ProtectedRoute roles={ACCESS.AUDIT_MANAGEMENT}>
             <SpotChecksPage />
           </ProtectedRoute>
         }
@@ -186,7 +172,7 @@ function Routing() {
       <Route
         path="/safeguarding"
         element={
-          <ProtectedRoute roles={SAFEGUARDING_ROLES}>
+          <ProtectedRoute roles={ACCESS.SAFEGUARDING}>
             <SafeguardingPage />
           </ProtectedRoute>
         }
@@ -194,7 +180,7 @@ function Routing() {
       <Route
         path="/billing"
         element={
-          <ProtectedRoute roles={FINANCE_ROLES}>
+          <ProtectedRoute roles={ACCESS.FINANCE}>
             <BillingPage />
           </ProtectedRoute>
         }
@@ -202,7 +188,7 @@ function Routing() {
       <Route
         path="/payroll"
         element={
-          <ProtectedRoute roles={PAYROLL_ROLES}>
+          <ProtectedRoute roles={ACCESS.FINANCE}>
             <PayrollPage />
           </ProtectedRoute>
         }
@@ -250,7 +236,7 @@ function Routing() {
       <Route
         path="/today"
         element={
-          <ProtectedRoute roles={ANALYTICS_ROLES}>
+          <ProtectedRoute roles={ACCESS.OPERATIONS_DASHBOARD}>
             <TodayPage />
           </ProtectedRoute>
         }
@@ -258,7 +244,7 @@ function Routing() {
       <Route
         path="/operations-dashboard"
         element={
-          <ProtectedRoute roles={ANALYTICS_ROLES}>
+          <ProtectedRoute roles={ACCESS.OPERATIONS_DASHBOARD}>
             <OperationsDashboardPage />
           </ProtectedRoute>
         }
@@ -266,7 +252,7 @@ function Routing() {
       <Route
         path="/live-map"
         element={
-          <ProtectedRoute roles={TRACKING_ROLES}>
+          <ProtectedRoute roles={ACCESS.OPERATIONS_DASHBOARD}>
             <LiveMapPage />
           </ProtectedRoute>
         }
@@ -274,7 +260,7 @@ function Routing() {
       <Route
         path="/compliance"
         element={
-          <ProtectedRoute roles={COMPLIANCE_ROLES}>
+          <ProtectedRoute roles={ACCESS.RECRUITMENT_COMPLIANCE}>
             <CompliancePage />
           </ProtectedRoute>
         }
@@ -282,7 +268,7 @@ function Routing() {
       <Route
         path="/reports"
         element={
-          <ProtectedRoute roles={REPORT_ROLES}>
+          <ProtectedRoute roles={ACCESS.REPORTS}>
             <ReportsPage />
           </ProtectedRoute>
         }
@@ -290,7 +276,7 @@ function Routing() {
       <Route
         path="/settings"
         element={
-          <ProtectedRoute roles={ADMINISTRATION_ROLES}>
+          <ProtectedRoute roles={ACCESS.SETTINGS}>
             <SystemSettingsPage />
           </ProtectedRoute>
         }
@@ -298,7 +284,7 @@ function Routing() {
       <Route
         path="/roles-permissions"
         element={
-          <ProtectedRoute roles={ADMINISTRATION_ROLES}>
+          <ProtectedRoute roles={ACCESS.ADMINISTRATION}>
             <UserRolesPermissionsPage />
           </ProtectedRoute>
         }

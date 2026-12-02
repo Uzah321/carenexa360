@@ -3,10 +3,10 @@
 namespace App\Modules\Training\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Identity\Support\RoleAccess;
 use App\Modules\Training\Http\Requests\StoreTrainingCourseRequest;
 use App\Modules\Training\Http\Resources\TrainingCourseResource;
 use App\Modules\Training\Models\TrainingCourse;
-use App\Modules\Training\Support\ComplianceRoles;
 use Illuminate\Http\Request;
 
 class TrainingCourseController extends Controller
@@ -18,7 +18,7 @@ class TrainingCourseController extends Controller
 
     public function store(StoreTrainingCourseRequest $request)
     {
-        abort_unless($request->user()->hasAnyRole(ComplianceRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::TRAINING_MANAGEMENT), 403);
 
         $course = TrainingCourse::create([
             ...$request->validated(),

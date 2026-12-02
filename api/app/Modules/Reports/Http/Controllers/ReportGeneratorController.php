@@ -11,6 +11,7 @@ use App\Modules\CarePlanning\Models\CarePlanSection;
 use App\Modules\CarePlanning\Support\HomeCarePlan;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Hr\Models\LeaveRequest;
+use App\Modules\Identity\Support\RoleAccess;
 use App\Modules\Incidents\Models\Incident;
 use App\Modules\Medications\Models\Medication;
 use App\Modules\Medications\Models\MedicationAdministration;
@@ -58,7 +59,7 @@ class ReportGeneratorController extends Controller
 
     public function generate(Request $request)
     {
-        abort_unless($request->user()->hasAnyRole(ReportRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::REPORTS), 403);
 
         $validated = $request->validate([
             'key' => ['required', 'string'],
@@ -70,11 +71,8 @@ class ReportGeneratorController extends Controller
             'service_user_id' => ['nullable', 'integer'],
         ]);
 
-        abort_if(
-            in_array($validated['key'], ReportRoles::FINANCE_REPORT_KEYS, true)
-                && ! $request->user()->hasAnyRole(ReportRoles::FINANCE),
-            403
-        );
+        $restrictedTo = ReportRoles::restrictedTo($validated['key']);
+        abort_if($restrictedTo && ! $request->user()->hasAnyRole($restrictedTo), 403);
 
         $filters = [
             'from' => $validated['from'] ?? TenantClock::now($request->user()->tenant_id)->startOfMonth()->toDateString(),

@@ -6,7 +6,6 @@ import { useBranches } from "../../organization/api";
 import { useServiceUsers } from "../../service-users/api";
 import { useGenerateReport, type GeneratedReport } from "../api";
 import { visibleReportCatalog, type ReportDef } from "../reportCatalog";
-import { FINANCE_REPORT_ROLES } from "../../../lib/types";
 import { startOfMonthIso, todayIso } from "../../../lib/dates";
 import { branchOptionLabel } from "../../organization/branchLabel";
 
@@ -39,8 +38,7 @@ function downloadCsv(report: GeneratedReport) {
 
 export function ReportsPage() {
   const { user, hasAnyRole } = useAuth();
-  const canSeeFinance = hasAnyRole(FINANCE_REPORT_ROLES);
-  const catalog = useMemo(() => visibleReportCatalog(canSeeFinance), [canSeeFinance]);
+  const catalog = useMemo(() => visibleReportCatalog(hasAnyRole), [hasAnyRole]);
   const [categoryKey, setCategoryKey] = useState(catalog[0].key);
   const category = catalog.find((c) => c.key === categoryKey) ?? catalog[0];
 

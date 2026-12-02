@@ -3,11 +3,11 @@
 namespace App\Modules\Rostering\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Identity\Support\RoleAccess;
 use App\Modules\Rostering\Http\Requests\StoreShiftRequest;
 use App\Modules\Rostering\Http\Requests\UpdateShiftRequest;
 use App\Modules\Rostering\Http\Resources\ShiftResource;
 use App\Modules\Rostering\Models\Shift;
-use App\Modules\Rostering\Support\RosteringRoles;
 use App\Notifications\AssignmentMessages;
 use App\Support\AssignmentNotifier;
 use App\Support\Scheduling\ScheduleOverlap;
@@ -18,7 +18,7 @@ class ShiftController extends Controller
 {
     public function index(Request $request)
     {
-        abort_unless($request->user()->hasAnyRole(RosteringRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::SCHEDULING), 403);
 
         $shifts = Shift::with('user')
             ->when($request->query('user_id'), fn ($q, $id) => $q->where('user_id', $id))
@@ -32,7 +32,7 @@ class ShiftController extends Controller
 
     public function store(StoreShiftRequest $request)
     {
-        abort_unless($request->user()->hasAnyRole(RosteringRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::SCHEDULING), 403);
 
         $tenantId = $request->user()->tenant_id;
 
@@ -58,7 +58,7 @@ class ShiftController extends Controller
 
     public function show(Request $request, Shift $shift)
     {
-        abort_unless($request->user()->hasAnyRole(RosteringRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::SCHEDULING), 403);
         abort_unless(
             $request->user()->isPlatformAdmin() || $request->user()->tenant_id === $shift->tenant_id,
             403
@@ -69,7 +69,7 @@ class ShiftController extends Controller
 
     public function update(UpdateShiftRequest $request, Shift $shift)
     {
-        abort_unless($request->user()->hasAnyRole(RosteringRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::SCHEDULING), 403);
         abort_unless($request->user()->ownsTenant($shift->tenant_id), 403);
 
         $this->assertNoConflict(

@@ -2,41 +2,19 @@
 
 namespace App\Modules\Reports\Support;
 
+use App\Modules\Identity\Support\RoleAccess;
+
+/**
+ * Reports that need more than RoleAccess::REPORTS. A report mustn't show
+ * what its own page hides: money stays with finance, safeguarding with the
+ * safeguarding roles, complaints and spot checks with Audit & Management,
+ * and vaccination records with the roles the access guide gives them to.
+ *
+ * Mirrored by `RESTRICTED_REPORT_KEYS` in web/src/modules/reports/reportCatalog.ts.
+ */
 class ReportRoles
 {
-    /**
-     * Broader than AnalyticsRoles/TrackingRoles — Compliance Officer and
-     * HR Officer both have a genuine reason to pull these reports even
-     * though they don't see the live Today dashboard or carer GPS map.
-     */
-    public const ALLOWED = [
-        'Organization Owner',
-        'Organization Admin',
-        'Branch Manager',
-        'Care Manager',
-        'Compliance Officer',
-        'HR Officer',
-    ];
-
-    /**
-     * Who can run the reports that show money — everyone above except Care
-     * Managers, who run the care side and stay out of finance (as they do
-     * for Billing and Payroll).
-     *
-     * Mirrored in web/src/lib/types.ts as FINANCE_REPORT_ROLES.
-     */
-    public const FINANCE = [
-        'Organization Owner',
-        'Organization Admin',
-        'Branch Manager',
-        'Compliance Officer',
-        'HR Officer',
-    ];
-
-    /**
-     * Reports with invoice, revenue, pay or cost figures. Mirrored by the
-     * `finance` flag in web/src/modules/reports/reportCatalog.ts.
-     */
+    /** Reports with invoice, revenue, pay or cost figures. */
     public const FINANCE_REPORT_KEYS = [
         'invoices',
         'payments',
@@ -48,4 +26,16 @@ class ReportRoles
         'mileage_reimbursement',
         'profit_margin',
     ];
+
+    /** Who may run a restricted report, by report key. Every other report is open to RoleAccess::REPORTS. */
+    public static function restrictedTo(string $key): ?array
+    {
+        return match (true) {
+            in_array($key, self::FINANCE_REPORT_KEYS, true) => RoleAccess::FINANCE,
+            $key === 'vaccinations' => RoleAccess::VACCINATION_RECORDS,
+            $key === 'safeguarding_concerns' => RoleAccess::SAFEGUARDING,
+            in_array($key, ['complaints', 'spot_checks'], true) => RoleAccess::AUDIT_MANAGEMENT,
+            default => null,
+        };
+    }
 }

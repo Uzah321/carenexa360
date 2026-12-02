@@ -15,10 +15,11 @@ import {
   Textarea,
   type Column,
 } from "../../../design-system";
+import { ACCESS } from "../../../lib/access";
 import { useAuth } from "../../../lib/auth-context";
 import { apiErrorMessage } from "../../../lib/api-error";
 import { useCreateLeaveRequest, useLeaveRequests, useUpdateLeaveRequest, type CreateLeaveRequestInput } from "../api";
-import { HR_ROLES, LEAVE_TYPES, type LeaveRequest, type LeaveStatus, type LeaveType } from "../../../lib/types";
+import { LEAVE_TYPES, type LeaveRequest, type LeaveStatus, type LeaveType } from "../../../lib/types";
 
 const STATUS_TONE: Record<LeaveStatus, "warning" | "success" | "danger" | "neutral"> = {
   pending: "warning",
@@ -96,7 +97,7 @@ function AllRequestsSection() {
 
 export function LeavePage() {
   const { hasAnyRole, user } = useAuth();
-  const isHrAdmin = hasAnyRole(HR_ROLES);
+  const isHrAdmin = hasAnyRole(ACCESS.LEAVE_MANAGEMENT);
 
   // An HR-role viewer's unfiltered index() call returns everyone's requests
   // (that's what powers the "All Requests" admin section below), so "My

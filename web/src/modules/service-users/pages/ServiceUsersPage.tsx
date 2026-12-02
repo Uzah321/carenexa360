@@ -18,6 +18,7 @@ import {
   Textarea,
   type Column,
 } from "../../../design-system";
+import { ACCESS } from "../../../lib/access";
 import { apiErrorMessage } from "../../../lib/api-error";
 import { useAuth } from "../../../lib/auth-context";
 import { uploadServiceUserDocument } from "../../documents/api";
@@ -30,7 +31,7 @@ import {
   useUpdateServiceUserStatus,
   type ServiceUserInput,
 } from "../api";
-import { ADMINISTRATION_ROLES, type ServiceUser } from "../../../lib/types";
+import { type ServiceUser } from "../../../lib/types";
 import { LocationSelect } from "../../organization/components/LocationSelect";
 
 const HOSPITAL_RECORD_CATEGORY = "Hospital Record";
@@ -98,10 +99,10 @@ export function ServiceUsersPage() {
   const [editError, setEditError] = useState<string | null>(null);
   const updateServiceUser = useUpdateServiceUser(editingServiceUser?.id ?? 0);
 
-  // Deactivating and deleting a client is an Organization Owner/Admin
+  // Deactivating and deleting a client is an Administrator
   // decision — the API enforces it; this just hides what they can't use.
   const { hasAnyRole } = useAuth();
-  const isAdmin = hasAnyRole(ADMINISTRATION_ROLES);
+  const isAdmin = hasAnyRole(ACCESS.ADMINISTRATION);
   const [pendingAction, setPendingAction] = useState<{ kind: "deactivate" | "delete"; serviceUser: ServiceUser } | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const deleteServiceUser = useDeleteServiceUser();

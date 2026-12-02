@@ -39,7 +39,7 @@ class ClientAndStaffRecordReportsTest extends TestCase
         $this->tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'UK', 'currency' => 'GBP']);
         $this->manager = User::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Mary Manager']);
         app(PermissionRegistrar::class)->setPermissionsTeamId($this->tenant->id);
-        $this->manager->assignRole($this->role('Care Manager'));
+        $this->manager->assignRole($this->role('Manager'));
     }
 
     protected function tearDown(): void
@@ -271,11 +271,11 @@ class ClientAndStaffRecordReportsTest extends TestCase
 
     public function test_the_carer_detail_report_lists_staff_with_their_training(): void
     {
-        $amy = $this->staff('Amy Carer', 'Carer / Support Worker', [
+        $amy = $this->staff('Amy Carer', 'Carer / Domestic', [
             'job_title' => 'Care Assistant', 'employee_number' => 'E012', 'employment_start_date' => now()->subYears(2)->toDateString(),
             'skills' => ['Dementia care', 'Hoist'],
         ]);
-        $gone = $this->staff('Gone Carer', 'Carer / Support Worker');
+        $gone = $this->staff('Gone Carer', 'Carer / Domestic');
         $gone->delete();
 
         $handling = TrainingCourse::create(['tenant_id' => $this->tenant->id, 'name' => 'Manual Handling']);
@@ -298,12 +298,12 @@ class ClientAndStaffRecordReportsTest extends TestCase
 
     public function test_the_carer_role_report_shows_each_persons_system_role(): void
     {
-        $this->staff('Amy Carer', 'Carer / Support Worker', ['job_title' => 'Care Assistant']);
-        $this->staff('Bob Lead', 'Care Manager', ['job_title' => 'Field Supervisor']);
+        $this->staff('Amy Carer', 'Carer / Domestic', ['job_title' => 'Care Assistant']);
+        $this->staff('Bob Lead', 'Operations Management', ['job_title' => 'Field Supervisor']);
 
         $rows = $this->report('carer_roles')->assertOk()->json('rows');
 
-        $this->assertSame(['Care Manager', 'Carer / Support Worker'], array_column($rows, 'role'));
+        $this->assertSame(['Operations Management', 'Carer / Domestic'], array_column($rows, 'role'));
         $this->assertSame(['Bob Lead', 'Amy Carer'], array_column($rows, 'name'));
         $this->assertSame('Field Supervisor', $rows[0]['job_title']);
         $this->assertSame('Off', $rows[0]['two_step']);

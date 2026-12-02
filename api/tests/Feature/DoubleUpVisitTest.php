@@ -24,7 +24,7 @@ class DoubleUpVisitTest extends TestCase
         $serviceUser = ServiceUser::create(['tenant_id' => $tenant->id, 'first_name' => 'John', 'last_name' => 'Smith']);
 
         app(PermissionRegistrar::class)->setPermissionsTeamId($tenant->id);
-        $admin->assignRole(Role::where(['name' => 'Organization Admin', 'tenant_id' => $tenant->id])->firstOrFail());
+        $admin->assignRole(Role::where(['name' => 'Administrator', 'tenant_id' => $tenant->id])->firstOrFail());
 
         return compact('tenant', 'admin', 'first', 'second', 'serviceUser');
     }

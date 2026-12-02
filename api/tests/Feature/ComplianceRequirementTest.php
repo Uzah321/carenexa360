@@ -20,7 +20,7 @@ class ComplianceRequirementTest extends TestCase
         $admin = User::factory()->create(['tenant_id' => $tenant->id]);
 
         app(PermissionRegistrar::class)->setPermissionsTeamId($tenant->id);
-        $role = Role::where(['name' => 'Compliance Officer', 'tenant_id' => $tenant->id])->firstOrFail();
+        $role = Role::where(['name' => 'Manager', 'tenant_id' => $tenant->id])->firstOrFail();
         $admin->assignRole($role);
 
         return compact('tenant', 'admin');
@@ -126,7 +126,7 @@ class ComplianceRequirementTest extends TestCase
         $tenantB = Tenant::create(['name' => 'Tenant B', 'slug' => 'tenant-b', 'country' => 'UK']);
         $adminB = User::factory()->create(['tenant_id' => $tenantB->id]);
         app(PermissionRegistrar::class)->setPermissionsTeamId($tenantB->id);
-        $adminB->assignRole(Role::where(['name' => 'Compliance Officer', 'tenant_id' => $tenantB->id])->firstOrFail());
+        $adminB->assignRole(Role::where(['name' => 'Manager', 'tenant_id' => $tenantB->id])->firstOrFail());
 
         $this->actingAs($adminB)
             ->deleteJson("/api/v1/compliance-requirements/{$requirementA->id}")
@@ -144,7 +144,7 @@ class ComplianceRequirementTest extends TestCase
         $tenantB = Tenant::create(['name' => 'Tenant B', 'slug' => 'tenant-b', 'country' => 'UK']);
         $userB = User::factory()->create(['tenant_id' => $tenantB->id]);
         app(PermissionRegistrar::class)->setPermissionsTeamId($tenantB->id);
-        $roleB = Role::where(['name' => 'Compliance Officer', 'tenant_id' => $tenantB->id])->firstOrFail();
+        $roleB = Role::where(['name' => 'Manager', 'tenant_id' => $tenantB->id])->firstOrFail();
         $userB->assignRole($roleB);
 
         $this->actingAs($userB)

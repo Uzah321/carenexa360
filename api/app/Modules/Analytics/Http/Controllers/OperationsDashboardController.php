@@ -3,9 +3,9 @@
 namespace App\Modules\Analytics\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Modules\Analytics\Support\AnalyticsRoles;
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Compliance\Models\ComplianceRequirement;
+use App\Modules\Identity\Support\RoleAccess;
 use App\Modules\Incidents\Models\Incident;
 use App\Modules\Organization\Models\Branch;
 use App\Modules\Organization\Models\Tenant;
@@ -33,11 +33,11 @@ class OperationsDashboardController extends Controller
 
     public function summary(Request $request)
     {
-        abort_unless($request->user()->hasAnyRole(AnalyticsRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::OPERATIONS_DASHBOARD), 403);
 
         $weekStarts = $this->lastNWeekStarts(self::TREND_WEEKS);
-        // Money figures are null for roles kept out of finance (Care Managers).
-        $showFinance = $request->user()->hasAnyRole(AnalyticsRoles::FINANCE_FIGURES);
+        // Money figures are null for roles without RoleAccess::FINANCE.
+        $showFinance = $request->user()->hasAnyRole(RoleAccess::FINANCE);
 
         return response()->json([
             'headline' => $this->headline($showFinance),

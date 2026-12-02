@@ -3,10 +3,9 @@
 namespace App\Modules\Identity\Http\Requests;
 
 use App\Models\User;
-use App\Modules\Identity\Support\AdministrationRoles;
-use App\Modules\Identity\Support\DefaultRoles;
+use App\Modules\Identity\Support\RoleAccess;
+use App\Modules\Identity\Support\UserRoles;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class UpdateUserRoleRequest extends FormRequest
 {
@@ -20,13 +19,11 @@ class UpdateUserRoleRequest extends FormRequest
         }
 
         return $this->user()->tenant_id === $targetUser->tenant_id
-            && $this->user()->hasAnyRole(AdministrationRoles::ALLOWED);
+            && $this->user()->hasAnyRole(RoleAccess::ADMINISTRATION);
     }
 
     public function rules(): array
     {
-        return [
-            'role' => ['required', 'string', Rule::in(DefaultRoles::TENANT_ROLES)],
-        ];
+        return UserRoles::rules();
     }
 }

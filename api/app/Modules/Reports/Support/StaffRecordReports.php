@@ -2,10 +2,13 @@
 
 namespace App\Modules\Reports\Support;
 
+use App\Modules\Identity\Support\DefaultRoles;
+use App\Modules\Identity\Support\UserRoles;
 use App\Modules\Staff\Models\StaffProfile;
 use App\Modules\Training\Models\TrainingRecord;
 use App\Support\Time\TenantClock;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 
 /**
@@ -38,6 +41,14 @@ class StaffRecordReports
     private function label(?string $value): string
     {
         return $value ? ucfirst(str_replace('_', ' ', $value)) : '—';
+    }
+
+    /** Where someone's highest-access role sits in DefaultRoles' order; no role sorts last. */
+    private function roleRank(array $roles): int
+    {
+        $ranks = array_map(fn (string $role) => array_search($role, DefaultRoles::TENANT_ROLES, true), $roles);
+
+        return min([...array_filter($ranks, fn ($rank) => $rank !== false), PHP_INT_MAX]);
     }
 
     private function lastLogin(StaffProfile $sp): string
@@ -105,12 +116,16 @@ class StaffRecordReports
         ];
     }
 
-    /** Each member of staff's access role in the system, alongside their job title — grouped by role. */
+    /**
+     * Each member of staff's access roles in the system, alongside their job
+     * title — grouped by role, highest access first.
+     */
     public function carerRoles(): array
     {
         $rows = $this->staff(['user.roles'])
             ->map(fn (StaffProfile $sp) => [
-                'role' => $sp->user->roles->pluck('name')->sort()->implode(', ') ?: 'No role',
+                'role' => implode(', ', UserRoles::sorted($sp->user->roles->pluck('name'))) ?: 'No role',
+                'rank' => $this->roleRank($sp->user->roles->pluck('name')->all()),
                 'name' => $sp->user->name,
                 'job_title' => $sp->job_title ?: '—',
                 'branch' => $sp->branch->name ?? '—',
@@ -120,9 +135,11 @@ class StaffRecordReports
                 'last_login' => $this->lastLogin($sp),
             ])
             ->sortBy([
+                fn ($a, $b) => $a['rank'] <=> $b['rank'],
                 fn ($a, $b) => strcasecmp($a['role'], $b['role']),
                 fn ($a, $b) => strcasecmp($a['name'], $b['name']),
             ])
+            ->map(fn (array $row) => Arr::except($row, 'rank'))
             ->values();
 
         return [

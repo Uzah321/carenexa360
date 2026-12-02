@@ -27,7 +27,7 @@ class QualityTest extends TestCase
         parent::setUp();
         Notification::fake();
         $this->tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'UK']);
-        $this->manager = $this->userWithRole('Care Manager');
+        $this->manager = $this->userWithRole('Manager');
     }
 
     protected function userWithRole(string $role, ?Tenant $tenant = null): User
@@ -50,7 +50,7 @@ class QualityTest extends TestCase
 
     public function test_carers_cannot_see_or_log_complaints_or_spot_checks(): void
     {
-        $carer = $this->userWithRole('Carer / Support Worker');
+        $carer = $this->userWithRole('Carer / Domestic');
 
         $this->actingAs($carer)->getJson('/api/v1/complaints')->assertForbidden();
         $this->actingAs($carer)->postJson('/api/v1/complaints', [])->assertForbidden();

@@ -3,7 +3,7 @@
 namespace App\Modules\Compliance\Http\Requests;
 
 use App\Modules\Compliance\Models\ComplianceRequirement;
-use App\Modules\Training\Support\ComplianceRoles;
+use App\Modules\Identity\Support\RoleAccess;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreComplianceDocumentRequest extends FormRequest
@@ -13,7 +13,7 @@ class StoreComplianceDocumentRequest extends FormRequest
         /** @var ComplianceRequirement $complianceRequirement */
         $complianceRequirement = $this->route('complianceRequirement');
 
-        return $this->user()->hasAnyRole(ComplianceRoles::ALLOWED)
+        return $this->user()->hasAnyRole(RoleAccess::RECRUITMENT_COMPLIANCE)
             && $this->user()->ownsTenant($complianceRequirement->tenant_id);
     }
 

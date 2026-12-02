@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use App\Modules\Documents\Models\Document;
 use App\Modules\Incidents\Models\Incident;
 use App\Modules\Organization\Models\Tenant;
 use App\Modules\ServiceUsers\Models\ServiceUser;
@@ -48,7 +47,7 @@ class FamilyPortalTest extends TestCase
     public function test_granting_portal_access_creates_a_working_login(): void
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $admin = User::factory()->create(['tenant_id' => $tenant->id]);
+        $admin = User::factory()->withRoles('Administrator')->create(['tenant_id' => $tenant->id]);
         $serviceUser = ServiceUser::create(['tenant_id' => $tenant->id, 'first_name' => 'Ruth', 'last_name' => 'Chikafu']);
         $contact = ServiceUserContact::create([
             'tenant_id' => $tenant->id,
@@ -132,7 +131,7 @@ class FamilyPortalTest extends TestCase
     public function test_family_view_of_incidents_excludes_internal_investigation_fields(): void
     {
         ['familyUser' => $familyUser, 'serviceUser' => $serviceUser, 'tenant' => $tenant] = $this->makeFamilyMember();
-        $admin = User::factory()->create(['tenant_id' => $tenant->id]);
+        $admin = User::factory()->withRoles('Administrator')->create(['tenant_id' => $tenant->id]);
 
         Incident::create([
             'tenant_id' => $tenant->id,

@@ -4,12 +4,12 @@ namespace App\Modules\Visits\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Identity\Support\RoleAccess;
 use App\Modules\Staff\Models\StaffProfile;
 use App\Modules\Visits\Http\Requests\StoreVisitRequest;
 use App\Modules\Visits\Http\Requests\UpdateVisitRequest;
 use App\Modules\Visits\Http\Resources\VisitResource;
 use App\Modules\Visits\Models\Visit;
-use App\Modules\Visits\Support\SchedulingRoles;
 use App\Modules\Visits\Support\VisitAssignmentNotifier;
 use App\Support\Scheduling\ScheduleOverlap;
 use Carbon\CarbonPeriod;
@@ -24,9 +24,22 @@ class VisitController extends Controller
     /** What VisitResource needs: client alerts, carer, the other carers on the call, who cancelled. */
     public const RELATIONS = ['serviceUser.currentAllergies', 'carer', 'groupVisits.carer', 'cancelledBy'];
 
+    /**
+     * Scheduling roles see every visit. Everyone else (a carer working
+     * through My Day) only ever sees, opens and works on their own.
+     */
+    public static function assertCanWorkOn(User $user, Visit $visit): void
+    {
+        abort_unless($user->ownsTenant($visit->tenant_id), 403);
+        abort_unless($user->hasAnyRole(RoleAccess::SCHEDULING) || $visit->carer_id === $user->id, 403);
+    }
+
     public function index(Request $request)
     {
+        $user = $request->user();
+
         $visits = Visit::with(self::RELATIONS)
+            ->when(! $user->hasAnyRole(RoleAccess::SCHEDULING), fn ($q) => $q->where('carer_id', $user->id))
             ->when($request->query('carer_id'), fn ($q, $carerId) => $q->where('carer_id', $carerId))
             ->when($request->query('service_user_id'), fn ($q, $id) => $q->where('service_user_id', $id))
             ->when($request->query('date'), fn ($q, $date) => $q->where('visit_date', $date))
@@ -44,7 +57,7 @@ class VisitController extends Controller
         // update() below) — creating one is at least as consequential, and
         // was previously left open to any tenant user, carers included.
         abort_unless(
-            $request->user()->hasAnyRole(SchedulingRoles::ALLOWED),
+            $request->user()->hasAnyRole(RoleAccess::SCHEDULING),
             403,
             'You do not have permission to create visits.'
         );
@@ -128,16 +141,15 @@ class VisitController extends Controller
 
     public function show(Request $request, Visit $visit)
     {
-        abort_unless(
-            $request->user()->isPlatformAdmin() || $request->user()->tenant_id === $visit->tenant_id,
-            403
-        );
+        self::assertCanWorkOn($request->user(), $visit);
 
         return new VisitResource($visit->load(self::RELATIONS));
     }
 
     public function update(UpdateVisitRequest $request, Visit $visit)
     {
+        self::assertCanWorkOn($request->user(), $visit);
+
         $tenantId = $visit->tenant_id;
         $carerId = $request->validated('carer_id', $visit->carer_id);
         $date = $request->validated('visit_date', $visit->visit_date->toDateString());
@@ -149,7 +161,7 @@ class VisitController extends Controller
         // Carry a reason: without one the client only has a bare 403 to show, and
         // "Something went wrong" gives a carer no idea why their edit was refused.
         abort_if(
-            $changesSchedule && ! $request->user()->hasAnyRole(SchedulingRoles::ALLOWED),
+            $changesSchedule && ! $request->user()->hasAnyRole(RoleAccess::SCHEDULING),
             403,
             'You do not have permission to reschedule or reassign visits.'
         );

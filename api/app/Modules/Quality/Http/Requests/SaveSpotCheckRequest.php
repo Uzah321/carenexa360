@@ -2,8 +2,8 @@
 
 namespace App\Modules\Quality\Http\Requests;
 
+use App\Modules\Identity\Support\RoleAccess;
 use App\Modules\Quality\Models\SpotCheck;
-use App\Modules\Quality\Support\QualityRoles;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -12,7 +12,7 @@ class SaveSpotCheckRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()->hasAnyRole(QualityRoles::ALLOWED);
+        return $this->user()->hasAnyRole(RoleAccess::AUDIT_MANAGEMENT);
     }
 
     public function rules(): array

@@ -3,8 +3,8 @@
 namespace App\Modules\Analytics\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Modules\Analytics\Support\AnalyticsRoles;
 use App\Modules\CarePlanning\Models\CarePlan;
+use App\Modules\Identity\Support\RoleAccess;
 use App\Modules\Incidents\Models\Incident;
 use App\Modules\Medications\Models\Medication;
 use App\Modules\Medications\Models\MedicationAdministration;
@@ -22,7 +22,7 @@ class TodayController extends Controller
 {
     public function index(Request $request)
     {
-        abort_unless($request->user()->hasAnyRole(AnalyticsRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::OPERATIONS_DASHBOARD), 403);
 
         $date = $request->query('date') ?: TenantClock::today($request->user()->tenant_id);
 
@@ -40,7 +40,7 @@ class TodayController extends Controller
 
     public function snapshot(Request $request, ServiceUser $serviceUser)
     {
-        abort_unless($request->user()->hasAnyRole(AnalyticsRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::OPERATIONS_DASHBOARD), 403);
         abort_unless(
             $request->user()->isPlatformAdmin() || $request->user()->tenant_id === $serviceUser->tenant_id,
             403

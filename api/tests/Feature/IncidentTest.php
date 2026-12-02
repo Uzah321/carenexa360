@@ -16,7 +16,7 @@ class IncidentTest extends TestCase
     protected function makeTenantWithServiceUser(): array
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $admin = User::factory()->create(['tenant_id' => $tenant->id]);
+        $admin = User::factory()->withRoles('Nurse / Senior Carer')->create(['tenant_id' => $tenant->id]);
         $serviceUser = ServiceUser::create([
             'tenant_id' => $tenant->id,
             'first_name' => 'John',
@@ -118,7 +118,7 @@ class IncidentTest extends TestCase
         ]);
 
         $tenantB = Tenant::create(['name' => 'Tenant B', 'slug' => 'tenant-b', 'country' => 'UK']);
-        $userB = User::factory()->create(['tenant_id' => $tenantB->id]);
+        $userB = User::factory()->withRoles('Nurse / Senior Carer')->create(['tenant_id' => $tenantB->id]);
 
         $this->actingAs($userB)
             ->getJson("/api/v1/incidents/{$incidentA->id}")

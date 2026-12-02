@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { Alert, Card, FormField, Input, PageHeader, Select } from "../../../design-system";
+import { ACCESS, deliversVisits } from "../../../lib/access";
 import { useAuth } from "../../../lib/auth-context";
-import { deliversVisits, TRACKING_ROLES } from "../../../lib/types";
 import type { Visit, VisitStatus } from "../../../lib/types";
 import { useBranches } from "../../organization/api";
 import { useStaff } from "../../staff/api";
@@ -145,7 +145,7 @@ export function SchedulePage() {
   const navigate = useNavigate();
   // Live Map is restricted to a smaller role set than Schedule itself — only
   // offer the "view location" jump to people who can actually land on it.
-  const canViewLiveMap = hasAnyRole(TRACKING_ROLES);
+  const canViewLiveMap = hasAnyRole(ACCESS.OPERATIONS_DASHBOARD);
   const [date, setDate] = useState(todayIso);
   // Two ways to read the same day: "client" asks whether everyone's care is
   // covered, "carer" asks whether anyone's round is overloaded.

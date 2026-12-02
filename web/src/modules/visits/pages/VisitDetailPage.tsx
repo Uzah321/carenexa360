@@ -18,8 +18,8 @@ import { ClientAlertsPanel } from "../components/ClientAlerts";
 import { FlagConcernModal } from "../components/FlagConcernModal";
 import { TIME_BAND_LABEL, TIME_BAND_STYLE, timeBandFor } from "../timeBands";
 import { useCurrentDutyPeriod } from "../../tracking/api";
+import { ACCESS } from "../../../lib/access";
 import { useAuth } from "../../../lib/auth-context";
-import { ROSTERING_ROLES } from "../../../lib/types";
 import { getCurrentPosition } from "../../../lib/geolocation";
 import type { VisitStatus } from "../../../lib/types";
 import { formatDateTime } from "../../../lib/preferences";
@@ -46,9 +46,9 @@ export function VisitDetailPage() {
   // someone else is an administrative action, not them going out on the round.
   const { user, hasAnyRole } = useAuth();
   const { data: dutyPeriod } = useCurrentDutyPeriod();
-  const canStartVisit = Boolean(dutyPeriod) || hasAnyRole(ROSTERING_ROLES) || !user;
+  const canStartVisit = Boolean(dutyPeriod) || hasAnyRole(ACCESS.SCHEDULING) || !user;
 
-  const canCancel = hasAnyRole(ROSTERING_ROLES);
+  const canCancel = hasAnyRole(ACCESS.SCHEDULING);
   const [isCancelOpen, setIsCancelOpen] = useState(false);
   const [isConcernOpen, setIsConcernOpen] = useState(false);
 
@@ -153,7 +153,11 @@ export function VisitDetailPage() {
     <div>
       <PageHeader
         title={`Visit — ${visit.service_user_name}`}
-        breadcrumbs={[{ label: "Visits", to: "/visits" }, { label: `#${visit.id}` }]}
+        breadcrumbs={[
+          // A carer works from My Day; the full Visits list is for scheduling roles.
+          canCancel ? { label: "Visits", to: "/visits" } : { label: "My Day", to: "/my-day" },
+          { label: `#${visit.id}` },
+        ]}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge label={visit.status.replaceAll("_", " ")} tone={STATUS_TONE[visit.status]} />

@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use App\Modules\Organization\Models\Tenant;
 use App\Modules\Observations\Models\ClinicalAlert;
+use App\Modules\Organization\Models\Tenant;
 use App\Modules\ServiceUsers\Models\ServiceUser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -16,7 +16,7 @@ class ObservationTest extends TestCase
     protected function makeTenantWithServiceUser(): array
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $admin = User::factory()->create(['tenant_id' => $tenant->id]);
+        $admin = User::factory()->withRoles('Nurse / Senior Carer')->create(['tenant_id' => $tenant->id]);
         $serviceUser = ServiceUser::create([
             'tenant_id' => $tenant->id,
             'first_name' => 'John',
@@ -212,7 +212,7 @@ class ObservationTest extends TestCase
         ['serviceUser' => $serviceUserA] = $this->makeTenantWithServiceUser();
 
         $tenantB = Tenant::create(['name' => 'Tenant B', 'slug' => 'tenant-b', 'country' => 'UK']);
-        $userB = User::factory()->create(['tenant_id' => $tenantB->id]);
+        $userB = User::factory()->withRoles('Nurse / Senior Carer')->create(['tenant_id' => $tenantB->id]);
 
         $observation = \App\Modules\Observations\Models\Observation::create([
             'tenant_id' => $serviceUserA->tenant_id,

@@ -7,7 +7,7 @@ use App\Modules\Hr\Http\Requests\StoreLeaveRequestRequest;
 use App\Modules\Hr\Http\Requests\UpdateLeaveRequestRequest;
 use App\Modules\Hr\Http\Resources\LeaveRequestResource;
 use App\Modules\Hr\Models\LeaveRequest;
-use App\Modules\Hr\Support\HrRoles;
+use App\Modules\Identity\Support\RoleAccess;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
@@ -16,7 +16,7 @@ class LeaveRequestController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $isHrAdmin = $user->hasAnyRole(HrRoles::ALLOWED);
+        $isHrAdmin = $user->hasAnyRole(RoleAccess::LEAVE_MANAGEMENT);
 
         $leaveRequests = LeaveRequest::with(['user', 'approvedBy'])
             ->when(! $isHrAdmin, fn ($q) => $q->where('user_id', $user->id))
@@ -48,7 +48,7 @@ class LeaveRequestController extends Controller
         abort_unless($user->ownsTenant($leaveRequest->tenant_id), 403);
 
         $status = $request->validated('status');
-        $isHrAdmin = $user->hasAnyRole(HrRoles::ALLOWED);
+        $isHrAdmin = $user->hasAnyRole(RoleAccess::LEAVE_MANAGEMENT);
 
         if (in_array($status, ['approved', 'rejected'], true)) {
             abort_unless($isHrAdmin, 403);

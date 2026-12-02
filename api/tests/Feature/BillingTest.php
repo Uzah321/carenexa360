@@ -22,7 +22,7 @@ class BillingTest extends TestCase
         $user = User::factory()->create(['tenant_id' => $tenant->id]);
 
         app(PermissionRegistrar::class)->setPermissionsTeamId($tenant->id);
-        $role = Role::where(['name' => 'Finance Officer', 'tenant_id' => $tenant->id])->firstOrFail();
+        $role = Role::where(['name' => 'Staff Allocation', 'tenant_id' => $tenant->id])->firstOrFail();
         $user->assignRole($role);
 
         return compact('tenant', 'user');
@@ -143,7 +143,7 @@ class BillingTest extends TestCase
         $tenantB = Tenant::create(['name' => 'Tenant B', 'slug' => 'tenant-b', 'country' => 'UK']);
         $userB = User::factory()->create(['tenant_id' => $tenantB->id]);
         app(PermissionRegistrar::class)->setPermissionsTeamId($tenantB->id);
-        $roleB = Role::where(['name' => 'Finance Officer', 'tenant_id' => $tenantB->id])->firstOrFail();
+        $roleB = Role::where(['name' => 'Staff Allocation', 'tenant_id' => $tenantB->id])->firstOrFail();
         $userB->assignRole($roleB);
 
         $this->actingAs($userB)

@@ -17,7 +17,7 @@ export interface OperationsDashboardData {
     active_service_users: number;
     active_staff: number;
     visits_this_month: number;
-    /** Null for roles kept out of finance (Care Managers) — see AnalyticsRoles::FINANCE_FIGURES in the API. */
+    /** Null for roles without finance access — see RoleAccess::FINANCE in the API. */
     revenue_this_month: number | null;
     outstanding_invoices_total: number | null;
     open_incidents: number;

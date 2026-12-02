@@ -17,7 +17,7 @@ class RouteControllerTest extends TestCase
     protected function makeTenantWithVisits(): array
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $manager = User::factory()->create(['tenant_id' => $tenant->id]);
+        $manager = User::factory()->withRoles('Staff Allocation')->create(['tenant_id' => $tenant->id]);
         $carer = User::factory()->create(['tenant_id' => $tenant->id]);
 
         $stop1 = ServiceUser::create([

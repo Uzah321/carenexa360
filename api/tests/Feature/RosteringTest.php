@@ -28,7 +28,7 @@ class RosteringTest extends TestCase
     public function test_tenant_user_can_create_a_shift(): void
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $admin = $this->makeUserWithRole($tenant, 'Organization Admin');
+        $admin = $this->makeUserWithRole($tenant, 'Administrator');
         $staff = User::factory()->create(['tenant_id' => $tenant->id]);
 
         $response = $this->actingAs($admin)->postJson('/api/v1/shifts', [
@@ -45,7 +45,7 @@ class RosteringTest extends TestCase
     public function test_overlapping_shift_for_the_same_staff_member_is_rejected(): void
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $admin = $this->makeUserWithRole($tenant, 'Organization Admin');
+        $admin = $this->makeUserWithRole($tenant, 'Administrator');
         $staff = User::factory()->create(['tenant_id' => $tenant->id]);
 
         $this->actingAs($admin)->postJson('/api/v1/shifts', [
@@ -68,7 +68,7 @@ class RosteringTest extends TestCase
     public function test_a_shift_overlapping_an_existing_visit_for_the_same_carer_is_rejected(): void
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $admin = $this->makeUserWithRole($tenant, 'Organization Admin');
+        $admin = $this->makeUserWithRole($tenant, 'Administrator');
         $carer = User::factory()->create(['tenant_id' => $tenant->id]);
         $serviceUser = ServiceUser::create([
             'tenant_id' => $tenant->id, 'first_name' => 'John', 'last_name' => 'Smith',
@@ -96,7 +96,7 @@ class RosteringTest extends TestCase
     public function test_a_carer_cannot_view_or_create_shifts(): void
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $carer = $this->makeUserWithRole($tenant, 'Carer / Support Worker');
+        $carer = $this->makeUserWithRole($tenant, 'Carer / Domestic');
 
         $this->actingAs($carer)->getJson('/api/v1/shifts')->assertForbidden();
 

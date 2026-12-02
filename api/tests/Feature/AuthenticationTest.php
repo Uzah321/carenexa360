@@ -76,7 +76,7 @@ class AuthenticationTest extends TestCase
         $this->assertAuthenticatedAs($user);
 
         app(PermissionRegistrar::class)->setPermissionsTeamId($tenant->id);
-        $this->assertTrue($user->fresh()->hasRole('Organization Owner'));
+        $this->assertTrue($user->fresh()->hasRole('Administrator'));
     }
 
     public function test_register_gives_two_organizations_with_the_same_name_different_slugs(): void

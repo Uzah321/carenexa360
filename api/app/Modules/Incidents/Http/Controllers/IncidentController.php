@@ -4,6 +4,7 @@ namespace App\Modules\Incidents\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Identity\Support\RoleAccess;
 use App\Modules\Incidents\Http\Requests\StoreIncidentRequest;
 use App\Modules\Incidents\Http\Requests\UpdateIncidentRequest;
 use App\Modules\Incidents\Http\Resources\IncidentResource;
@@ -15,9 +16,16 @@ use Illuminate\Http\Request;
 
 class IncidentController extends Controller
 {
+    /**
+     * Anyone can report an incident, but only RoleAccess::INCIDENT_MANAGEMENT
+     * sees everyone's — the rest see the ones they reported themselves.
+     */
     public function index(Request $request)
     {
+        $user = $request->user();
+
         $incidents = Incident::with(['serviceUser', 'reportedBy', 'assignedTo'])
+            ->when(! $user->hasAnyRole(RoleAccess::INCIDENT_MANAGEMENT), fn ($q) => $q->where('reported_by', $user->id))
             ->when($request->query('service_user_id'), fn ($q, $id) => $q->where('service_user_id', $id))
             ->when($request->query('status'), fn ($q, $status) => $q->where('status', $status))
             ->when($request->query('severity'), fn ($q, $severity) => $q->where('severity', $severity))
@@ -59,10 +67,9 @@ class IncidentController extends Controller
 
     public function show(Request $request, Incident $incident)
     {
-        abort_unless(
-            $request->user()->isPlatformAdmin() || $request->user()->tenant_id === $incident->tenant_id,
-            403
-        );
+        $user = $request->user();
+        abort_unless($user->ownsTenant($incident->tenant_id), 403);
+        abort_unless($user->hasAnyRole(RoleAccess::INCIDENT_MANAGEMENT) || $incident->reported_by === $user->id, 403);
 
         return new IncidentResource($incident->load(['serviceUser', 'reportedBy', 'assignedTo', 'reviewedBy']));
     }
@@ -70,6 +77,7 @@ class IncidentController extends Controller
     public function update(UpdateIncidentRequest $request, Incident $incident)
     {
         abort_unless($request->user()->ownsTenant($incident->tenant_id), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::INCIDENT_MANAGEMENT), 403);
 
         $attributes = $request->validated();
 
@@ -99,6 +107,7 @@ class IncidentController extends Controller
     public function archive(Request $request, Incident $incident)
     {
         abort_unless($request->user()->ownsTenant($incident->tenant_id), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::INCIDENT_MANAGEMENT), 403);
 
         $validated = $request->validate(['archived' => ['required', 'boolean']]);
 
@@ -114,7 +123,7 @@ class IncidentController extends Controller
             ->whereKeyNot($reporter->id)
             ->whereKeyNot($incident->assigned_to ?? 0) // already told by the assignment email
             ->whereHas('roles', fn ($q) => $q
-                ->whereIn('name', Incident::CONCERN_ALERT_ROLES)
+                ->whereIn('name', RoleAccess::CARE_LEADS)
                 ->where('roles.tenant_id', $incident->tenant_id))
             ->get();
 

@@ -31,13 +31,13 @@ class ConcernFlaggingTest extends TestCase
         $otherTenant = Tenant::create(['name' => 'Tenant B', 'slug' => 'tenant-b', 'country' => 'Zimbabwe']);
 
         $carer = User::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Amy Carer']);
-        $this->assignRole($carer, $tenant, 'Carer / Support Worker');
+        $this->assignRole($carer, $tenant, 'Carer / Domestic');
         $manager = User::factory()->create(['tenant_id' => $tenant->id]);
-        $this->assignRole($manager, $tenant, 'Care Manager');
+        $this->assignRole($manager, $tenant, 'Operations Management');
         $coordinator = User::factory()->create(['tenant_id' => $tenant->id]);
-        $this->assignRole($coordinator, $tenant, 'Care Coordinator');
+        $this->assignRole($coordinator, $tenant, 'Staff Allocation');
         $otherManager = User::factory()->create(['tenant_id' => $otherTenant->id]);
-        $this->assignRole($otherManager, $otherTenant, 'Care Manager');
+        $this->assignRole($otherManager, $otherTenant, 'Operations Management');
 
         $serviceUser = ServiceUser::create(['tenant_id' => $tenant->id, 'first_name' => 'John', 'last_name' => 'Smith']);
         $visit = Visit::create([
@@ -70,7 +70,7 @@ class ConcernFlaggingTest extends TestCase
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
         $reporter = User::factory()->create(['tenant_id' => $tenant->id]);
         $manager = User::factory()->create(['tenant_id' => $tenant->id]);
-        $this->assignRole($manager, $tenant, 'Care Manager');
+        $this->assignRole($manager, $tenant, 'Operations Management');
 
         $this->actingAs($reporter)->postJson('/api/v1/incidents', [
             'type' => 'safeguarding',

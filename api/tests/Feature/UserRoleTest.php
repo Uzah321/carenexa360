@@ -14,135 +14,146 @@ class UserRoleTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected function makeOwner(Tenant $tenant): User
-    {
-        $owner = User::factory()->create(['tenant_id' => $tenant->id]);
-
-        app(PermissionRegistrar::class)->setPermissionsTeamId($tenant->id);
-        $role = Role::where(['name' => 'Organization Owner', 'tenant_id' => $tenant->id])->firstOrFail();
-        $owner->assignRole($role);
-
-        return $owner;
-    }
-
-    protected function makeStaffWithRole(Tenant $tenant, string $roleName = 'Carer / Support Worker'): User
+    protected function makeStaffWithRole(Tenant $tenant, string ...$roleNames): User
     {
         $user = User::factory()->create(['tenant_id' => $tenant->id]);
         StaffProfile::create(['tenant_id' => $tenant->id, 'user_id' => $user->id]);
 
         app(PermissionRegistrar::class)->setPermissionsTeamId($tenant->id);
-        $role = Role::where(['name' => $roleName, 'tenant_id' => $tenant->id])->firstOrFail();
-        $user->assignRole($role);
+        $user->assignRole(Role::where('tenant_id', $tenant->id)->whereIn('name', $roleNames ?: ['Carer / Domestic'])->get());
 
         return $user;
     }
 
-    public function test_an_owner_can_list_staff_with_their_current_role(): void
+    protected function tenant(string $slug = 'tenant-a'): Tenant
     {
-        $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $owner = $this->makeOwner($tenant);
-        $carer = $this->makeStaffWithRole($tenant, 'Carer / Support Worker');
+        return Tenant::create(['name' => ucfirst($slug), 'slug' => $slug, 'country' => 'Zimbabwe']);
+    }
 
-        $response = $this->actingAs($owner)->getJson('/api/v1/user-roles');
+    public function test_an_administrator_can_list_staff_with_their_roles(): void
+    {
+        $tenant = $this->tenant();
+        $admin = $this->makeStaffWithRole($tenant, 'Administrator');
+        $carer = $this->makeStaffWithRole($tenant, 'Carer / Domestic', 'Staff Allocation');
+
+        $response = $this->actingAs($admin)->getJson('/api/v1/user-roles');
 
         $response->assertOk();
-        $rows = collect($response->json('data'));
-        $this->assertTrue($rows->firstWhere('id', $carer->id)['role'] === 'Carer / Support Worker');
+        // Highest access first.
+        $this->assertSame(['Staff Allocation', 'Carer / Domestic'], collect($response->json('data'))->firstWhere('id', $carer->id)['roles']);
     }
 
     public function test_family_member_portal_accounts_are_excluded_from_the_list(): void
     {
-        $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $owner = $this->makeOwner($tenant);
+        $tenant = $this->tenant();
+        $admin = $this->makeStaffWithRole($tenant, 'Administrator');
         $familyMember = User::factory()->create(['tenant_id' => $tenant->id]);
         app(PermissionRegistrar::class)->setPermissionsTeamId($tenant->id);
         $familyMember->assignRole(Role::where(['name' => 'Family Member', 'tenant_id' => $tenant->id])->firstOrFail());
 
-        $response = $this->actingAs($owner)->getJson('/api/v1/user-roles');
+        $response = $this->actingAs($admin)->getJson('/api/v1/user-roles');
 
         $ids = collect($response->json('data'))->pluck('id');
         $this->assertFalse($ids->contains($familyMember->id));
     }
 
-    public function test_an_owner_can_change_a_staff_members_role(): void
+    public function test_an_administrator_can_give_someone_several_roles(): void
     {
-        $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $owner = $this->makeOwner($tenant);
-        $carer = $this->makeStaffWithRole($tenant, 'Carer / Support Worker');
+        $tenant = $this->tenant();
+        $admin = $this->makeStaffWithRole($tenant, 'Administrator');
+        $carer = $this->makeStaffWithRole($tenant, 'Carer / Domestic');
 
-        $response = $this->actingAs($owner)->patchJson("/api/v1/user-roles/{$carer->id}", [
-            'role' => 'Senior Carer',
+        $response = $this->actingAs($admin)->patchJson("/api/v1/user-roles/{$carer->id}", [
+            'roles' => ['Nurse / Senior Carer', 'Staff Allocation'],
         ]);
 
-        $response->assertOk()->assertJsonPath('data.role', 'Senior Carer');
+        $response->assertOk()->assertJsonPath('data.roles', ['Staff Allocation', 'Nurse / Senior Carer']);
         app(PermissionRegistrar::class)->setPermissionsTeamId($tenant->id);
-        $this->assertTrue($carer->fresh()->hasRole('Senior Carer'));
-        $this->assertFalse($carer->fresh()->hasRole('Carer / Support Worker'));
+        $fresh = $carer->fresh();
+        $this->assertTrue($fresh->hasRole('Nurse / Senior Carer'));
+        $this->assertTrue($fresh->hasRole('Staff Allocation'));
+        $this->assertFalse($fresh->hasRole('Carer / Domestic'));
     }
 
-    public function test_a_plain_carer_cannot_change_anyones_role(): void
+    public function test_an_administrator_can_make_or_unmake_another_administrator(): void
     {
-        $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $carer = $this->makeStaffWithRole($tenant, 'Carer / Support Worker');
-        $other = $this->makeStaffWithRole($tenant, 'Nurse');
+        $tenant = $this->tenant();
+        $admin = $this->makeStaffWithRole($tenant, 'Administrator');
+        $otherAdmin = $this->makeStaffWithRole($tenant, 'Administrator');
+        $carer = $this->makeStaffWithRole($tenant, 'Carer / Domestic');
 
-        $this->actingAs($carer)
-            ->patchJson("/api/v1/user-roles/{$other->id}", ['role' => 'Organization Admin'])
-            ->assertForbidden();
+        $this->actingAs($admin)->patchJson("/api/v1/user-roles/{$carer->id}", ['roles' => ['Administrator']])->assertOk();
+        $this->actingAs($admin)->patchJson("/api/v1/user-roles/{$otherAdmin->id}", ['roles' => ['Manager']])
+            ->assertOk()
+            ->assertJsonPath('data.roles', ['Manager']);
     }
 
-    public function test_an_invalid_role_name_is_rejected(): void
+    public function test_someone_needs_at_least_one_role(): void
     {
-        $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $owner = $this->makeOwner($tenant);
+        $tenant = $this->tenant();
+        $admin = $this->makeStaffWithRole($tenant, 'Administrator');
         $carer = $this->makeStaffWithRole($tenant);
 
-        $this->actingAs($owner)
-            ->patchJson("/api/v1/user-roles/{$carer->id}", ['role' => 'Supreme Overlord'])
-            ->assertStatus(422);
+        $this->actingAs($admin)->patchJson("/api/v1/user-roles/{$carer->id}", ['roles' => []])->assertStatus(422);
     }
 
-    public function test_an_owner_from_another_tenant_cannot_change_this_staff_members_role(): void
+    public function test_only_an_administrator_can_change_roles(): void
     {
-        $tenantA = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
+        $tenant = $this->tenant();
+        $other = $this->makeStaffWithRole($tenant, 'Nurse / Senior Carer');
+
+        foreach (['Manager', 'Operations Management', 'Privacy Officer', 'Staff Allocation', 'Nurse / Senior Carer', 'Carer / Domestic'] as $role) {
+            $this->actingAs($this->makeStaffWithRole($tenant, $role))
+                ->patchJson("/api/v1/user-roles/{$other->id}", ['roles' => ['Administrator']])
+                ->assertForbidden();
+        }
+    }
+
+    public function test_retired_and_family_roles_are_rejected(): void
+    {
+        $tenant = $this->tenant();
+        $admin = $this->makeStaffWithRole($tenant, 'Administrator');
+        $carer = $this->makeStaffWithRole($tenant);
+
+        foreach (['Supreme Overlord', 'Organization Owner', 'Care Manager', 'Family Member'] as $role) {
+            $this->actingAs($admin)
+                ->patchJson("/api/v1/user-roles/{$carer->id}", ['roles' => [$role]])
+                ->assertStatus(422);
+        }
+    }
+
+    public function test_an_administrator_from_another_tenant_cannot_change_this_staff_members_roles(): void
+    {
+        $tenantA = $this->tenant('tenant-a');
         $carerA = $this->makeStaffWithRole($tenantA);
+        $tenantB = $this->tenant('tenant-b');
+        $adminB = $this->makeStaffWithRole($tenantB, 'Administrator');
 
-        $tenantB = Tenant::create(['name' => 'Tenant B', 'slug' => 'tenant-b', 'country' => 'UK']);
-        $ownerB = $this->makeOwner($tenantB);
-
-        $this->actingAs($ownerB)
-            ->patchJson("/api/v1/user-roles/{$carerA->id}", ['role' => 'Organization Admin'])
+        $this->actingAs($adminB)
+            ->patchJson("/api/v1/user-roles/{$carerA->id}", ['roles' => ['Administrator']])
             ->assertForbidden();
     }
 
-    public function test_nobody_can_change_their_own_role(): void
+    public function test_nobody_can_change_their_own_roles(): void
     {
-        $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $owner = $this->makeOwner($tenant);
+        $tenant = $this->tenant();
+        $admin = $this->makeStaffWithRole($tenant, 'Administrator');
 
-        $this->actingAs($owner)
-            ->patchJson("/api/v1/user-roles/{$owner->id}", ['role' => 'Carer / Support Worker'])
+        $this->actingAs($admin)
+            ->patchJson("/api/v1/user-roles/{$admin->id}", ['roles' => ['Carer / Domestic']])
             ->assertStatus(422);
     }
 
-    public function test_an_admin_cannot_grant_or_remove_the_owner_role(): void
+    public function test_an_administrator_can_create_an_account_with_several_roles(): void
     {
-        $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $owner = $this->makeOwner($tenant);
-        $admin = $this->makeStaffWithRole($tenant, 'Organization Admin');
-        $carer = $this->makeStaffWithRole($tenant, 'Carer / Support Worker');
+        $tenant = $this->tenant();
+        $admin = $this->makeStaffWithRole($tenant, 'Administrator');
 
-        $this->actingAs($admin)
-            ->patchJson("/api/v1/user-roles/{$carer->id}", ['role' => 'Organization Owner'])
-            ->assertForbidden();
-        $this->actingAs($admin)
-            ->patchJson("/api/v1/user-roles/{$owner->id}", ['role' => 'Carer / Support Worker'])
-            ->assertForbidden();
-
-        // An Admin can still change any other role.
-        $this->actingAs($admin)
-            ->patchJson("/api/v1/user-roles/{$carer->id}", ['role' => 'Senior Carer'])
-            ->assertOk()
-            ->assertJsonPath('data.role', 'Senior Carer');
+        $this->actingAs($admin)->postJson('/api/v1/user-roles', [
+            'name' => 'Pat Office',
+            'email' => 'pat@example.test',
+            'password' => 'password123',
+            'roles' => ['Operations Management', 'Privacy Officer'],
+        ])->assertCreated()->assertJsonPath('data.roles', ['Privacy Officer', 'Operations Management']);
     }
 }

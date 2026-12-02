@@ -3,6 +3,7 @@
 namespace App\Modules\Assessments\Http\Requests;
 
 use App\Modules\Assessments\Models\AssessmentTemplate;
+use App\Modules\Identity\Support\RoleAccess;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -10,7 +11,9 @@ class StoreAssessmentTemplateRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return ! $this->user()->isPlatformAdmin();
+        // Settings › Initial assessment checklist.
+        return ! $this->user()->isPlatformAdmin()
+            && $this->user()->hasAnyRole(RoleAccess::ASSESSMENT_CHECKLIST);
     }
 
     public function rules(): array

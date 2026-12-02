@@ -15,8 +15,8 @@ export function useUserRoles() {
 export function useUpdateUserRole() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, role }: { id: number; role: string }) => {
-      const { data } = await apiClient.patch<{ data: UserRoleAssignment }>(`/user-roles/${id}`, { role });
+    mutationFn: async ({ id, roles }: { id: number; roles: string[] }) => {
+      const { data } = await apiClient.patch<{ data: UserRoleAssignment }>(`/user-roles/${id}`, { roles });
       return data.data;
     },
     onSuccess: () => {
@@ -30,7 +30,8 @@ export interface CreateUserInput {
   name: string;
   email: string;
   password: string;
-  role: string;
+  /** One or more — a person gets everything any of their roles allows. */
+  roles: string[];
 }
 
 export function useCreateUserRole() {

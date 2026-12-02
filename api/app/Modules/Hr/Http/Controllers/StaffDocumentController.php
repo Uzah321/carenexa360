@@ -5,6 +5,7 @@ namespace App\Modules\Hr\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Documents\Http\Resources\DocumentResource;
 use App\Modules\Hr\Http\Requests\StoreStaffDocumentRequest;
+use App\Modules\Identity\Support\RoleAccess;
 use App\Modules\Staff\Models\StaffProfile;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -13,10 +14,8 @@ class StaffDocumentController extends Controller
 {
     public function index(Request $request, StaffProfile $staff)
     {
-        abort_unless(
-            $request->user()->isPlatformAdmin() || $request->user()->tenant_id === $staff->tenant_id,
-            403
-        );
+        abort_unless($request->user()->ownsTenant($staff->tenant_id), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::STAFF_RECORDS), 403);
 
         return DocumentResource::collection(
             $staff->documents()->with('uploadedBy')->orderByDesc('created_at')->get()

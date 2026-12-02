@@ -16,6 +16,7 @@ import {
   TagInput,
   type Column,
 } from "../../../design-system";
+import { ACCESS, deliversVisits } from "../../../lib/access";
 import { useAuth } from "../../../lib/auth-context";
 import { useCreateVisit, useVisits, type CreateVisitInput } from "../api";
 import { CancelVisitModal } from "../components/CancelVisitModal";
@@ -23,7 +24,6 @@ import { EditVisitModal } from "../components/EditVisitModal";
 import { TIME_BAND_LABEL, TIME_BAND_STYLE, timeBandFor } from "../timeBands";
 import { useServiceUsers } from "../../service-users/api";
 import { useStaff } from "../../staff/api";
-import { deliversVisits, ROSTERING_ROLES } from "../../../lib/types";
 import type { Visit, VisitStatus } from "../../../lib/types";
 import { todayIso } from "../../../lib/dates";
 import { tenantSettings } from "../../../lib/preferences";
@@ -53,7 +53,7 @@ const MAX_CARERS = 4;
 
 export function VisitsPage() {
   const { hasAnyRole } = useAuth();
-  const canCreateVisit = hasAnyRole(ROSTERING_ROLES);
+  const canCreateVisit = hasAnyRole(ACCESS.SCHEDULING);
 
   // Defaults to today, matching Schedule/My Day — an unfiltered list sorted
   // oldest-first buried new visits 20+ rows down with no pagination to reach

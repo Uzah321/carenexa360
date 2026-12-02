@@ -4,7 +4,7 @@ namespace App\Modules\Organization\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\CarePlanning\Models\CarePlan;
-use App\Modules\Identity\Support\AdministrationRoles;
+use App\Modules\Identity\Support\RoleAccess;
 use App\Modules\Incidents\Models\Incident;
 use App\Modules\Medications\Models\Medication;
 use App\Modules\Medications\Models\MedicationAdministration;
@@ -31,7 +31,7 @@ class DataMaintenanceController extends Controller
 
     public function checks(Request $request)
     {
-        abort_unless($request->user()->hasAnyRole(AdministrationRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::DATA_MAINTENANCE), 403);
 
         $tenantId = $request->user()->tenant_id;
         $today = TenantClock::today($tenantId);
@@ -158,7 +158,7 @@ class DataMaintenanceController extends Controller
 
     public function export(Request $request, string $dataset): StreamedResponse
     {
-        abort_unless($request->user()->hasAnyRole(AdministrationRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::DATA_MAINTENANCE), 403);
 
         $tenantId = $request->user()->tenant_id;
         $datasets = $this->datasets($tenantId);
@@ -200,7 +200,7 @@ class DataMaintenanceController extends Controller
     /** Lists the datasets that can be exported, for the settings page. */
     public function exportList(Request $request)
     {
-        abort_unless($request->user()->hasAnyRole(AdministrationRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::DATA_MAINTENANCE), 403);
 
         return response()->json(['data' => array_keys($this->datasets($request->user()->tenant_id))]);
     }

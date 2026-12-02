@@ -8,8 +8,8 @@ use App\Modules\Marketing\Support\DemoTenant;
 use App\Modules\Organization\Models\Branch;
 use App\Modules\Organization\Models\Tenant;
 use Illuminate\Database\Seeder;
-use Spatie\Permission\PermissionRegistrar;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 class DatabaseSeeder extends Seeder
 {
@@ -67,7 +67,7 @@ class DatabaseSeeder extends Seeder
 
         $teamResolver->setPermissionsTeamId($tenant->id);
 
-        $orgAdminRole = Role::where('name', 'Organization Admin')
+        $orgAdminRole = Role::where('name', 'Administrator')
             ->where('tenant_id', $tenant->id)
             ->firstOrFail();
 
@@ -148,7 +148,7 @@ class DatabaseSeeder extends Seeder
 
             $teamResolver->setPermissionsTeamId($tenant->id);
 
-            $orgAdminRole = Role::where('name', 'Organization Admin')
+            $orgAdminRole = Role::where('name', 'Administrator')
                 ->where('tenant_id', $tenant->id)
                 ->firstOrFail();
 

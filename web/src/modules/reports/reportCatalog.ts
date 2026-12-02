@@ -1,3 +1,5 @@
+import { ACCESS } from "../../lib/access";
+
 export interface ReportDef {
   label: string;
   /** Present only when the report is backed by real data and can be generated. */
@@ -14,16 +16,12 @@ export interface ReportCategory {
   key: string;
   label: string;
   reports: ReportDef[];
-  /** A finance category — hidden as a whole from roles without FINANCE_REPORT_ROLES. */
+  /** A finance category — hidden as a whole from roles without ACCESS.FINANCE. */
   finance?: boolean;
 }
 
-/**
- * Reports with invoice, revenue, pay or cost figures — only for
- * FINANCE_REPORT_ROLES. Mirrors ReportRoles::FINANCE_REPORT_KEYS, which the
- * API enforces.
- */
-export const FINANCE_REPORT_KEYS = new Set([
+/** Reports with invoice, revenue, pay or cost figures. */
+const FINANCE_REPORT_KEYS = [
   "invoices",
   "payments",
   "outstanding_balances",
@@ -33,17 +31,30 @@ export const FINANCE_REPORT_KEYS = new Set([
   "payroll_cost",
   "mileage_reimbursement",
   "profit_margin",
-]);
+];
 
-/** The catalog as a given user should see it: no money reports for roles kept out of finance. */
-export function visibleReportCatalog(canSeeFinance: boolean): ReportCategory[] {
-  if (canSeeFinance) return REPORT_CATALOG;
+/**
+ * Reports that need more than ACCESS.REPORTS, so a report never shows what
+ * its own page hides. Mirrors ReportRoles::restrictedTo(), which the API
+ * enforces.
+ */
+export const RESTRICTED_REPORT_KEYS: Record<string, readonly string[]> = {
+  ...Object.fromEntries(FINANCE_REPORT_KEYS.map((key) => [key, ACCESS.FINANCE])),
+  vaccinations: ACCESS.VACCINATION_RECORDS,
+  safeguarding_concerns: ACCESS.SAFEGUARDING,
+  complaints: ACCESS.AUDIT_MANAGEMENT,
+  spot_checks: ACCESS.AUDIT_MANAGEMENT,
+};
 
-  return REPORT_CATALOG.filter((category) => !category.finance)
-    .map((category) => ({
-      ...category,
-      reports: category.reports.filter((report) => !report.key || !FINANCE_REPORT_KEYS.has(report.key)),
-    }))
+/** The catalog as a given user should see it: only the reports their roles can run. */
+export function visibleReportCatalog(hasAnyRole: (roles: readonly string[]) => boolean): ReportCategory[] {
+  const canRun = (report: ReportDef) => {
+    const restrictedTo = report.key ? RESTRICTED_REPORT_KEYS[report.key] : undefined;
+    return !restrictedTo || hasAnyRole(restrictedTo);
+  };
+
+  return REPORT_CATALOG.filter((category) => !category.finance || hasAnyRole(ACCESS.FINANCE))
+    .map((category) => ({ ...category, reports: category.reports.filter(canRun) }))
     .filter((category) => category.reports.length > 0);
 }
 

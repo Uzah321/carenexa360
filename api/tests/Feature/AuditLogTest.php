@@ -73,7 +73,7 @@ class AuditLogTest extends TestCase
             'tenant_id' => $tenantB->id, 'name' => 'Branch B', 'country' => 'UK',
         ]);
 
-        $userA = $this->makeUserWithRole($tenantA, 'Organization Admin');
+        $userA = $this->makeUserWithRole($tenantA, 'Administrator');
 
         $response = $this->actingAs($userA)->getJson('/api/v1/audit-log');
 
@@ -89,7 +89,7 @@ class AuditLogTest extends TestCase
     public function test_a_carer_cannot_view_the_audit_log(): void
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $carer = $this->makeUserWithRole($tenant, 'Carer / Support Worker');
+        $carer = $this->makeUserWithRole($tenant, 'Carer / Domestic');
 
         $this->actingAs($carer)->getJson('/api/v1/audit-log')->assertForbidden();
     }
@@ -97,7 +97,7 @@ class AuditLogTest extends TestCase
     public function test_an_entry_shows_what_it_was_done_to_and_each_change_with_names(): void
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $owner = $this->makeUserWithRole($tenant, 'Organization Owner');
+        $owner = $this->makeUserWithRole($tenant, 'Administrator');
         $manager = User::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Tendai Moyo']);
         $client = ServiceUser::create(['tenant_id' => $tenant->id, 'first_name' => 'Ruth', 'last_name' => 'Chikafu']);
 
@@ -119,13 +119,13 @@ class AuditLogTest extends TestCase
         $this->assertSame('Tendai Moyo', $changes['care_manager_id']['after_display']);
         $this->assertSame('0771 000 000', $changes['phone']['after']);
         $this->assertSame($owner->email, $detail['user_email']);
-        $this->assertContains('Organization Owner', $detail['user_roles']);
+        $this->assertContains('Administrator', $detail['user_roles']);
     }
 
     public function test_a_deleted_record_is_still_named_from_what_was_logged(): void
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $owner = $this->makeUserWithRole($tenant, 'Organization Owner');
+        $owner = $this->makeUserWithRole($tenant, 'Administrator');
         $this->actingAs($owner);
         $requirement = ComplianceRequirement::create(['tenant_id' => $tenant->id, 'name' => 'Public Liability Insurance', 'status' => 'pending']);
         $requirement->forceDelete();
@@ -142,11 +142,11 @@ class AuditLogTest extends TestCase
     public function test_entries_can_be_filtered_by_person_and_date_and_other_tenants_are_hidden(): void
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $owner = $this->makeUserWithRole($tenant, 'Organization Owner');
-        $other = $this->makeUserWithRole($tenant, 'Organization Admin');
-        $carer = $this->makeUserWithRole($tenant, 'Carer / Support Worker');
+        $owner = $this->makeUserWithRole($tenant, 'Administrator');
+        $other = $this->makeUserWithRole($tenant, 'Administrator');
+        $carer = $this->makeUserWithRole($tenant, 'Carer / Domestic');
         $tenantB = Tenant::create(['name' => 'Tenant B', 'slug' => 'tenant-b', 'country' => 'UK']);
-        $ownerB = $this->makeUserWithRole($tenantB, 'Organization Owner');
+        $ownerB = $this->makeUserWithRole($tenantB, 'Administrator');
         $this->actingAs($other)->postJson('/api/v1/service-users', ['first_name' => 'Peter', 'last_name' => 'Sibanda'])->assertCreated();
 
         $this->actingAs($owner)->getJson("/api/v1/audit-log?user_id={$other->id}")

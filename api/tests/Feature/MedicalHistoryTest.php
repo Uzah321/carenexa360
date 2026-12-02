@@ -19,7 +19,7 @@ class MedicalHistoryTest extends TestCase
 
     protected Tenant $tenant;
 
-    protected User $carer;
+    protected User $recorder;
 
     protected ServiceUser $serviceUser;
 
@@ -28,7 +28,7 @@ class MedicalHistoryTest extends TestCase
         parent::setUp();
 
         $this->tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $this->carer = $this->userWithRole('Carer / Support Worker');
+        $this->recorder = $this->userWithRole('Staff Allocation');
         $this->serviceUser = ServiceUser::create([
             'tenant_id' => $this->tenant->id,
             'first_name' => 'Ruth',
@@ -47,7 +47,7 @@ class MedicalHistoryTest extends TestCase
 
     protected function record(array $entry, ?User $as = null)
     {
-        return $this->actingAs($as ?? $this->carer)
+        return $this->actingAs($as ?? $this->recorder)
             ->postJson("/api/v1/service-users/{$this->serviceUser->id}/medical-history", $entry);
     }
 
@@ -62,21 +62,21 @@ class MedicalHistoryTest extends TestCase
         ])->assertCreated()
             ->assertJsonPath('data.status', 'active')
             ->assertJsonPath('data.severity', 'life_threatening')
-            ->assertJsonPath('data.recorded_by_name', $this->carer->name);
+            ->assertJsonPath('data.recorded_by_name', $this->recorder->name);
 
         $this->record(['category' => 'condition', 'name' => 'Type 2 diabetes', 'started_on' => '2009-04-20', 'provider' => 'GP'])->assertCreated();
         $this->record(['category' => 'mental_health', 'name' => 'Depression', 'status' => 'in_remission'])->assertCreated();
         $this->record(['category' => 'disability', 'name' => 'Hearing loss'])->assertCreated();
         $this->record(['category' => 'admission', 'name' => 'Fractured wrist', 'started_on' => '2024-02-03', 'ended_on' => '2024-02-08'])->assertCreated();
 
-        $this->actingAs($this->carer)
+        $this->actingAs($this->recorder)
             ->getJson("/api/v1/service-users/{$this->serviceUser->id}/medical-history")
             ->assertOk()
             ->assertJsonCount(5, 'data')
             // Most recent first, undated entries last.
             ->assertJsonPath('data.0.name', 'Fractured wrist');
 
-        $this->actingAs($this->carer)
+        $this->actingAs($this->recorder)
             ->getJson("/api/v1/service-users/{$this->serviceUser->id}")
             ->assertJsonPath('data.allergies', ['Penicillin'])
             ->assertJsonPath('data.diagnoses', ['Type 2 diabetes', 'Depression'])
@@ -88,7 +88,7 @@ class MedicalHistoryTest extends TestCase
     {
         $id = $this->record(['category' => 'condition', 'name' => 'Pneumonia'])->json('data.id');
 
-        $this->actingAs($this->carer)
+        $this->actingAs($this->recorder)
             ->patchJson("/api/v1/medical-history/{$id}", ['status' => 'resolved', 'ended_on' => '2025-03-01'])
             ->assertOk()
             ->assertJsonPath('data.status', 'resolved')
@@ -116,7 +116,7 @@ class MedicalHistoryTest extends TestCase
         $allergyId = $this->record(['category' => 'allergy', 'name' => 'Latex', 'severity' => 'mild', 'reaction' => 'Rash'])->json('data.id');
 
         // Re-filed as a condition, the allergy-only details go.
-        $this->actingAs($this->carer)
+        $this->actingAs($this->recorder)
             ->patchJson("/api/v1/medical-history/{$allergyId}", ['category' => 'condition', 'name' => 'Contact dermatitis'])
             ->assertOk()
             ->assertJsonPath('data.severity', null)
@@ -137,7 +137,7 @@ class MedicalHistoryTest extends TestCase
 
     public function test_no_known_allergies_is_confirmed_separately_and_cleared_by_a_recorded_allergy(): void
     {
-        $this->actingAs($this->carer)
+        $this->actingAs($this->recorder)
             ->patchJson("/api/v1/service-users/{$this->serviceUser->id}", ['no_known_allergies' => true])
             ->assertOk()
             ->assertJsonPath('data.no_known_allergies', true);
@@ -146,14 +146,14 @@ class MedicalHistoryTest extends TestCase
         $this->assertFalse($this->serviceUser->fresh()->no_known_allergies);
 
         // …and can't be confirmed again while that allergy is on record.
-        $this->actingAs($this->carer)
+        $this->actingAs($this->recorder)
             ->patchJson("/api/v1/service-users/{$this->serviceUser->id}", ['no_known_allergies' => true])
             ->assertJsonValidationErrors('no_known_allergies');
     }
 
     public function test_the_summary_lists_cannot_be_set_directly(): void
     {
-        $this->actingAs($this->carer)
+        $this->actingAs($this->recorder)
             ->patchJson("/api/v1/service-users/{$this->serviceUser->id}", ['allergies' => ['Made up'], 'smoking_status' => 'former'])
             ->assertOk()
             ->assertJsonPath('data.allergies', [])
@@ -165,11 +165,11 @@ class MedicalHistoryTest extends TestCase
         $firstId = $this->record(['category' => 'condition', 'name' => 'Asthma'])->json('data.id');
         $secondId = $this->record(['category' => 'condition', 'name' => 'Gout'])->json('data.id');
 
-        $otherCarer = $this->userWithRole('Carer / Support Worker');
-        $this->actingAs($otherCarer)->deleteJson("/api/v1/medical-history/{$firstId}")->assertForbidden();
+        $otherRecorder = $this->userWithRole('Staff Allocation');
+        $this->actingAs($otherRecorder)->deleteJson("/api/v1/medical-history/{$firstId}")->assertForbidden();
 
-        $this->actingAs($this->carer)->deleteJson("/api/v1/medical-history/{$firstId}")->assertNoContent();
-        $this->actingAs($this->userWithRole('Nurse'))->deleteJson("/api/v1/medical-history/{$secondId}")->assertNoContent();
+        $this->actingAs($this->recorder)->deleteJson("/api/v1/medical-history/{$firstId}")->assertNoContent();
+        $this->actingAs($this->userWithRole('Nurse / Senior Carer'))->deleteJson("/api/v1/medical-history/{$secondId}")->assertNoContent();
 
         $this->assertDatabaseCount('medical_history_entries', 0);
         $this->assertSame([], $this->serviceUser->fresh()->medical_conditions);
@@ -178,9 +178,9 @@ class MedicalHistoryTest extends TestCase
     public function test_a_clinical_lead_signs_the_history_off_once_allergy_status_is_known(): void
     {
         $url = "/api/v1/service-users/{$this->serviceUser->id}/medical-history/review";
-        $manager = $this->userWithRole('Care Manager');
+        $manager = $this->userWithRole('Operations Management');
 
-        $this->actingAs($this->carer)->postJson($url)->assertForbidden();
+        $this->actingAs($this->recorder)->postJson($url)->assertForbidden();
         $this->actingAs($manager)->postJson($url)->assertJsonValidationErrors('allergies');
 
         $this->serviceUser->update(['no_known_allergies' => true]);
@@ -228,7 +228,7 @@ class MedicalHistoryTest extends TestCase
         $visit = Visit::create([
             'tenant_id' => $this->tenant->id,
             'service_user_id' => $this->serviceUser->id,
-            'carer_id' => $this->carer->id,
+            'carer_id' => $this->recorder->id,
             'visit_date' => '2026-09-10',
             'start_time' => '09:00',
             'end_time' => '10:00',
@@ -241,18 +241,18 @@ class MedicalHistoryTest extends TestCase
             'resuscitation_notes' => 'Form in the red folder',
         ];
 
-        $this->actingAs($this->carer)->getJson("/api/v1/visits/{$visit->id}")
+        $this->actingAs($this->recorder)->getJson("/api/v1/visits/{$visit->id}")
             ->assertOk()
             ->assertJsonPath('data.client_alerts', $expected);
 
-        $this->actingAs($this->carer)->getJson("/api/v1/visits?carer_id={$this->carer->id}&date=2026-09-10")
+        $this->actingAs($this->recorder)->getJson("/api/v1/visits?carer_id={$this->recorder->id}&date=2026-09-10")
             ->assertOk()
             ->assertJsonPath('data.0.client_alerts', $expected);
     }
 
     public function test_data_checks_flag_missing_and_unreviewed_histories(): void
     {
-        $owner = $this->userWithRole('Organization Owner');
+        $owner = $this->userWithRole('Administrator');
         $reviewed = ServiceUser::create([
             'tenant_id' => $this->tenant->id,
             'first_name' => 'Peter',
@@ -260,7 +260,7 @@ class MedicalHistoryTest extends TestCase
             'no_known_allergies' => true,
             'medical_history_reviewed_at' => now()->subMonth(),
         ]);
-        $this->actingAs($this->carer)
+        $this->actingAs($this->recorder)
             ->postJson("/api/v1/service-users/{$reviewed->id}/medical-history", ['category' => 'condition', 'name' => 'COPD'])
             ->assertCreated();
 

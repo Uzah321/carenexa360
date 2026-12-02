@@ -2,6 +2,7 @@
 
 namespace App\Modules\Organization\Http\Requests;
 
+use App\Modules\Identity\Support\RoleAccess;
 use App\Modules\Organization\Models\Tenant;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -13,7 +14,9 @@ class StoreDepartmentRequest extends FormRequest
         /** @var Tenant $tenant */
         $tenant = $this->route('tenant');
 
-        return $this->user()->isPlatformAdmin() || $this->user()->tenant_id === $tenant->id;
+        // Settings › Locations.
+        return $this->user()->isPlatformAdmin()
+            || ($this->user()->tenant_id === $tenant->id && $this->user()->hasAnyRole(RoleAccess::LOCATIONS));
     }
 
     public function rules(): array

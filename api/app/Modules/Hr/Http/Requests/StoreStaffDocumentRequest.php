@@ -2,6 +2,7 @@
 
 namespace App\Modules\Hr\Http\Requests;
 
+use App\Modules\Identity\Support\RoleAccess;
 use App\Modules\Staff\Models\StaffProfile;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -12,7 +13,8 @@ class StoreStaffDocumentRequest extends FormRequest
         /** @var StaffProfile $staff */
         $staff = $this->route('staff');
 
-        return $this->user()->ownsTenant($staff->tenant_id);
+        return $this->user()->ownsTenant($staff->tenant_id)
+            && $this->user()->hasAnyRole(RoleAccess::STAFF_RECORDS);
     }
 
     public function rules(): array

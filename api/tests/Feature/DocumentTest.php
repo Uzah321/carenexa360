@@ -20,7 +20,7 @@ class DocumentTest extends TestCase
         Storage::fake('local');
 
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $user = User::factory()->create(['tenant_id' => $tenant->id]);
+        $user = User::factory()->withRoles('Nurse / Senior Carer')->create(['tenant_id' => $tenant->id]);
         $serviceUser = ServiceUser::create([
             'tenant_id' => $tenant->id,
             'first_name' => 'John',
@@ -50,14 +50,14 @@ class DocumentTest extends TestCase
         $tenantA = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
         $tenantB = Tenant::create(['name' => 'Tenant B', 'slug' => 'tenant-b', 'country' => 'UK']);
 
-        $userA = User::factory()->create(['tenant_id' => $tenantA->id]);
+        $userA = User::factory()->withRoles('Nurse / Senior Carer')->create(['tenant_id' => $tenantA->id]);
         $serviceUserB = ServiceUser::create([
             'tenant_id' => $tenantB->id,
             'first_name' => 'Jane',
             'last_name' => 'Doe',
         ]);
 
-        $userB = User::factory()->create(['tenant_id' => $tenantB->id]);
+        $userB = User::factory()->withRoles('Nurse / Senior Carer')->create(['tenant_id' => $tenantB->id]);
         $file = UploadedFile::fake()->create('secret.pdf', 50, 'application/pdf');
 
         $upload = $this->actingAs($userB)->postJson("/api/v1/service-users/{$serviceUserB->id}/documents", [

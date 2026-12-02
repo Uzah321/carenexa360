@@ -23,7 +23,7 @@ class OperationsDashboardControllerTest extends TestCase
         $owner = User::factory()->create(['tenant_id' => $tenant->id]);
 
         app(PermissionRegistrar::class)->setPermissionsTeamId($tenant->id);
-        $role = Role::where(['name' => 'Organization Owner', 'tenant_id' => $tenant->id])->firstOrFail();
+        $role = Role::where(['name' => 'Administrator', 'tenant_id' => $tenant->id])->firstOrFail();
         $owner->assignRole($role);
 
         return $owner;

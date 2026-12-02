@@ -17,6 +17,7 @@ import {
   Textarea,
   type Column,
 } from "../../../design-system";
+import { ACCESS } from "../../../lib/access";
 import { useAuth } from "../../../lib/auth-context";
 import { apiErrorMessage } from "../../../lib/api-error";
 import { useServiceUsers } from "../../service-users/api";
@@ -28,7 +29,6 @@ import {
 } from "../api";
 import {
   SAFEGUARDING_CASE_STATUSES,
-  SAFEGUARDING_ROLES,
   type SafeguardingCase,
   type SafeguardingCaseStatus,
 } from "../../../lib/types";
@@ -118,7 +118,7 @@ function SafeguardingCaseDetail({ safeguardingCase, onClose }: { safeguardingCas
 
 export function SafeguardingPage() {
   const { hasAnyRole } = useAuth();
-  const isAuthorized = hasAnyRole(SAFEGUARDING_ROLES);
+  const isAuthorized = hasAnyRole(ACCESS.SAFEGUARDING);
 
   // Hooks must run unconditionally on every render — the access check below
   // only gates what gets *returned*, not which hooks get called, since
@@ -217,7 +217,7 @@ export function SafeguardingPage() {
           <div>
             <h1 className="text-2xl font-extrabold tracking-tight text-ink">Safeguarding</h1>
             <p className="mt-1 text-sm text-inksoft">
-              Restricted to Organization Owners/Admins, Care Managers, Compliance Officers and Auditors.
+              Restricted to Administrators, Managers and Operations Management.
             </p>
           </div>
           <Button onClick={() => setIsCreateOpen(true)}>Report Concern</Button>

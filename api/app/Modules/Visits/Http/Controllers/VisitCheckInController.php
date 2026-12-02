@@ -3,12 +3,12 @@
 namespace App\Modules\Visits\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Identity\Support\RoleAccess;
 use App\Modules\Organization\Models\Tenant;
+use App\Modules\Tracking\Models\DutyPeriod;
 use App\Modules\Visits\Http\Requests\CheckInRequest;
 use App\Modules\Visits\Http\Resources\VisitResource;
-use App\Modules\Tracking\Models\DutyPeriod;
 use App\Modules\Visits\Models\Visit;
-use App\Modules\Visits\Support\SchedulingRoles;
 use App\Support\Geo\Haversine;
 use Illuminate\Validation\ValidationException;
 
@@ -18,6 +18,7 @@ class VisitCheckInController extends Controller
 
     public function checkIn(CheckInRequest $request, Visit $visit)
     {
+        VisitController::assertCanWorkOn($request->user(), $visit);
         $this->assertOnDuty($request);
         $this->assertWithinGeofence($request, $visit);
 
@@ -36,6 +37,7 @@ class VisitCheckInController extends Controller
 
     public function checkOut(CheckInRequest $request, Visit $visit)
     {
+        VisitController::assertCanWorkOn($request->user(), $visit);
         $this->assertWithinGeofence($request, $visit);
 
         $visit->update([
@@ -65,7 +67,7 @@ class VisitCheckInController extends Controller
     {
         $user = $request->user();
 
-        if ($user->hasAnyRole(SchedulingRoles::ALLOWED) || DutyPeriod::isOnDuty($user->id)) {
+        if ($user->hasAnyRole(RoleAccess::SCHEDULING) || DutyPeriod::isOnDuty($user->id)) {
             return;
         }
 

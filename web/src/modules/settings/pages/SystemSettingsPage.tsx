@@ -19,6 +19,7 @@ import {
   type RowAction,
   type TabItem,
 } from "../../../design-system";
+import { ACCESS } from "../../../lib/access";
 import { useAuth } from "../../../lib/auth-context";
 import { apiErrorMessage } from "../../../lib/api-error";
 import type { Branch } from "../../../lib/types";
@@ -37,14 +38,15 @@ import {
   type CreateBranchInput,
 } from "../../organization/api";
 
-const TABS: TabItem[] = [
-  { key: "company", label: "Company Details" },
-  { key: "locations", label: "Locations" },
-  { key: "general", label: "General Settings" },
-  { key: "checklist", label: "Assessment Checklist" },
-  { key: "data", label: "Data Maintenance" },
-  { key: "reference", label: "Reference Data" },
-  { key: "pathway", label: "Care Pathway" },
+// Each section has its own roles (the API checks the same lists when saving).
+const TABS: (TabItem & { roles: readonly string[] })[] = [
+  { key: "company", label: "Company Details", roles: ACCESS.COMPANY_DETAILS },
+  { key: "locations", label: "Locations", roles: ACCESS.LOCATIONS },
+  { key: "general", label: "General Settings", roles: ACCESS.GENERAL_SETTINGS },
+  { key: "checklist", label: "Assessment Checklist", roles: ACCESS.ASSESSMENT_CHECKLIST },
+  { key: "data", label: "Data Maintenance", roles: ACCESS.DATA_MAINTENANCE },
+  { key: "reference", label: "Reference Data", roles: ACCESS.REFERENCE_DATA },
+  { key: "pathway", label: "Care Pathway", roles: ACCESS.CARE_PATHWAY },
 ];
 
 const TIMEZONES: string[] = (() => {
@@ -409,8 +411,10 @@ function LocationsTab({ tenantId }: { tenantId: number }) {
 }
 
 export function SystemSettingsPage() {
-  const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState("company");
+  const { user, hasAnyRole } = useAuth();
+  const tabs = TABS.filter((tab) => hasAnyRole(tab.roles));
+  const [chosenTab, setActiveTab] = useState(tabs[0]?.key ?? "company");
+  const activeTab = tabs.some((tab) => tab.key === chosenTab) ? chosenTab : tabs[0]?.key;
   const tenantId = user?.tenant_id ?? 0;
 
   return (
@@ -418,7 +422,7 @@ export function SystemSettingsPage() {
       <PageHeader title="System Settings" description="Organization-wide preferences, branding, and integrations." />
 
       <div className="mb-4">
-        <Tabs items={TABS} activeKey={activeTab} onChange={setActiveTab} />
+        <Tabs items={tabs} activeKey={activeTab ?? ""} onChange={setActiveTab} />
       </div>
 
       {activeTab === "company" && <CompanyDetailsTab tenantId={tenantId} />}

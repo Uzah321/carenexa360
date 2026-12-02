@@ -3,10 +3,10 @@
 namespace App\Modules\Payroll\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Identity\Support\RoleAccess;
 use App\Modules\Payroll\Http\Requests\StorePayPeriodRequest;
 use App\Modules\Payroll\Http\Resources\PayPeriodResource;
 use App\Modules\Payroll\Models\PayPeriod;
-use App\Modules\Payroll\Support\PayrollRoles;
 use App\Modules\Payroll\Support\PayslipGenerator;
 use Illuminate\Http\Request;
 
@@ -14,7 +14,7 @@ class PayPeriodController extends Controller
 {
     public function index(Request $request)
     {
-        abort_unless($request->user()->hasAnyRole(PayrollRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::FINANCE), 403);
 
         return PayPeriodResource::collection(
             PayPeriod::orderByDesc('start_date')->paginate(20)
@@ -23,7 +23,7 @@ class PayPeriodController extends Controller
 
     public function store(StorePayPeriodRequest $request)
     {
-        abort_unless($request->user()->hasAnyRole(PayrollRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::FINANCE), 403);
 
         $payPeriod = PayPeriod::create([
             ...$request->validated(),
@@ -37,7 +37,7 @@ class PayPeriodController extends Controller
 
     public function show(Request $request, PayPeriod $payPeriod)
     {
-        abort_unless($request->user()->hasAnyRole(PayrollRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::FINANCE), 403);
         abort_unless($request->user()->ownsTenant($payPeriod->tenant_id), 403);
 
         return (new PayPeriodResource($payPeriod->load(['payslips.user'])))->additional([
@@ -47,7 +47,7 @@ class PayPeriodController extends Controller
 
     public function generatePayslips(Request $request, PayPeriod $payPeriod)
     {
-        abort_unless($request->user()->hasAnyRole(PayrollRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::FINANCE), 403);
         abort_unless($request->user()->ownsTenant($payPeriod->tenant_id), 403);
 
         PayslipGenerator::generateForPeriod($payPeriod);

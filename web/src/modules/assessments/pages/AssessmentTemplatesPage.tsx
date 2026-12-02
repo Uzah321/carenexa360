@@ -14,13 +14,18 @@ import {
   Select,
   type Column,
 } from "../../../design-system";
+import { ACCESS } from "../../../lib/access";
 import { apiErrorMessage } from "../../../lib/api-error";
+import { useAuth } from "../../../lib/auth-context";
 import { useAssessmentTemplates, useCreateAssessmentTemplate } from "../api";
 import { ASSESSMENT_FIELD_TYPES, type AssessmentField, type AssessmentTemplate } from "../../../lib/types";
 
 const EMPTY_FIELD: AssessmentField = { key: "", label: "", type: "text", required: false };
 
 export function AssessmentTemplatesPage() {
+  // Settings › Initial assessment checklist — everyone with client records
+  // can see the templates, but only these roles make new ones.
+  const canCreate = useAuth().hasAnyRole(ACCESS.ASSESSMENT_CHECKLIST);
   const { data: templates, isLoading } = useAssessmentTemplates();
   const createTemplate = useCreateAssessmentTemplate();
 
@@ -75,112 +80,114 @@ export function AssessmentTemplatesPage() {
           </CardBody>
         </Card>
 
-        <Card>
-          <CardHeader>New Template</CardHeader>
-          <CardBody>
-            <form onSubmit={handleSubmit}>
-              {error && (
-                <div className="mb-4">
-                  <Alert tone="danger">{error}</Alert>
-                </div>
-              )}
-              <FormField label="Name" htmlFor="template-name">
-                <Input id="template-name" required value={name} onChange={(e) => setName(e.target.value)} />
-              </FormField>
-              <FormField label="Category" htmlFor="template-category">
-                <Input
-                  id="template-category"
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  placeholder="e.g. Falls Risk"
-                />
-              </FormField>
-              <FormField label="Description" htmlFor="template-description">
-                <Input
-                  id="template-description"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                />
-              </FormField>
+        {canCreate && (
+          <Card>
+            <CardHeader>New Template</CardHeader>
+            <CardBody>
+              <form onSubmit={handleSubmit}>
+                {error && (
+                  <div className="mb-4">
+                    <Alert tone="danger">{error}</Alert>
+                  </div>
+                )}
+                <FormField label="Name" htmlFor="template-name">
+                  <Input id="template-name" required value={name} onChange={(e) => setName(e.target.value)} />
+                </FormField>
+                <FormField label="Category" htmlFor="template-category">
+                  <Input
+                    id="template-category"
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    placeholder="e.g. Falls Risk"
+                  />
+                </FormField>
+                <FormField label="Description" htmlFor="template-description">
+                  <Input
+                    id="template-description"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                  />
+                </FormField>
 
-              <div className="mb-2 mt-4 text-sm font-semibold text-ink">Fields</div>
-              {fields.map((field, index) => (
-                <div key={index} className="mb-3 grid grid-cols-12 items-end gap-2 rounded-xl border border-line p-2">
-                  <div className="col-span-3">
-                    <FormField label="Key" htmlFor={`key-${index}`}>
-                      <Input
-                        id={`key-${index}`}
-                        required
-                        value={field.key}
-                        onChange={(e) => updateField(index, { key: e.target.value })}
-                      />
-                    </FormField>
-                  </div>
-                  <div className="col-span-4">
-                    <FormField label="Label" htmlFor={`label-${index}`}>
-                      <Input
-                        id={`label-${index}`}
-                        required
-                        value={field.label}
-                        onChange={(e) => updateField(index, { label: e.target.value })}
-                      />
-                    </FormField>
-                  </div>
-                  <div className="col-span-3">
-                    <FormField label="Type" htmlFor={`type-${index}`}>
-                      <Select
-                        id={`type-${index}`}
-                        value={field.type}
-                        onChange={(e) =>
-                          updateField(index, { type: e.target.value as AssessmentField["type"] })
-                        }
-                      >
-                        {ASSESSMENT_FIELD_TYPES.map((type) => (
-                          <option key={type} value={type}>
-                            {type}
-                          </option>
-                        ))}
-                      </Select>
-                    </FormField>
-                  </div>
-                  <div className="col-span-2 mb-4 flex items-center justify-between">
-                    <Checkbox
-                      id={`required-${index}`}
-                      label="Required"
-                      checked={Boolean(field.required)}
-                      onChange={(e) => updateField(index, { required: e.target.checked })}
-                    />
-                  </div>
-                  {fields.length > 1 && (
-                    <div className="col-span-12">
-                      <button
-                        type="button"
-                        className="text-sm text-red-600 hover:text-red-500"
-                        onClick={() => setFields((prev) => prev.filter((_, i) => i !== index))}
-                      >
-                        Remove field
-                      </button>
+                <div className="mb-2 mt-4 text-sm font-semibold text-ink">Fields</div>
+                {fields.map((field, index) => (
+                  <div key={index} className="mb-3 grid grid-cols-12 items-end gap-2 rounded-xl border border-line p-2">
+                    <div className="col-span-3">
+                      <FormField label="Key" htmlFor={`key-${index}`}>
+                        <Input
+                          id={`key-${index}`}
+                          required
+                          value={field.key}
+                          onChange={(e) => updateField(index, { key: e.target.value })}
+                        />
+                      </FormField>
                     </div>
-                  )}
-                </div>
-              ))}
-              <Button
-                type="button"
-                variant="secondary"
-                className="mb-4"
-                onClick={() => setFields((prev) => [...prev, { ...EMPTY_FIELD }])}
-              >
-                Add field
-              </Button>
-
-              <div className="flex justify-end">
-                <Button type="submit" isLoading={createTemplate.isPending}>
-                  Save Template
+                    <div className="col-span-4">
+                      <FormField label="Label" htmlFor={`label-${index}`}>
+                        <Input
+                          id={`label-${index}`}
+                          required
+                          value={field.label}
+                          onChange={(e) => updateField(index, { label: e.target.value })}
+                        />
+                      </FormField>
+                    </div>
+                    <div className="col-span-3">
+                      <FormField label="Type" htmlFor={`type-${index}`}>
+                        <Select
+                          id={`type-${index}`}
+                          value={field.type}
+                          onChange={(e) =>
+                            updateField(index, { type: e.target.value as AssessmentField["type"] })
+                          }
+                        >
+                          {ASSESSMENT_FIELD_TYPES.map((type) => (
+                            <option key={type} value={type}>
+                              {type}
+                            </option>
+                          ))}
+                        </Select>
+                      </FormField>
+                    </div>
+                    <div className="col-span-2 mb-4 flex items-center justify-between">
+                      <Checkbox
+                        id={`required-${index}`}
+                        label="Required"
+                        checked={Boolean(field.required)}
+                        onChange={(e) => updateField(index, { required: e.target.checked })}
+                      />
+                    </div>
+                    {fields.length > 1 && (
+                      <div className="col-span-12">
+                        <button
+                          type="button"
+                          className="text-sm text-red-600 hover:text-red-500"
+                          onClick={() => setFields((prev) => prev.filter((_, i) => i !== index))}
+                        >
+                          Remove field
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="mb-4"
+                  onClick={() => setFields((prev) => [...prev, { ...EMPTY_FIELD }])}
+                >
+                  Add field
                 </Button>
-              </div>
-            </form>
-          </CardBody>
-        </Card>
+
+                <div className="flex justify-end">
+                  <Button type="submit" isLoading={createTemplate.isPending}>
+                    Save Template
+                  </Button>
+                </div>
+              </form>
+            </CardBody>
+          </Card>
+        )}
       </div>
     </div>
   );

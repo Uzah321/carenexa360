@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Navigate } from "react-router-dom";
+import { FAMILY_MEMBER } from "../lib/access";
 import { getDefaultRouteFor, useAuth } from "../lib/auth-context";
 import { AppLayout } from "../design-system/AppLayout";
 import { FamilyPortalLayout } from "../modules/family-portal/layouts/FamilyPortalLayout";
@@ -36,7 +37,7 @@ export function ProtectedRoute({
   // so no data leaks — but without this they still get the full staff shell
   // (sidebar, "New Service User", "Report Incident") on any ungated route they
   // type in, which reads as an internal tool they were never meant to see.
-  if (user.roles.includes("Family Member")) {
+  if (user.roles.includes(FAMILY_MEMBER)) {
     return <Navigate to={getDefaultRouteFor(user)} replace />;
   }
 

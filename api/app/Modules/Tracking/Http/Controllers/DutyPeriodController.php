@@ -3,12 +3,12 @@
 namespace App\Modules\Tracking\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Identity\Support\RoleAccess;
 use App\Modules\Tracking\Http\Requests\CheckOutDutyPeriodRequest;
 use App\Modules\Tracking\Http\Requests\ForceCloseDutyPeriodRequest;
 use App\Modules\Tracking\Http\Requests\StoreDutyPeriodRequest;
 use App\Modules\Tracking\Http\Resources\DutyPeriodResource;
 use App\Modules\Tracking\Models\DutyPeriod;
-use App\Modules\Tracking\Support\TrackingRoles;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
@@ -59,7 +59,7 @@ class DutyPeriodController extends Controller
      */
     public function open(Request $request)
     {
-        abort_unless($request->user()->hasAnyRole(TrackingRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::OPERATIONS_DASHBOARD), 403);
 
         return DutyPeriodResource::collection(
             DutyPeriod::whereNull('ended_at')
@@ -76,7 +76,7 @@ class DutyPeriodController extends Controller
      */
     public function forceClose(ForceCloseDutyPeriodRequest $request, DutyPeriod $dutyPeriod)
     {
-        abort_unless($request->user()->hasAnyRole(TrackingRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::OPERATIONS_DASHBOARD), 403);
 
         if ($dutyPeriod->ended_at) {
             throw ValidationException::withMessages([

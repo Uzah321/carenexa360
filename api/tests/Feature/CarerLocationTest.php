@@ -25,7 +25,7 @@ class CarerLocationTest extends TestCase
         $manager = User::factory()->create(['tenant_id' => $tenant->id]);
 
         app(PermissionRegistrar::class)->setPermissionsTeamId($tenant->id);
-        $role = Role::where(['name' => 'Care Manager', 'tenant_id' => $tenant->id])->firstOrFail();
+        $role = Role::where(['name' => 'Operations Management', 'tenant_id' => $tenant->id])->firstOrFail();
         $manager->assignRole($role);
 
         return $manager;

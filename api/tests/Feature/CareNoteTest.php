@@ -20,7 +20,7 @@ class CareNoteTest extends TestCase
     protected function makeTenantWithServiceUser(): array
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $carer = User::factory()->create(['tenant_id' => $tenant->id]);
+        $carer = User::factory()->withRoles('Nurse / Senior Carer')->create(['tenant_id' => $tenant->id]);
         $serviceUser = ServiceUser::create([
             'tenant_id' => $tenant->id,
             'first_name' => 'John',
@@ -94,7 +94,7 @@ class CareNoteTest extends TestCase
         Storage::fake('local');
 
         ['tenant' => $tenant, 'carer' => $carer, 'serviceUser' => $serviceUser] = $this->makeTenantWithServiceUser();
-        $otherCarer = User::factory()->create(['tenant_id' => $tenant->id]);
+        $otherCarer = User::factory()->withRoles('Nurse / Senior Carer')->create(['tenant_id' => $tenant->id]);
         $audio = UploadedFile::fake()->create('note.webm', 50, 'audio/webm');
         $noteId = $this->actingAs($carer)
             ->postJson("/api/v1/service-users/{$serviceUser->id}/care-notes", ['audio' => $audio])
@@ -110,7 +110,7 @@ class CareNoteTest extends TestCase
 
         ['tenant' => $tenant, 'carer' => $carer, 'serviceUser' => $serviceUser] = $this->makeTenantWithServiceUser();
         $manager = User::factory()->create(['tenant_id' => $tenant->id]);
-        $this->assignRole($manager, $tenant, 'Care Manager');
+        $this->assignRole($manager, $tenant, 'Operations Management');
         $audio = UploadedFile::fake()->create('note.webm', 50, 'audio/webm');
         $noteId = $this->actingAs($carer)
             ->postJson("/api/v1/service-users/{$serviceUser->id}/care-notes", ['audio' => $audio])
@@ -125,7 +125,7 @@ class CareNoteTest extends TestCase
 
         ['carer' => $carerA, 'serviceUser' => $serviceUserA] = $this->makeTenantWithServiceUser();
         $tenantB = Tenant::create(['name' => 'Tenant B', 'slug' => 'tenant-b', 'country' => 'UK']);
-        $userB = User::factory()->create(['tenant_id' => $tenantB->id]);
+        $userB = User::factory()->withRoles('Nurse / Senior Carer')->create(['tenant_id' => $tenantB->id]);
 
         $audio = UploadedFile::fake()->create('note.webm', 50, 'audio/webm');
         $noteId = $this->actingAs($carerA)

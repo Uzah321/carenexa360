@@ -33,8 +33,8 @@ class UserAccountTest extends TestCase
     public function test_an_admin_can_deactivate_a_staff_account_and_it_can_no_longer_sign_in(): void
     {
         $tenant = $this->tenant();
-        $admin = $this->makeUser($tenant, 'Organization Admin');
-        $carer = $this->makeUser($tenant, 'Carer / Support Worker');
+        $admin = $this->makeUser($tenant, 'Administrator');
+        $carer = $this->makeUser($tenant, 'Carer / Domestic');
 
         $this->actingAs($admin)
             ->patchJson("/api/v1/user-roles/{$carer->id}/deactivate")
@@ -46,7 +46,7 @@ class UserAccountTest extends TestCase
 
     public function test_a_deactivated_account_cannot_sign_in(): void
     {
-        $carer = $this->makeUser($this->tenant(), 'Carer / Support Worker');
+        $carer = $this->makeUser($this->tenant(), 'Carer / Domestic');
         $carer->update(['status' => 'inactive']);
 
         $this->withHeader('Origin', 'http://localhost:5173')
@@ -59,8 +59,8 @@ class UserAccountTest extends TestCase
     public function test_a_deactivated_account_can_be_reactivated(): void
     {
         $tenant = $this->tenant();
-        $admin = $this->makeUser($tenant, 'Organization Admin');
-        $carer = $this->makeUser($tenant, 'Carer / Support Worker');
+        $admin = $this->makeUser($tenant, 'Administrator');
+        $carer = $this->makeUser($tenant, 'Carer / Domestic');
         $staffId = $carer->staffProfile->id;
 
         $this->actingAs($admin)->patchJson("/api/v1/staff/{$staffId}/deactivate")->assertOk();
@@ -75,8 +75,8 @@ class UserAccountTest extends TestCase
     public function test_an_admin_can_delete_a_staff_account(): void
     {
         $tenant = $this->tenant();
-        $admin = $this->makeUser($tenant, 'Organization Admin');
-        $carer = $this->makeUser($tenant, 'Carer / Support Worker');
+        $admin = $this->makeUser($tenant, 'Administrator');
+        $carer = $this->makeUser($tenant, 'Carer / Domestic');
         $email = $carer->email;
 
         $this->actingAs($admin)
@@ -95,8 +95,8 @@ class UserAccountTest extends TestCase
     public function test_a_non_admin_cannot_deactivate_or_delete_an_account(): void
     {
         $tenant = $this->tenant();
-        $manager = $this->makeUser($tenant, 'Care Manager');
-        $carer = $this->makeUser($tenant, 'Carer / Support Worker');
+        $manager = $this->makeUser($tenant, 'Operations Management');
+        $carer = $this->makeUser($tenant, 'Carer / Domestic');
 
         $this->actingAs($manager)->patchJson("/api/v1/staff/{$carer->staffProfile->id}/deactivate")->assertForbidden();
         $this->actingAs($manager)->deleteJson("/api/v1/staff/{$carer->staffProfile->id}")->assertForbidden();
@@ -107,19 +107,23 @@ class UserAccountTest extends TestCase
     public function test_an_admin_cannot_deactivate_or_delete_their_own_account(): void
     {
         $tenant = $this->tenant();
-        $admin = $this->makeUser($tenant, 'Organization Admin');
+        $admin = $this->makeUser($tenant, 'Administrator');
 
         $this->actingAs($admin)->patchJson("/api/v1/user-roles/{$admin->id}/deactivate")->assertStatus(422);
         $this->actingAs($admin)->deleteJson("/api/v1/user-roles/{$admin->id}")->assertStatus(422);
     }
 
-    public function test_an_admin_cannot_remove_an_organization_owner(): void
+    public function test_only_an_administrator_can_remove_an_account_including_another_administrators(): void
     {
         $tenant = $this->tenant();
-        $admin = $this->makeUser($tenant, 'Organization Admin');
-        $owner = $this->makeUser($tenant, 'Organization Owner');
+        $admin = $this->makeUser($tenant, 'Administrator');
+        $otherAdmin = $this->makeUser($tenant, 'Administrator');
+        $manager = $this->makeUser($tenant, 'Manager');
 
-        $this->actingAs($admin)->deleteJson("/api/v1/user-roles/{$owner->id}")->assertForbidden();
-        $this->assertNotSoftDeleted('users', ['id' => $owner->id]);
+        $this->actingAs($manager)->deleteJson("/api/v1/user-roles/{$otherAdmin->id}")->assertForbidden();
+        $this->assertNotSoftDeleted('users', ['id' => $otherAdmin->id]);
+
+        $this->actingAs($admin)->deleteJson("/api/v1/user-roles/{$otherAdmin->id}")->assertNoContent();
+        $this->assertSoftDeleted('users', ['id' => $otherAdmin->id]);
     }
 }

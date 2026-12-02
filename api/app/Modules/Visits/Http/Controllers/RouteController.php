@@ -3,6 +3,7 @@
 namespace App\Modules\Visits\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Identity\Support\RoleAccess;
 use App\Modules\Tracking\Support\RoadSnapper;
 use App\Modules\Visits\Http\Resources\VisitResource;
 use App\Modules\Visits\Models\Visit;
@@ -16,6 +17,12 @@ class RouteController extends Controller
             'carer_id' => ['required', 'integer'],
             'date' => ['required', 'date'],
         ]);
+
+        // A carer can plan their own round; anyone else's is for scheduling roles.
+        abort_unless(
+            $request->user()->hasAnyRole(RoleAccess::SCHEDULING) || (int) $validated['carer_id'] === $request->user()->id,
+            403
+        );
 
         $visits = Visit::with('serviceUser')
             ->where('carer_id', $validated['carer_id'])

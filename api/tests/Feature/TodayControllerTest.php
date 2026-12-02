@@ -10,8 +10,8 @@ use App\Modules\Medications\Models\Medication;
 use App\Modules\Medications\Models\MedicationAdministration;
 use App\Modules\Organization\Models\Tenant;
 use App\Modules\ServiceUsers\Models\ServiceUser;
-use App\Modules\Training\Models\TrainingRecord;
 use App\Modules\Training\Models\TrainingCourse;
+use App\Modules\Training\Models\TrainingRecord;
 use App\Modules\Visits\Models\Visit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Role;
@@ -27,7 +27,7 @@ class TodayControllerTest extends TestCase
         $admin = User::factory()->create(['tenant_id' => $tenant->id]);
 
         app(PermissionRegistrar::class)->setPermissionsTeamId($tenant->id);
-        $role = Role::where(['name' => 'Organization Admin', 'tenant_id' => $tenant->id])->firstOrFail();
+        $role = Role::where(['name' => 'Administrator', 'tenant_id' => $tenant->id])->firstOrFail();
         $admin->assignRole($role);
 
         return $admin;

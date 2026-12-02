@@ -26,13 +26,13 @@ class StaffTest extends TestCase
     public function test_tenant_user_can_add_a_staff_member(): void
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $admin = $this->makeUserWithRole($tenant, 'Organization Admin');
+        $admin = $this->makeUserWithRole($tenant, 'Administrator');
 
         $response = $this->actingAs($admin)->postJson('/api/v1/staff', [
             'name' => 'Sarah Jones',
             'email' => 'sarah@demo-care-group.test',
             'password' => 'password123',
-            'role' => 'Carer / Support Worker',
+            'roles' => ['Carer / Domestic'],
             'job_title' => 'Senior Carer',
             'skills' => ['manual_handling', 'medication_administration'],
         ]);
@@ -60,7 +60,7 @@ class StaffTest extends TestCase
             'name' => 'Sarah Jones',
             'email' => 'sarah@example.test',
             'password' => 'password123',
-            'role' => 'Carer / Support Worker',
+            'roles' => ['Carer / Domestic'],
         ]);
 
         $response->assertForbidden();
@@ -70,15 +70,15 @@ class StaffTest extends TestCase
     {
         $tenantA = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
         Tenant::create(['name' => 'Tenant B', 'slug' => 'tenant-b', 'country' => 'UK']);
-        $admin = User::factory()->create(['tenant_id' => $tenantA->id]);
+        $admin = $this->makeUserWithRole($tenantA, 'Administrator');
 
-        // "Carer / Support Worker" exists for both tenants (auto-seeded), but
+        // "Carer / Domestic" exists for both tenants (auto-seeded), but
         // a role name that doesn't exist at all should fail validation.
         $response = $this->actingAs($admin)->postJson('/api/v1/staff', [
             'name' => 'Sarah Jones',
             'email' => 'sarah@demo-care-group.test',
             'password' => 'password123',
-            'role' => 'Not A Real Role',
+            'roles' => ['Not A Real Role'],
         ]);
 
         $response->assertUnprocessable();
@@ -87,13 +87,13 @@ class StaffTest extends TestCase
     public function test_a_carer_cannot_add_a_staff_member(): void
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $carer = $this->makeUserWithRole($tenant, 'Carer / Support Worker');
+        $carer = $this->makeUserWithRole($tenant, 'Carer / Domestic');
 
         $response = $this->actingAs($carer)->postJson('/api/v1/staff', [
             'name' => 'Sarah Jones',
             'email' => 'sarah@demo-care-group.test',
             'password' => 'password123',
-            'role' => 'Carer / Support Worker',
+            'roles' => ['Carer / Domestic'],
         ]);
 
         $response->assertForbidden();
@@ -102,7 +102,7 @@ class StaffTest extends TestCase
     public function test_a_carer_can_still_list_staff_but_without_hr_sensitive_fields(): void
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
-        $carer = $this->makeUserWithRole($tenant, 'Carer / Support Worker');
+        $carer = $this->makeUserWithRole($tenant, 'Carer / Domestic');
         \App\Modules\Staff\Models\StaffProfile::create([
             'tenant_id' => $tenant->id,
             'user_id' => $carer->id,

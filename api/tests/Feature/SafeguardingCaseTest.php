@@ -28,7 +28,7 @@ class SafeguardingCaseTest extends TestCase
 
     public function test_a_user_without_an_allowed_role_is_denied_access(): void
     {
-        ['user' => $user] = $this->makeTenantUserWithRole('Carer / Support Worker');
+        ['user' => $user] = $this->makeTenantUserWithRole('Carer / Domestic');
 
         $this->actingAs($user)
             ->getJson('/api/v1/safeguarding-cases')
@@ -44,7 +44,7 @@ class SafeguardingCaseTest extends TestCase
 
     public function test_a_user_with_an_allowed_role_can_create_a_case(): void
     {
-        ['user' => $user] = $this->makeTenantUserWithRole('Care Manager');
+        ['user' => $user] = $this->makeTenantUserWithRole('Operations Management');
 
         $response = $this->actingAs($user)->postJson('/api/v1/safeguarding-cases', [
             'concern_type' => 'Neglect',
@@ -58,7 +58,7 @@ class SafeguardingCaseTest extends TestCase
 
     public function test_tenant_isolation_applies_on_top_of_the_role_check(): void
     {
-        ['user' => $userA] = $this->makeTenantUserWithRole('Care Manager');
+        ['user' => $userA] = $this->makeTenantUserWithRole('Operations Management');
 
         $caseA = \App\Modules\Safeguarding\Models\SafeguardingCase::create([
             'tenant_id' => $userA->tenant_id,
@@ -68,7 +68,7 @@ class SafeguardingCaseTest extends TestCase
             'reported_by' => $userA->id,
         ]);
 
-        ['user' => $userB] = $this->makeTenantUserWithRole('Care Manager');
+        ['user' => $userB] = $this->makeTenantUserWithRole('Operations Management');
 
         $this->actingAs($userB)
             ->getJson("/api/v1/safeguarding-cases/{$caseA->id}")

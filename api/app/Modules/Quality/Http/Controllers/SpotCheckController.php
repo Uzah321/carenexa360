@@ -3,10 +3,10 @@
 namespace App\Modules\Quality\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Identity\Support\RoleAccess;
 use App\Modules\Quality\Http\Requests\SaveSpotCheckRequest;
 use App\Modules\Quality\Http\Resources\SpotCheckResource;
 use App\Modules\Quality\Models\SpotCheck;
-use App\Modules\Quality\Support\QualityRoles;
 use Illuminate\Http\Request;
 
 class SpotCheckController extends Controller
@@ -15,7 +15,7 @@ class SpotCheckController extends Controller
 
     public function index(Request $request)
     {
-        abort_unless($request->user()->hasAnyRole(QualityRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::AUDIT_MANAGEMENT), 403);
 
         $checks = SpotCheck::with(self::RELATIONS)
             ->when($request->query('staff_user_id'), fn ($q, $id) => $q->where('staff_user_id', $id))
@@ -43,7 +43,7 @@ class SpotCheckController extends Controller
 
     public function show(Request $request, SpotCheck $spotCheck)
     {
-        abort_unless($request->user()->hasAnyRole(QualityRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::AUDIT_MANAGEMENT), 403);
         abort_unless($request->user()->ownsTenant($spotCheck->tenant_id), 403);
 
         return new SpotCheckResource($spotCheck->load(self::RELATIONS));

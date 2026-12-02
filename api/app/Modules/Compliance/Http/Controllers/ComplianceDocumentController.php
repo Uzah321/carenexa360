@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Compliance\Http\Requests\StoreComplianceDocumentRequest;
 use App\Modules\Compliance\Models\ComplianceRequirement;
 use App\Modules\Documents\Http\Resources\DocumentResource;
-use App\Modules\Training\Support\ComplianceRoles;
+use App\Modules\Identity\Support\RoleAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -14,7 +14,7 @@ class ComplianceDocumentController extends Controller
 {
     public function index(Request $request, ComplianceRequirement $complianceRequirement)
     {
-        abort_unless($request->user()->hasAnyRole(ComplianceRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::RECRUITMENT_COMPLIANCE), 403);
         abort_unless(
             $request->user()->isPlatformAdmin() || $request->user()->tenant_id === $complianceRequirement->tenant_id,
             403

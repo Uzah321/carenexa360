@@ -2,6 +2,7 @@
 
 namespace App\Modules\Organization\Http\Requests;
 
+use App\Modules\Identity\Support\RoleAccess;
 use App\Modules\Organization\Models\Tenant;
 use App\Modules\Organization\Support\TenantSettings;
 use Illuminate\Foundation\Http\FormRequest;
@@ -17,8 +18,40 @@ class UpdateTenantRequest extends FormRequest
             return true;
         }
 
-        return $this->user()->tenant_id === $tenant->id
-            && $this->user()->hasAnyRole(['Organization Owner', 'Organization Admin']);
+        if ($this->user()->tenant_id !== $tenant->id) {
+            return false;
+        }
+
+        // Each System Settings section has its own roles, so every section
+        // this request touches must be one the user may change.
+        foreach ($this->sectionsTouched() as $roles) {
+            if (! $this->user()->hasAnyRole($roles)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** @return array<string, list<string>> the roles allowed for each section the request changes */
+    private function sectionsTouched(): array
+    {
+        $sections = [];
+
+        if ($this->hasAny(['name', 'country', 'timezone', 'currency', 'locale'])) {
+            $sections['company_details'] = RoleAccess::COMPANY_DETAILS;
+        }
+
+        foreach (array_keys((array) $this->input('settings', [])) as $key) {
+            match ($key) {
+                'reference_data' => $sections['reference_data'] = RoleAccess::REFERENCE_DATA,
+                'care_pathway' => $sections['care_pathway'] = RoleAccess::CARE_PATHWAY,
+                default => $sections['general_settings'] = RoleAccess::GENERAL_SETTINGS,
+            };
+        }
+
+        // An empty request changes nothing, but still needs some settings access.
+        return $sections ?: ['settings' => RoleAccess::SETTINGS];
     }
 
     public function rules(): array

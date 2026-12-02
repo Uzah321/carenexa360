@@ -15,20 +15,15 @@ use Illuminate\Support\Facades\Storage;
 class UserAccounts
 {
     /**
-     * Only an Organization Owner/Admin (or a platform admin) may do this,
-     * never to their own account (an admin locking themselves out has no
-     * way back in), and only an Owner may act on another Owner — otherwise
-     * an Admin could remove the people above them.
+     * Only an Administrator (or a platform admin) may do this, and never to
+     * their own account: an admin locking themselves out has no way back
+     * in, and it keeps at least one Administrator on every tenant.
      */
     public static function authorize(User $actor, User $target): void
     {
-        abort_unless($actor->hasAnyRole(AdministrationRoles::ALLOWED), 403);
+        abort_unless($actor->hasAnyRole(RoleAccess::ADMINISTRATION), 403);
         abort_unless($actor->ownsTenant($target->tenant_id), 403);
         abort_if($actor->is($target), 422, 'You cannot deactivate or delete your own account.');
-
-        if ($target->hasRole('Organization Owner') && ! $actor->isPlatformAdmin()) {
-            abort_unless($actor->hasRole('Organization Owner'), 403, 'Only an Organization Owner can do this to another Owner.');
-        }
     }
 
     /**

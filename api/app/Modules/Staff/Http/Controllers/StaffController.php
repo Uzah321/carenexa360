@@ -4,23 +4,23 @@ namespace App\Modules\Staff\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Identity\Support\RoleAccess;
 use App\Modules\Identity\Support\UserAccounts;
+use App\Modules\Identity\Support\UserRoles;
 use App\Modules\Staff\Http\Requests\StoreStaffRequest;
 use App\Modules\Staff\Http\Requests\UpdateStaffRequest;
 use App\Modules\Staff\Http\Resources\StaffResource;
 use App\Modules\Staff\Models\StaffProfile;
-use App\Modules\Staff\Support\StaffRoles;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Spatie\Permission\Models\Role;
 
 class StaffController extends Controller
 {
     /**
      * Deliberately open to every authenticated tenant staff member (not
-     * gated by StaffRoles) — this list backs carer-assignment and
-     * witness-selection dropdowns across the app. StaffResource hides the
-     * HR-sensitive fields from anyone outside StaffRoles instead.
+     * gated by RoleAccess::STAFF_RECORDS) — this list backs carer-assignment
+     * and witness-selection dropdowns across the app. StaffResource hides
+     * the HR-sensitive fields from anyone outside STAFF_RECORDS instead.
      *
      * The cap was 100 until a tenant with 18 staff started silently losing
      * people off assignment dropdowns that call this with no `per_page` at
@@ -38,11 +38,11 @@ class StaffController extends Controller
 
     public function store(StoreStaffRequest $request)
     {
-        abort_unless($request->user()->hasAnyRole(StaffRoles::ALLOWED), 403);
-
         $tenantId = $request->user()->tenant_id;
+        $roleNames = $request->validated('roles');
+        UserRoles::assertCanGive($request->user(), $roleNames);
 
-        $staff = DB::transaction(function () use ($request, $tenantId) {
+        $staff = DB::transaction(function () use ($request, $tenantId, $roleNames) {
             $user = User::create([
                 'tenant_id' => $tenantId,
                 'name' => $request->validated('name'),
@@ -50,10 +50,7 @@ class StaffController extends Controller
                 'password' => $request->validated('password'),
             ]);
 
-            $role = Role::where('name', $request->validated('role'))
-                ->where('tenant_id', $tenantId)
-                ->firstOrFail();
-            $user->assignRole($role);
+            UserRoles::sync($user, $roleNames);
 
             return StaffProfile::create([
                 'tenant_id' => $tenantId,
@@ -85,7 +82,7 @@ class StaffController extends Controller
 
     public function update(UpdateStaffRequest $request, StaffProfile $staff)
     {
-        abort_unless($request->user()->hasAnyRole(StaffRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::STAFF_RECORDS), 403);
         abort_unless($request->user()->ownsTenant($staff->tenant_id), 403);
 
         $staff->update($request->validated());

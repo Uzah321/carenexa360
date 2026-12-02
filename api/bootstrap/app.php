@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnforceSessionTimeout;
+use App\Http\Middleware\RequireAccess;
 use App\Http\Middleware\ResolveTenant;
 use App\Http\Middleware\StaffOnly;
 use Illuminate\Auth\AuthenticationException;
@@ -30,6 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'tenant' => ResolveTenant::class,
             'staff-only' => StaffOnly::class,
             'session.timeout' => EnforceSessionTimeout::class,
+            'access' => RequireAccess::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

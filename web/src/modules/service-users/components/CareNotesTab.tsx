@@ -1,9 +1,10 @@
 import { Mic, Square, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Alert, Button, Card, CardBody, CardHeader, ConfirmDialog, EmptyState, Input } from "../../../design-system";
+import { ACCESS } from "../../../lib/access";
 import { apiErrorMessage } from "../../../lib/api-error";
 import { useAuth } from "../../../lib/auth-context";
-import { CARE_NOTE_MODERATOR_ROLES, type CareNote } from "../../../lib/types";
+import { type CareNote } from "../../../lib/types";
 import { careNoteAudioUrl, useDeleteCareNote, useRecordCareNote, useServiceUserCareNotes } from "../../care-notes/api";
 import { formatDateTime } from "../../../lib/preferences";
 
@@ -209,7 +210,7 @@ export function CareNotesTab({ serviceUserId }: { serviceUserId: number }) {
           ) : (
             <ul className="space-y-3">
               {(notes ?? []).map((note) => {
-                const canDelete = note.author_id === user?.id || hasAnyRole(CARE_NOTE_MODERATOR_ROLES);
+                const canDelete = note.author_id === user?.id || hasAnyRole(ACCESS.CARE_LEADS);
                 return (
                   <li key={note.id} className="rounded-xl border border-line p-3">
                     <div className="mb-2 flex items-start justify-between gap-3">

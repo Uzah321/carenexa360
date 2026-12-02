@@ -14,7 +14,9 @@ import {
   Textarea,
   type Column,
 } from "../../../design-system";
+import { ACCESS } from "../../../lib/access";
 import { apiErrorMessage } from "../../../lib/api-error";
+import { useAuth } from "../../../lib/auth-context";
 import { useCreateIncident, useIncidents, useUpdateIncident, useUpdateIncidentStatus, type UpdateIncidentInput } from "../api";
 import { useServiceUsers } from "../../service-users/api";
 import {
@@ -50,6 +52,12 @@ function incidentToEditForm(incident: Incident): UpdateIncidentInput {
 }
 
 export function IncidentsPage() {
+  // Anyone can report an incident. Only ACCESS.INCIDENT_MANAGEMENT sees
+  // everyone's and works them through to closed — the rest see what they
+  // reported (the API only returns those).
+  const { hasAnyRole } = useAuth();
+  const canManage = hasAnyRole(ACCESS.INCIDENT_MANAGEMENT);
+  const canOpenClients = hasAnyRole(ACCESS.SERVICE_USERS);
   const [status, setStatus] = useState<IncidentStatus | "">("");
   const [severity, setSeverity] = useState<IncidentSeverity | "">("");
   const [page, setPage] = useState(1);
@@ -125,7 +133,9 @@ export function IncidentsPage() {
       key: "service_user",
       header: "Service User",
       render: (row) =>
-        row.service_user_id ? (
+        row.service_user_id && !canOpenClients ? (
+          (row.service_user_name ?? "—")
+        ) : row.service_user_id ? (
           <Link
             to={`/service-users/${row.service_user_id}`}
             className="font-medium text-teal hover:text-teal/90"
@@ -168,18 +178,19 @@ export function IncidentsPage() {
       key: "actions",
       header: "",
       className: "w-12 text-right",
-      render: (row) => (
-        <RowActionsMenu
-          actions={[
-            { label: "Edit", onClick: () => openEdit(row) },
-            ...remainingStatuses(row.status).map((status) => ({
-              label: `Mark as ${status.replaceAll("_", " ")}`,
-              tone: status === "closed" ? ("danger" as const) : ("default" as const),
-              onClick: () => updateStatus.mutate({ id: row.id, status }),
-            })),
-          ]}
-        />
-      ),
+      render: (row) =>
+        canManage && (
+          <RowActionsMenu
+            actions={[
+              { label: "Edit", onClick: () => openEdit(row) },
+              ...remainingStatuses(row.status).map((status) => ({
+                label: `Mark as ${status.replaceAll("_", " ")}`,
+                tone: status === "closed" ? ("danger" as const) : ("default" as const),
+                onClick: () => updateStatus.mutate({ id: row.id, status }),
+              })),
+            ]}
+          />
+        ),
     },
   ];
 
@@ -189,7 +200,11 @@ export function IncidentsPage() {
         <div className="flex items-start justify-between">
           <div>
             <h1 className="text-2xl font-extrabold tracking-tight text-ink">Incidents</h1>
-            <p className="mt-1 text-sm text-inksoft">Organization-wide incident register.</p>
+            <p className="mt-1 text-sm text-inksoft">
+              {canManage
+                ? "Organization-wide incident register."
+                : "Incidents you've reported. A manager reviews each one."}
+            </p>
           </div>
           <Button onClick={() => setIsCreateOpen(true)}>Report Incident</Button>
         </div>

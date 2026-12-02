@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Communication\Http\Requests\StoreAnnouncementRequest;
 use App\Modules\Communication\Http\Resources\AnnouncementResource;
 use App\Modules\Communication\Models\Announcement;
-use App\Modules\Communication\Support\CommunicationRoles;
+use App\Modules\Identity\Support\RoleAccess;
 use Illuminate\Http\Request;
 
 class AnnouncementController extends Controller
@@ -26,7 +26,7 @@ class AnnouncementController extends Controller
 
     public function store(StoreAnnouncementRequest $request)
     {
-        abort_unless($request->user()->hasAnyRole(CommunicationRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::MESSAGES), 403);
 
         $announcement = Announcement::create([
             ...$request->validated(),
@@ -42,7 +42,7 @@ class AnnouncementController extends Controller
     /** Pins an announcement to the top of the list, or unpins it — anyone who can post can do either. */
     public function pin(Request $request, Announcement $announcement)
     {
-        abort_unless($request->user()->hasAnyRole(CommunicationRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::MESSAGES), 403);
         abort_unless($request->user()->ownsTenant($announcement->tenant_id), 403);
 
         $validated = $request->validate(['pinned' => ['required', 'boolean']]);

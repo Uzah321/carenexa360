@@ -19,6 +19,7 @@ import {
   type Column,
   type RowAction,
 } from "../../../design-system";
+import { ACCESS } from "../../../lib/access";
 import { useAuth } from "../../../lib/auth-context";
 import { apiErrorMessage } from "../../../lib/api-error";
 import { downloadDocument } from "../../documents/api";
@@ -34,7 +35,6 @@ import {
 } from "../api";
 import {
   COMPLIANCE_REQUIREMENT_STATUSES,
-  COMPLIANCE_ROLES,
   type ComplianceRequirement,
   type ComplianceRequirementStatus,
   type TrainingRecordStatus,
@@ -294,7 +294,7 @@ function RequirementDocumentsDrawer({ requirement }: { requirement: ComplianceRe
 
 export function CompliancePage() {
   const { hasAnyRole } = useAuth();
-  const isAuthorized = hasAnyRole(COMPLIANCE_ROLES);
+  const isAuthorized = hasAnyRole(ACCESS.RECRUITMENT_COMPLIANCE);
 
   const { data: requirements, isLoading } = useComplianceRequirements();
   const createRequirement = useCreateComplianceRequirement();

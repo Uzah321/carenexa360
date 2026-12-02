@@ -56,7 +56,7 @@ class AssignmentNotificationTest extends TestCase
 
     public function test_a_new_shift_emails_the_staff_member(): void
     {
-        $admin = $this->userWithRole('Organization Admin');
+        $admin = $this->userWithRole('Administrator');
         $staff = $this->staff();
 
         $this->actingAs($admin)->postJson('/api/v1/shifts', [
@@ -72,7 +72,7 @@ class AssignmentNotificationTest extends TestCase
 
     public function test_incident_assignment_emails_on_create_and_on_reassignment_only(): void
     {
-        $admin = $this->userWithRole('Organization Admin');
+        $admin = $this->userWithRole('Administrator');
         $first = $this->staff('First Investigator');
         $second = $this->staff('Second Investigator');
 
@@ -95,7 +95,7 @@ class AssignmentNotificationTest extends TestCase
 
     public function test_unassigned_incidents_email_no_one(): void
     {
-        $admin = $this->userWithRole('Organization Admin');
+        $admin = $this->userWithRole('Administrator');
 
         $this->actingAs($admin)->postJson('/api/v1/incidents', [
             'type' => 'fall',
@@ -108,7 +108,7 @@ class AssignmentNotificationTest extends TestCase
 
     public function test_compliance_requirement_emails_the_responsible_person(): void
     {
-        $officer = $this->userWithRole('Compliance Officer');
+        $officer = $this->userWithRole('Manager');
         $owner = $this->staff();
         $next = $this->staff('Next Owner');
 
@@ -125,7 +125,7 @@ class AssignmentNotificationTest extends TestCase
 
     public function test_care_manager_is_emailed_when_set_or_changed(): void
     {
-        $admin = $this->userWithRole('Organization Admin');
+        $admin = $this->userWithRole('Administrator');
         $manager = $this->staff();
         $next = $this->staff('Next Manager');
 
@@ -145,7 +145,7 @@ class AssignmentNotificationTest extends TestCase
 
     public function test_care_plan_emails_only_newly_given_responsibilities_one_email_per_person(): void
     {
-        $admin = $this->userWithRole('Organization Admin');
+        $admin = $this->userWithRole('Administrator');
         $sarah = $this->staff('Sarah Jones');
         $tom = $this->staff('Tom Banda');
         $serviceUser = ServiceUser::create(['tenant_id' => $this->tenant->id, 'first_name' => 'Ruth', 'last_name' => 'Chikafu']);
@@ -177,27 +177,28 @@ class AssignmentNotificationTest extends TestCase
 
     public function test_new_accounts_and_role_changes_email_the_user(): void
     {
-        $owner = $this->userWithRole('Organization Owner');
+        $owner = $this->userWithRole('Administrator');
 
         $this->actingAs($owner)->postJson('/api/v1/user-roles', [
             'name' => 'New Carer',
             'email' => 'new.carer@example.com',
             'password' => 'secret-password',
-            'role' => 'Carer / Support Worker',
+            'roles' => ['Carer / Domestic'],
         ])->assertCreated();
         $newUser = User::where('email', 'new.carer@example.com')->firstOrFail();
-        $this->assertEmailed($newUser, 'role', 'Carer / Support Worker');
+        $this->assertEmailed($newUser, 'role', 'with the Carer / Domestic role');
 
         $carer = $this->staff('Existing Carer');
         StaffProfile::create(['tenant_id' => $this->tenant->id, 'user_id' => $carer->id]);
-        $carer->assignRole(Role::where(['name' => 'Carer / Support Worker', 'tenant_id' => $this->tenant->id])->firstOrFail());
+        $carer->assignRole(Role::where(['name' => 'Carer / Domestic', 'tenant_id' => $this->tenant->id])->firstOrFail());
 
-        // Re-saving the same role isn't a new assignment.
-        $this->actingAs($owner)->patchJson("/api/v1/user-roles/{$carer->id}", ['role' => 'Carer / Support Worker'])->assertOk();
+        // Re-saving the same role isn't a new assignment, and nor is dropping one.
+        $this->actingAs($owner)->patchJson("/api/v1/user-roles/{$carer->id}", ['roles' => ['Carer / Domestic']])->assertOk();
         Notification::assertNotSentTo($carer, AssignmentNotification::class);
 
-        $this->actingAs($owner)->patchJson("/api/v1/user-roles/{$carer->id}", ['role' => 'Senior Carer'])->assertOk();
-        $this->assertEmailed($carer, 'role', 'Senior Carer');
+        // Only the role they didn't already have is announced.
+        $this->actingAs($owner)->patchJson("/api/v1/user-roles/{$carer->id}", ['roles' => ['Carer / Domestic', 'Staff Allocation']])->assertOk();
+        $this->assertEmailed($carer, 'role', "You've been given the Staff Allocation role");
     }
 
     public function test_a_mail_failure_does_not_break_the_assignment(): void
@@ -211,7 +212,7 @@ class AssignmentNotificationTest extends TestCase
 
             public function __call($method, $args) {}
         });
-        $admin = $this->userWithRole('Organization Admin');
+        $admin = $this->userWithRole('Administrator');
         $staff = $this->staff();
 
         $this->actingAs($admin)->postJson('/api/v1/incidents', [
@@ -234,7 +235,7 @@ class AssignmentNotificationTest extends TestCase
 
     public function test_setting_a_clients_carers_emails_only_newly_added_carers(): void
     {
-        $admin = $this->userWithRole('Organization Admin');
+        $admin = $this->userWithRole('Administrator');
         $amy = $this->carer('Amy Moyo');
         $ben = $this->carer('Ben Dube');
         $cara = $this->carer('Cara Ncube');
@@ -268,7 +269,7 @@ class AssignmentNotificationTest extends TestCase
 
     public function test_carers_must_be_staff_in_the_same_tenant(): void
     {
-        $admin = $this->userWithRole('Organization Admin');
+        $admin = $this->userWithRole('Administrator');
         $notStaff = $this->staff('Family Member');
         $otherTenant = Tenant::create(['name' => 'Tenant B', 'slug' => 'tenant-b', 'country' => 'UK']);
         $outsider = User::factory()->create(['tenant_id' => $otherTenant->id]);

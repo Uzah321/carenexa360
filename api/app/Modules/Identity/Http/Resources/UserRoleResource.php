@@ -2,6 +2,7 @@
 
 namespace App\Modules\Identity\Http\Resources;
 
+use App\Modules\Identity\Support\UserRoles;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -15,7 +16,7 @@ class UserRoleResource extends JsonResource
             'email' => $this->email,
             'status' => $this->status,
             'job_title' => $this->whenLoaded('staffProfile', fn () => $this->staffProfile?->job_title),
-            'role' => $this->getRoleNames()->first(),
+            'roles' => UserRoles::sorted($this->getRoleNames()),
         ];
     }
 }

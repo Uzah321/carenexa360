@@ -3,10 +3,10 @@
 namespace App\Modules\MedicalHistory\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Identity\Support\RoleAccess;
 use App\Modules\MedicalHistory\Http\Requests\SaveMedicalHistoryEntryRequest;
 use App\Modules\MedicalHistory\Http\Resources\MedicalHistoryEntryResource;
 use App\Modules\MedicalHistory\Models\MedicalHistoryEntry;
-use App\Modules\MedicalHistory\Support\MedicalHistoryRoles;
 use App\Modules\ServiceUsers\Http\Resources\ServiceUserResource;
 use App\Modules\ServiceUsers\Models\ServiceUser;
 use Illuminate\Http\Request;
@@ -65,7 +65,7 @@ class MedicalHistoryController extends Controller
 
         abort_unless(
             $user->ownsTenant($medicalHistoryEntry->tenant_id)
-                && ($user->id === $medicalHistoryEntry->recorded_by || $user->hasAnyRole(MedicalHistoryRoles::CLINICAL_LEADS)),
+                && ($user->id === $medicalHistoryEntry->recorded_by || $user->hasAnyRole(RoleAccess::CLINICAL_LEADS)),
             403
         );
 
@@ -82,7 +82,7 @@ class MedicalHistoryController extends Controller
     public function review(Request $request, ServiceUser $serviceUser)
     {
         abort_unless($request->user()->ownsTenant($serviceUser->tenant_id), 403);
-        abort_unless($request->user()->hasAnyRole(MedicalHistoryRoles::CLINICAL_LEADS), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::CLINICAL_LEADS), 403);
 
         if (! $serviceUser->allergyStatusKnown()) {
             throw ValidationException::withMessages([

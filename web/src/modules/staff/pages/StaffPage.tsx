@@ -31,10 +31,12 @@ import {
   type CreateStaffInput,
   type UpdateStaffInput,
 } from "../api";
-import { ADMINISTRATION_ROLES, STAFF_ASSIGNABLE_ROLES, TENANT_ROLES, type StaffMember } from "../../../lib/types";
+import { ACCESS, ASSIGNABLE_ROLES, CARER_DOMESTIC, FRONT_LINE_ROLES } from "../../../lib/access";
+import type { StaffMember } from "../../../lib/types";
 import { tenantSettings } from "../../../lib/preferences";
 import { LocationSelect } from "../../organization/components/LocationSelect";
 import { useUpdateUserRole } from "../../identity/api";
+import { RoleBadges, RolePicker } from "../../identity/components/RolePicker";
 
 function StaffDetailDrawer({ staff }: { staff: StaffMember }) {
   const updateStaff = useUpdateStaff(staff.id);
@@ -141,7 +143,7 @@ const EMPTY_FORM: CreateStaffInput = {
   name: "",
   email: "",
   password: "",
-  role: "Carer / Support Worker",
+  roles: [CARER_DOMESTIC],
   branch_id: null,
   job_title: "",
   skills: [],
@@ -186,16 +188,18 @@ export function StaffPage() {
   const [editForm, setEditForm] = useState<UpdateStaffInput>(EMPTY_EDIT_FORM);
   const [editError, setEditError] = useState<string | null>(null);
   const updateStaff = useUpdateStaff(editingStaff?.id ?? 0);
-  // The role lives on the sign-in account, not the staff profile, so it's
+  // Roles live on the sign-in account, not the staff profile, so they're
   // saved through User Roles & Permissions' endpoint alongside the profile.
   const updateRole = useUpdateUserRole();
-  const [editRole, setEditRole] = useState("");
+  const [editRoles, setEditRoles] = useState<string[]>([]);
 
-  // Deactivating (blocks sign-in) and deleting an account is an
-  // Organization Owner/Admin decision — the API enforces it; this just
-  // hides what everyone else can't use.
+  // Deactivating (blocks sign-in), deleting an account and giving office
+  // roles are Administrator decisions; adding and editing staff records is
+  // for ACCESS.STAFF_RECORDS. The API enforces both — this just hides what
+  // the signed-in user can't use.
   const { user, hasAnyRole } = useAuth();
-  const isAdmin = hasAnyRole(ADMINISTRATION_ROLES);
+  const isAdmin = hasAnyRole(ACCESS.ADMINISTRATION);
+  const canManage = hasAnyRole(ACCESS.STAFF_RECORDS);
   const setStaffActive = useSetStaffActive();
   const deleteStaff = useDeleteStaff();
   const [pendingAction, setPendingAction] = useState<{ kind: "deactivate" | "delete"; staff: StaffMember } | null>(null);
@@ -216,7 +220,7 @@ export function StaffPage() {
   function openEdit(staff: StaffMember) {
     setEditingStaff(staff);
     setEditForm(staffToEditForm(staff));
-    setEditRole(staff.roles[0] ?? "");
+    setEditRoles(staff.roles);
     setEditError(null);
   }
 
@@ -226,8 +230,9 @@ export function StaffPage() {
     setEditError(null);
     try {
       await updateStaff.mutateAsync(editForm);
-      if (canChangeRole(editingStaff) && editRole && editRole !== editingStaff.roles[0]) {
-        await updateRole.mutateAsync({ id: editingStaff.user_id, role: editRole });
+      const rolesChanged = [...editRoles].sort().join("|") !== [...editingStaff.roles].sort().join("|");
+      if (canChangeRole(editingStaff) && editRoles.length > 0 && rolesChanged) {
+        await updateRole.mutateAsync({ id: editingStaff.user_id, roles: editRoles });
       }
       setEditingStaff(null);
     } catch (err) {
@@ -235,14 +240,13 @@ export function StaffPage() {
     }
   }
 
-  // Only an Owner/Admin assigns roles, nobody changes their own (the API
-  // refuses both), and only an Owner can hand out or take away Owner.
-  const isOwner = hasAnyRole(["Organization Owner"]);
+  // Only an Administrator changes roles, and nobody changes their own (the
+  // API refuses both).
   function canChangeRole(staff: StaffMember) {
-    return isAdmin && staff.user_id !== user?.id && (isOwner || !staff.roles.includes("Organization Owner"));
+    return isAdmin && staff.user_id !== user?.id;
   }
-  const roleOptions = STAFF_ASSIGNABLE_ROLES.filter((role) => isOwner || role !== "Organization Owner");
-
+  // Anyone else adding staff can only give the front-line roles.
+  const rolesCanGive = isAdmin ? ASSIGNABLE_ROLES : FRONT_LINE_ROLES;
 
   async function handleConfirmAction() {
     if (!pendingAction) return;
@@ -263,7 +267,7 @@ export function StaffPage() {
   const columns: Column<StaffMember>[] = [
     { key: "name", header: "Name", render: (row) => row.name },
     { key: "email", header: "Email", render: (row) => row.email },
-    { key: "role", header: "Role", render: (row) => row.roles.join(", ") || "—" },
+    { key: "roles", header: "Roles", render: (row) => <RoleBadges roles={row.roles} /> },
     { key: "job_title", header: "Job Title", render: (row) => row.job_title ?? "—" },
     {
       key: "status",
@@ -279,8 +283,8 @@ export function StaffPage() {
       render: (row) => (
         <RowActionsMenu
           actions={[
-            { label: "Edit", onClick: () => openEdit(row) },
-            { label: "Rate & documents", onClick: () => setActiveStaff(row) },
+            { label: "Edit", onClick: () => openEdit(row), hidden: !canManage },
+            { label: "Rate & documents", onClick: () => setActiveStaff(row), hidden: !canManage },
             {
               label: "Reactivate",
               onClick: () => setStaffActive.mutate({ id: row.id, active: true }),
@@ -309,7 +313,7 @@ export function StaffPage() {
       <PageHeader
         title="Staff"
         description="Carers and other staff members in your organization."
-        actions={<Button onClick={() => setIsCreateOpen(true)}>Add Staff Member</Button>}
+        actions={canManage ? <Button onClick={() => setIsCreateOpen(true)}>Add Staff Member</Button> : undefined}
       />
 
       <DataTable columns={columns} rows={data?.data ?? []} rowKey={(row) => row.id} isLoading={isLoading} />
@@ -334,7 +338,7 @@ export function StaffPage() {
             <Button variant="secondary" onClick={() => setIsCreateOpen(false)}>
               Cancel
             </Button>
-            <Button form="create-staff-form" type="submit" isLoading={createStaff.isPending}>
+            <Button form="create-staff-form" type="submit" isLoading={createStaff.isPending} disabled={form.roles.length === 0}>
               Add
             </Button>
           </>
@@ -373,20 +377,7 @@ export function StaffPage() {
               onChange={(e) => setForm({ ...form, password: e.target.value })}
             />
           </FormField>
-          <FormField label="Role" htmlFor="staff-role">
-            <Select
-              id="staff-role"
-              required
-              value={form.role}
-              onChange={(e) => setForm({ ...form, role: e.target.value })}
-            >
-              {TENANT_ROLES.map((role) => (
-                <option key={role} value={role}>
-                  {role}
-                </option>
-              ))}
-            </Select>
-          </FormField>
+          <RolePicker idPrefix="staff-role" value={form.roles} onChange={(roles) => setForm({ ...form, roles })} canGive={rolesCanGive} />
           <FormField label="Location" htmlFor="staff-location">
             <LocationSelect id="staff-location" value={form.branch_id} onChange={(branch_id) => setForm({ ...form, branch_id })} />
           </FormField>
@@ -447,7 +438,12 @@ export function StaffPage() {
             <Button variant="secondary" onClick={() => setEditingStaff(null)}>
               Cancel
             </Button>
-            <Button form="edit-staff-form" type="submit" isLoading={updateStaff.isPending || updateRole.isPending}>
+            <Button
+              form="edit-staff-form"
+              type="submit"
+              isLoading={updateStaff.isPending || updateRole.isPending}
+              disabled={Boolean(editingStaff && canChangeRole(editingStaff) && editRoles.length === 0)}
+            >
               Save
             </Button>
           </>
@@ -460,16 +456,7 @@ export function StaffPage() {
             </div>
           )}
           {editingStaff && canChangeRole(editingStaff) && (
-            <FormField label="Role" htmlFor="edit-staff-role">
-              <Select id="edit-staff-role" value={editRole} onChange={(e) => setEditRole(e.target.value)}>
-                {!editRole && <option value="">No role</option>}
-                {roleOptions.map((role) => (
-                  <option key={role} value={role}>
-                    {role}
-                  </option>
-                ))}
-              </Select>
-            </FormField>
+            <RolePicker idPrefix="edit-staff-role" value={editRoles} onChange={setEditRoles} />
           )}
           <FormField label="Location" htmlFor="edit-staff-location">
             <LocationSelect id="edit-staff-location" value={editForm.branch_id} onChange={(branch_id) => setEditForm({ ...editForm, branch_id })} />

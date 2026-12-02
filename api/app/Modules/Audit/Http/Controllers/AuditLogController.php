@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Audit\Http\Resources\AuditLogResource;
 use App\Modules\Audit\Models\AuditLog;
 use App\Modules\Audit\Support\AuditDescriber;
-use App\Modules\Audit\Support\AuditRoles;
+use App\Modules\Identity\Support\RoleAccess;
 use App\Support\Time\TenantClock;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -15,7 +15,7 @@ class AuditLogController extends Controller
 {
     public function index(Request $request)
     {
-        abort_unless($request->user()->hasAnyRole(AuditRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::AUDIT_LOG), 403);
 
         $filters = $request->validate([
             'action' => ['nullable', Rule::in(['created', 'updated', 'deleted'])],
@@ -46,7 +46,7 @@ class AuditLogController extends Controller
     /** One entry in full: who, when, from where, what it was done to, and every field that changed. */
     public function show(Request $request, AuditLog $auditLog)
     {
-        abort_unless($request->user()->hasAnyRole(AuditRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::AUDIT_LOG), 403);
         abort_unless($request->user()->isPlatformAdmin() || $request->user()->tenant_id === $auditLog->tenant_id, 403);
 
         return (new AuditLogResource($auditLog->load('user.roles')))->withDetail();
@@ -55,7 +55,7 @@ class AuditLogController extends Controller
     /** The kinds of record the log covers, for the filter. */
     public function recordTypes(Request $request)
     {
-        abort_unless($request->user()->hasAnyRole(AuditRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::AUDIT_LOG), 403);
 
         return response()->json(['data' => AuditDescriber::recordTypes()]);
     }

@@ -3,6 +3,7 @@
 namespace App\Modules\Organization\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Identity\Support\RoleAccess;
 use App\Modules\Organization\Http\Requests\StoreBranchRequest;
 use App\Modules\Organization\Http\Requests\UpdateBranchRequest;
 use App\Modules\Organization\Http\Resources\BranchResource;
@@ -50,7 +51,8 @@ class BranchController extends Controller
     public function updateStatus(Request $request, Tenant $tenant, Branch $branch)
     {
         abort_unless(
-            $request->user()->isPlatformAdmin() || $request->user()->tenant_id === $tenant->id,
+            $request->user()->isPlatformAdmin()
+                || ($request->user()->tenant_id === $tenant->id && $request->user()->hasAnyRole(RoleAccess::LOCATIONS)),
             403
         );
         abort_unless($branch->tenant_id === $tenant->id, 404);

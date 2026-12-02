@@ -17,21 +17,7 @@ import {
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "../lib/auth-context";
-import {
-  ADMINISTRATION_ROLES,
-  ANALYTICS_ROLES,
-  AUDIT_ROLES,
-  COMPLIANCE_ROLES,
-  FINANCE_ROLES,
-  PAYROLL_ROLES,
-  PLATFORM_ADMIN_ROLES,
-  QUALITY_ROLES,
-  REPORT_ROLES,
-  ROSTERING_ROLES,
-  SAFEGUARDING_ROLES,
-  STAFF_ROLES,
-  TRACKING_ROLES,
-} from "../lib/types";
+import { ACCESS, PLATFORM_ADMIN_ROLES } from "../lib/access";
 import { Logo } from "./Logo";
 
 interface NavItem {
@@ -53,9 +39,9 @@ const NAV_GROUPS: NavGroup[] = [
     label: "Overview",
     icon: Home,
     items: [
-      { to: "/operations-dashboard", label: "Operations Dashboard", roles: ANALYTICS_ROLES },
-      { to: "/today", label: "Today", roles: ANALYTICS_ROLES },
-      { to: "/live-map", label: "Live Map", roles: TRACKING_ROLES },
+      { to: "/operations-dashboard", label: "Operations Dashboard", roles: ACCESS.OPERATIONS_DASHBOARD },
+      { to: "/today", label: "Today", roles: ACCESS.OPERATIONS_DASHBOARD },
+      { to: "/live-map", label: "Live Map", roles: ACCESS.OPERATIONS_DASHBOARD },
       { to: "/my-day", label: "My Day" },
       { to: "/announcements", label: "Announcements" },
     ],
@@ -65,13 +51,13 @@ const NAV_GROUPS: NavGroup[] = [
     label: "Care Management",
     icon: HeartPulse,
     items: [
-      { to: "/service-users", label: "Service Users" },
-      { to: "/schedule", label: "Schedule", roles: ROSTERING_ROLES },
-      { to: "/visits", label: "Visits" },
+      { to: "/service-users", label: "Service Users", roles: ACCESS.SERVICE_USERS },
+      { to: "/schedule", label: "Schedule", roles: ACCESS.SCHEDULING },
+      { to: "/visits", label: "Visits", roles: ACCESS.SCHEDULING },
       { to: "/incidents", label: "Incidents" },
-      { to: "/safeguarding", label: "Safeguarding", roles: SAFEGUARDING_ROLES },
-      { to: "/complaints", label: "Complaints", roles: QUALITY_ROLES },
-      { to: "/assessment-templates", label: "Assessment Templates" },
+      { to: "/safeguarding", label: "Safeguarding", roles: ACCESS.SAFEGUARDING },
+      { to: "/complaints", label: "Complaints", roles: ACCESS.AUDIT_MANAGEMENT },
+      { to: "/assessment-templates", label: "Assessment Templates", roles: ACCESS.SERVICE_USERS },
     ],
   },
   {
@@ -79,12 +65,12 @@ const NAV_GROUPS: NavGroup[] = [
     label: "Workforce",
     icon: Users,
     items: [
-      { to: "/staff", label: "Staff", roles: STAFF_ROLES },
-      { to: "/rostering", label: "Rostering", roles: ROSTERING_ROLES },
+      { to: "/staff", label: "Staff", roles: ACCESS.STAFF_DIRECTORY },
+      { to: "/rostering", label: "Rostering", roles: ACCESS.SCHEDULING },
       { to: "/leave", label: "Leave" },
       { to: "/training", label: "Training" },
-      { to: "/spot-checks", label: "Spot Checks", roles: QUALITY_ROLES },
-      { to: "/payroll", label: "Payroll", roles: PAYROLL_ROLES },
+      { to: "/spot-checks", label: "Spot Checks", roles: ACCESS.AUDIT_MANAGEMENT },
+      { to: "/payroll", label: "Payroll", roles: ACCESS.FINANCE },
     ],
   },
   {
@@ -92,15 +78,15 @@ const NAV_GROUPS: NavGroup[] = [
     label: "Reports",
     icon: FileBarChart,
     items: [
-      { to: "/reports", label: "Reports", roles: REPORT_ROLES },
-      { to: "/audit-log", label: "Audit Log", roles: AUDIT_ROLES },
+      { to: "/reports", label: "Reports", roles: ACCESS.REPORTS },
+      { to: "/audit-log", label: "Audit Log", roles: ACCESS.AUDIT_LOG },
     ],
   },
   {
     key: "finance",
     label: "Finance",
     icon: CreditCard,
-    items: [{ to: "/billing", label: "Billing", roles: FINANCE_ROLES }],
+    items: [{ to: "/billing", label: "Billing", roles: ACCESS.FINANCE }],
   },
   {
     key: "administration",
@@ -108,9 +94,9 @@ const NAV_GROUPS: NavGroup[] = [
     icon: Settings,
     items: [
       { to: "/organizations", label: "Organizations", roles: PLATFORM_ADMIN_ROLES },
-      { to: "/compliance", label: "Compliance", roles: COMPLIANCE_ROLES },
-      { to: "/settings", label: "System Settings", roles: ADMINISTRATION_ROLES },
-      { to: "/roles-permissions", label: "User Roles & Permissions", roles: ADMINISTRATION_ROLES },
+      { to: "/compliance", label: "Compliance", roles: ACCESS.RECRUITMENT_COMPLIANCE },
+      { to: "/settings", label: "System Settings", roles: ACCESS.SETTINGS },
+      { to: "/roles-permissions", label: "User Roles & Permissions", roles: ACCESS.ADMINISTRATION },
     ],
   },
 ];

@@ -7,7 +7,7 @@ use App\Modules\Billing\Http\Requests\GenerateInvoiceRequest;
 use App\Modules\Billing\Http\Requests\UpdateInvoiceRequest;
 use App\Modules\Billing\Http\Resources\InvoiceResource;
 use App\Modules\Billing\Models\Invoice;
-use App\Modules\Billing\Support\FinanceRoles;
+use App\Modules\Identity\Support\RoleAccess;
 use App\Modules\Organization\Models\Tenant;
 use App\Modules\ServiceUsers\Models\ServiceUser;
 use App\Modules\Visits\Models\Visit;
@@ -20,7 +20,7 @@ class InvoiceController extends Controller
 {
     public function index(Request $request)
     {
-        abort_unless($request->user()->hasAnyRole(FinanceRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::FINANCE), 403);
 
         $invoices = Invoice::with(['serviceUser', 'funder'])
             ->when($request->query('service_user_id'), fn ($q, $id) => $q->where('service_user_id', $id))
@@ -34,7 +34,7 @@ class InvoiceController extends Controller
 
     public function generate(GenerateInvoiceRequest $request)
     {
-        abort_unless($request->user()->hasAnyRole(FinanceRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::FINANCE), 403);
 
         $serviceUser = ServiceUser::findOrFail($request->validated('service_user_id'));
         abort_unless($request->user()->ownsTenant($serviceUser->tenant_id), 403);
@@ -111,7 +111,7 @@ class InvoiceController extends Controller
 
     public function show(Request $request, Invoice $invoice)
     {
-        abort_unless($request->user()->hasAnyRole(FinanceRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::FINANCE), 403);
         abort_unless(
             $request->user()->isPlatformAdmin() || $request->user()->tenant_id === $invoice->tenant_id,
             403
@@ -122,7 +122,7 @@ class InvoiceController extends Controller
 
     public function update(UpdateInvoiceRequest $request, Invoice $invoice)
     {
-        abort_unless($request->user()->hasAnyRole(FinanceRoles::ALLOWED), 403);
+        abort_unless($request->user()->hasAnyRole(RoleAccess::FINANCE), 403);
         abort_unless($request->user()->ownsTenant($invoice->tenant_id), 403);
 
         $invoice->update($request->validated());

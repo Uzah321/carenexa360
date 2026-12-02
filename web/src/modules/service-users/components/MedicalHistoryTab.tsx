@@ -17,6 +17,7 @@ import {
   Textarea,
   type Column,
 } from "../../../design-system";
+import { ACCESS } from "../../../lib/access";
 import { apiErrorMessage } from "../../../lib/api-error";
 import { useAuth } from "../../../lib/auth-context";
 import { todayIso } from "../../../lib/dates";
@@ -24,7 +25,6 @@ import { formatDate, tenantSettings } from "../../../lib/preferences";
 import {
   ALLERGY_SEVERITIES,
   ALLERGY_TYPES,
-  MEDICAL_HISTORY_LEAD_ROLES,
   RESUSCITATION_STATUSES,
   SMOKING_STATUSES,
   type AllergySeverity,
@@ -92,7 +92,7 @@ export function MedicalHistoryTab({ serviceUser }: { serviceUser: ServiceUser })
   const [actionError, setActionError] = useState<string | null>(null);
 
   const allEntries = entries ?? [];
-  const isLead = hasAnyRole(MEDICAL_HISTORY_LEAD_ROLES);
+  const isLead = hasAnyRole(ACCESS.CLINICAL_LEADS);
   const gps = (contacts ?? []).filter((c) => c.type === "gp");
 
   async function handleDelete() {

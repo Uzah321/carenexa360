@@ -35,7 +35,7 @@ class CareManagerFinanceAccessTest extends TestCase
 
     public function test_a_care_manager_cannot_run_any_report_with_money_in_it(): void
     {
-        $careManager = $this->userWithRole('Care Manager');
+        $careManager = $this->userWithRole('Operations Management');
 
         foreach (ReportRoles::FINANCE_REPORT_KEYS as $key) {
             $this->actingAs($careManager)
@@ -50,8 +50,8 @@ class CareManagerFinanceAccessTest extends TestCase
 
     public function test_managers_with_finance_access_can_still_run_money_reports(): void
     {
-        $admin = $this->userWithRole('Organization Admin');
-        $branchManager = $this->userWithRole('Branch Manager');
+        $admin = $this->userWithRole('Administrator');
+        $branchManager = $this->userWithRole('Manager');
 
         $this->actingAs($admin)->getJson('/api/v1/reports/generate?key=invoices')->assertOk();
         $this->actingAs($branchManager)->getJson('/api/v1/reports/generate?key=profit_margin')->assertOk();
@@ -59,8 +59,8 @@ class CareManagerFinanceAccessTest extends TestCase
 
     public function test_the_operations_dashboard_hides_money_from_a_care_manager_only(): void
     {
-        $careManager = $this->userWithRole('Care Manager');
-        $branchManager = $this->userWithRole('Branch Manager');
+        $careManager = $this->userWithRole('Operations Management');
+        $branchManager = $this->userWithRole('Manager');
 
         $this->actingAs($careManager)->getJson('/api/v1/operations-dashboard')
             ->assertOk()

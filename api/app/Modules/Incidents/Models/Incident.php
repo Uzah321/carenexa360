@@ -48,9 +48,6 @@ class Incident extends Model
         'safeguarding',
     ];
 
-    /** Who is emailed when a carer flags a concern from a visit. */
-    public const CONCERN_ALERT_ROLES = ['Organization Admin', 'Branch Manager', 'Care Manager'];
-
     public const SEVERITIES = ['low', 'medium', 'high', 'critical'];
 
     public const STATUSES = ['reported', 'investigating', 'corrective_action', 'reviewed', 'closed'];

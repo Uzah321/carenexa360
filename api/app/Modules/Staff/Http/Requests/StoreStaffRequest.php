@@ -2,6 +2,8 @@
 
 namespace App\Modules\Staff\Http\Requests;
 
+use App\Modules\Identity\Support\RoleAccess;
+use App\Modules\Identity\Support\UserRoles;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -9,7 +11,8 @@ class StoreStaffRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return ! $this->user()->isPlatformAdmin();
+        return ! $this->user()->isPlatformAdmin()
+            && $this->user()->hasAnyRole(RoleAccess::STAFF_RECORDS);
     }
 
     public function rules(): array
@@ -18,11 +21,7 @@ class StoreStaffRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8'],
-            'role' => [
-                'required',
-                'string',
-                Rule::exists('roles', 'name')->where('tenant_id', $this->user()->tenant_id),
-            ],
+            ...UserRoles::rules(),
             'branch_id' => [
                 'nullable',
                 'integer',
