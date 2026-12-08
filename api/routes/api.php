@@ -72,6 +72,8 @@ Route::prefix('v1')->group(function () {
         Route::prefix('family-portal')->group(function () {
             Route::get('/', [FamilyPortalController::class, 'index']);
             Route::get('/{serviceUser}', [FamilyPortalController::class, 'show']);
+            Route::get('/{serviceUser}/documents/{document}/download', [FamilyPortalController::class, 'downloadDocument']);
+            Route::post('/{serviceUser}/concerns', [FamilyPortalController::class, 'storeConcern'])->middleware('throttle:10,60');
         });
 
         Route::middleware(['staff-only'])->group(function () {

@@ -1012,24 +1012,6 @@ export interface Announcement {
   created_at: string;
 }
 
-export interface FamilyPortalIncident {
-  id: number;
-  type: string;
-  severity: string;
-  description: string;
-  status: string;
-  created_at: string;
-}
-
-export interface FamilyPortalDetail {
-  service_user: ServiceUser;
-  care_plan: CarePlan | null;
-  upcoming_visits: Visit[];
-  recent_visits: Visit[];
-  documents: CareDocument[];
-  incidents: FamilyPortalIncident[];
-}
-
 export const COMPLIANCE_REQUIREMENT_STATUSES = ["pending", "compliant", "non_compliant"] as const;
 export type ComplianceRequirementStatus = (typeof COMPLIANCE_REQUIREMENT_STATUSES)[number];
 
