@@ -378,4 +378,63 @@ class VisitTest extends TestCase
 
         Notification::assertNothingSent();
     }
+
+    public function test_the_schedule_returns_every_visit_in_the_range_without_paging(): void
+    {
+        ['tenant' => $tenant, 'admin' => $admin, 'serviceUser' => $serviceUser] = $this->makeTenantWithCarer();
+
+        // More than index()'s 100-per-page ceiling, all on the one day.
+        foreach (range(0, 119) as $i) {
+            \App\Modules\Visits\Models\Visit::create([
+                'tenant_id' => $tenant->id,
+                'service_user_id' => $serviceUser->id,
+                'visit_date' => '2026-12-02',
+                'start_time' => sprintf('%02d:%02d', intdiv($i * 10, 60) + 1, ($i * 10) % 60),
+                'end_time' => sprintf('%02d:%02d', intdiv($i * 10 + 10, 60) + 1, ($i * 10 + 10) % 60),
+            ]);
+        }
+        foreach (['2026-12-01', '2026-12-08'] as $outside) {
+            \App\Modules\Visits\Models\Visit::create([
+                'tenant_id' => $tenant->id,
+                'service_user_id' => $serviceUser->id,
+                'visit_date' => $outside,
+                'start_time' => '09:00',
+                'end_time' => '10:00',
+            ]);
+        }
+
+        $this->actingAs($admin)
+            ->getJson('/api/v1/visits/schedule?from=2026-12-02&to=2026-12-02')
+            ->assertOk()
+            ->assertJsonCount(120, 'data')
+            ->assertJsonPath('data.0.start_time', '01:00');
+
+        $this->actingAs($admin)
+            ->getJson('/api/v1/visits/schedule?from=2026-12-02&to=2026-12-08')
+            ->assertOk()
+            ->assertJsonCount(121, 'data');
+    }
+
+    public function test_the_schedule_is_for_scheduling_roles_only_and_at_most_two_weeks(): void
+    {
+        ['tenant' => $tenant, 'admin' => $admin, 'carer' => $carer] = $this->makeTenantWithCarer();
+        $this->assignRole($carer, $tenant, 'Carer / Domestic');
+
+        $this->actingAs($carer)
+            ->getJson('/api/v1/visits/schedule?from=2026-12-02&to=2026-12-02')
+            ->assertForbidden();
+
+        $this->actingAs($admin)
+            ->getJson('/api/v1/visits/schedule?from=2026-12-01&to=2026-12-15')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('to');
+
+        $this->actingAs($admin)
+            ->getJson('/api/v1/visits/schedule?from=2026-12-08&to=2026-12-01')
+            ->assertUnprocessable();
+
+        $this->actingAs($admin)
+            ->getJson('/api/v1/visits/schedule?from=2026-12-01&to=2026-12-14')
+            ->assertOk();
+    }
 }

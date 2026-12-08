@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "../../lib/api-client";
 import type { Paginated, RouteStop, Visit, VisitPriority } from "../../lib/types";
 
@@ -120,22 +120,66 @@ export function useCancelVisit() {
   });
 }
 
+/**
+ * Every visit from `from` to `to` (inclusive, at most 14 days), unpaginated —
+ * the Schedule draws a whole day or week and must never drop the tail of a
+ * busy one. The previous range stays on screen while the next one loads.
+ */
+export function useScheduleVisits(from: string, to: string) {
+  return useQuery({
+    queryKey: ["visits", "schedule", from, to],
+    queryFn: async () => {
+      const { data } = await apiClient.get<{ data: Visit[] }>("/visits/schedule", { params: { from, to } });
+      return data.data;
+    },
+    placeholderData: keepPreviousData,
+    // Statuses change as carers check in and out through the day.
+    refetchInterval: 60_000,
+  });
+}
+
+export interface RescheduleVisitInput {
+  id: number;
+  carer_id?: number | null;
+  visit_date?: string;
+  start_time?: string;
+  end_time?: string;
+  /** Display only: the new carer's name for the instant on-screen move. Not sent. */
+  carer_name?: string | null;
+}
+
+/**
+ * Moves, resizes or reassigns a visit. The schedule shows the change straight
+ * away and puts it back if the server refuses it (a clash, say), rather than
+ * the block snapping back to where it was until the refetch lands.
+ */
 export function useRescheduleVisit() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({
-      id,
-      ...input
-    }: {
-      id: number;
-      carer_id?: number | null;
-      start_time?: string;
-      end_time?: string;
-    }) => {
+    mutationFn: async ({ id, carer_name: _display, ...input }: RescheduleVisitInput) => {
       const { data } = await apiClient.patch<{ data: Visit }>(`/visits/${id}`, input);
       return data.data;
     },
-    onSuccess: () => {
+    onMutate: async ({ id, carer_name, ...patch }) => {
+      await queryClient.cancelQueries({ queryKey: ["visits", "schedule"] });
+      const snapshots = queryClient.getQueriesData<Visit[]>({ queryKey: ["visits", "schedule"] });
+      queryClient.setQueriesData<Visit[]>({ queryKey: ["visits", "schedule"] }, (old) =>
+        old?.map((visit) =>
+          visit.id === id
+            ? {
+                ...visit,
+                ...patch,
+                ...("carer_id" in patch ? { carer_name: patch.carer_id ? (carer_name ?? visit.carer_name) : null } : {}),
+              }
+            : visit,
+        ),
+      );
+      return { snapshots };
+    },
+    onError: (_error, _input, context) => {
+      context?.snapshots.forEach(([key, data]) => queryClient.setQueryData(key, data));
+    },
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ["visits"] });
     },
   });

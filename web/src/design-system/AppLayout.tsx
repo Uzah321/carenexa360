@@ -110,6 +110,13 @@ interface FlyoutAnchor {
   left: number;
 }
 
+/**
+ * Pages that need the whole screen rather than the usual reading width: the
+ * schedule's timeline is wider than any screen, so a narrow page only adds
+ * scrolling.
+ */
+const FULL_WIDTH_ROUTES = ["/schedule"];
+
 function isItemActive(pathname: string, to: string) {
   return pathname === to || pathname.startsWith(`${to}/`);
 }
@@ -457,7 +464,15 @@ export function AppLayout({ children }: { children: ReactNode }) {
         })()}
 
       <main className="flex-1 overflow-y-auto pt-14 lg:pt-0 print:overflow-visible print:pt-0">
-        <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 print:max-w-none print:px-0 print:py-0">{children}</div>
+        <div
+          className={`${
+            FULL_WIDTH_ROUTES.includes(pathname)
+              ? "px-3 py-3 sm:px-4 sm:py-4"
+              : "mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8"
+          } print:max-w-none print:px-0 print:py-0`}
+        >
+          {children}
+        </div>
       </main>
     </div>
   );

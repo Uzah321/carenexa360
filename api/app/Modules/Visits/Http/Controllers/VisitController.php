@@ -12,6 +12,7 @@ use App\Modules\Visits\Http\Resources\VisitResource;
 use App\Modules\Visits\Models\Visit;
 use App\Modules\Visits\Support\VisitAssignmentNotifier;
 use App\Support\Scheduling\ScheduleOverlap;
+use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
@@ -47,6 +48,43 @@ class VisitController extends Controller
             ->orderBy('visit_date')
             ->orderBy('start_time')
             ->paginate(max(1, min((int) $request->query('per_page', 20), 100)));
+
+        return VisitResource::collection($visits);
+    }
+
+    /** The longest stretch the schedule can ask for in one go: its week view. */
+    public const SCHEDULE_MAX_DAYS = 14;
+
+    /**
+     * Every visit between two dates, unpaginated, for the Schedule. index()
+     * pages at 100 at most, and the Schedule draws a whole day (or week) at
+     * once: on a busy day anything past the hundredth visit was quietly
+     * missing from the roster. The range is capped instead of the row count.
+     */
+    public function schedule(Request $request)
+    {
+        abort_unless($request->user()->hasAnyRole(RoleAccess::SCHEDULING), 403);
+
+        $validated = $request->validate([
+            'from' => ['required', 'date_format:Y-m-d'],
+            'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
+        ]);
+
+        $from = Carbon::parse($validated['from']);
+        $to = Carbon::parse($validated['to']);
+
+        if ($from->diffInDays($to) >= self::SCHEDULE_MAX_DAYS) {
+            throw ValidationException::withMessages([
+                'to' => ['The schedule can show at most '.self::SCHEDULE_MAX_DAYS.' days at a time.'],
+            ]);
+        }
+
+        $visits = Visit::with(self::RELATIONS)
+            ->whereBetween('visit_date', [$from->toDateString(), $to->toDateString()])
+            ->orderBy('visit_date')
+            ->orderBy('start_time')
+            ->orderBy('id')
+            ->get();
 
         return VisitResource::collection($visits);
     }

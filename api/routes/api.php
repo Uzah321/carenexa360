@@ -281,6 +281,8 @@ Route::prefix('v1')->group(function () {
             Route::prefix('visits')->group(function () {
                 Route::get('/', [VisitController::class, 'index']);
                 Route::post('/', [VisitController::class, 'store']);
+                // Static path, so it must come before /{visit}.
+                Route::get('/schedule', [VisitController::class, 'schedule']);
                 Route::get('/{visit}', [VisitController::class, 'show']);
                 Route::patch('/{visit}', [VisitController::class, 'update']);
                 Route::post('/{visit}/cancel', [VisitCancellationController::class, 'store']);

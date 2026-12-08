@@ -60,7 +60,10 @@ export function AssignTaskModal({
 }) {
   const [fields, setFields] = useState(() => defaultTaskFields(date));
   const [error, setError] = useState<string | null>(null);
-  const { data: serviceUsers } = useServiceUsers(1);
+  // Every active client, not the API's default first page of 15: a client
+  // further down the alphabet couldn't be picked, and one pre-selected by a
+  // drop onto their row had no option to show.
+  const { data: serviceUsers } = useServiceUsers(1, { status: "active", perPage: 200 });
   const createVisit = useCreateVisit();
 
   useEffect(() => {
