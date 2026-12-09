@@ -522,7 +522,7 @@ export function DayView(props: DayViewProps) {
               ))}
               {isToday && (
                 <div
-                  className="absolute top-1 z-10 -translate-x-1/2 rounded-full bg-coral px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-white shadow-sm"
+                  className="absolute top-1 z-10 -translate-x-1/2 rounded-lg bg-coral px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-white shadow-sm"
                   style={{ left: nowMinutes * pxPerMinute }}
                   title="Now"
                 >
@@ -587,13 +587,13 @@ export function DayView(props: DayViewProps) {
                       }}
                       style={{ touchAction: "none" }}
                       title={`${chip.name}: ${chip.load} visit${chip.load === 1 ? "" : "s"} that day. Drag onto a client or a visit, or click to book a visit.`}
-                      className={`flex cursor-grab items-center gap-1.5 rounded-full border bg-white py-1 pl-3 pr-1.5 text-xs font-medium text-ink shadow-sm transition-colors duration-150 hover:border-teal hover:text-teal active:cursor-grabbing ${
+                      className={`flex cursor-grab items-center gap-1.5 rounded-lg border bg-white py-1 pl-3 pr-1.5 text-xs font-medium text-ink shadow-sm transition-colors duration-150 hover:border-teal hover:text-teal active:cursor-grabbing ${
                         chipDrag?.chip.user_id === chip.user_id ? "border-teal opacity-40" : "border-line"
                       }`}
                     >
                       {chip.name}
                       <span
-                        className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${
+                        className={`rounded-lg px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${
                           chip.load === 0 ? "bg-paper text-inksoft" : "bg-tealtint text-teal"
                         }`}
                       >
@@ -671,11 +671,11 @@ export function DayView(props: DayViewProps) {
         // inside a scroll container drifts with it in some mobile browsers.
         createPortal(
           <div
-            className="pointer-events-none fixed z-[100] flex items-center gap-1.5 rounded-full border border-teal bg-white py-1 pl-3 pr-2 text-xs font-medium text-ink shadow-lg"
+            className="pointer-events-none fixed z-[100] flex items-center gap-1.5 rounded-lg border border-teal bg-white py-1 pl-3 pr-2 text-xs font-medium text-ink shadow-lg"
             style={{ left: chipDrag.x + 12, top: chipDrag.y + 12 }}
           >
             {chipDrag.chip.name}
-            <span className="rounded-full bg-tealtint px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-teal">
+            <span className="rounded-lg bg-tealtint px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-teal">
               Drop on a visit or open time
             </span>
           </div>,

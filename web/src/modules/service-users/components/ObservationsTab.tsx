@@ -235,7 +235,7 @@ export function ObservationsTab({ serviceUserId }: { serviceUserId: number }) {
             </Select>
           </FormField>
         </div>
-        <div className="mb-6 rounded-xl border border-line p-4">
+        <div className="mb-6 rounded-lg border border-line p-4">
           <ObservationTrendChart
             observations={readingsForType}
             type={selectedType}

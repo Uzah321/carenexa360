@@ -459,7 +459,7 @@ export function SchedulePage() {
 
       <div
         ref={shellRef}
-        className="flex min-h-[480px] flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-sm"
+        className="flex min-h-[480px] flex-col overflow-hidden rounded-lg border border-line bg-white shadow-sm"
         style={{ height: shellHeight ?? undefined }}
       >
         {visitsQuery.isError ? (

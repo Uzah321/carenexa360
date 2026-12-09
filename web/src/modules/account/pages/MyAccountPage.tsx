@@ -98,7 +98,7 @@ function EnableTwoFactorModal({ onClose }: { onClose: () => void }) {
             <div className="mb-3 flex h-48 items-center justify-center text-sm text-inksoft">Generating…</div>
           )}
           {secret && (
-            <p className="mb-4 break-all rounded-xl bg-paper px-3 py-2 text-center font-mono text-xs text-inksoft">
+            <p className="mb-4 break-all rounded-lg bg-paper px-3 py-2 text-center font-mono text-xs text-inksoft">
               {secret}
             </p>
           )}
@@ -215,7 +215,7 @@ export function MyAccountPage() {
         <Card>
           <CardHeader>Security</CardHeader>
           <CardBody>
-            <div className="flex items-center justify-between rounded-xl bg-paper p-4">
+            <div className="flex items-center justify-between rounded-lg bg-paper p-4">
               <div className="flex items-center gap-3">
                 {user.mfa_enabled ? (
                   <ShieldCheck className="h-8 w-8 text-lime" />

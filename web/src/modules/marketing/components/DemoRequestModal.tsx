@@ -75,7 +75,7 @@ export function DemoRequestModal({ isOpen, onClose }: { isOpen: boolean; onClose
             schedules, care plans, and more) and explore it yourself. It's a separate sandbox environment, kept
             apart from real customer data, so there's nothing to break:
           </p>
-          <dl className="mt-3 space-y-1 rounded-xl bg-paper p-4 text-sm">
+          <dl className="mt-3 space-y-1 rounded-lg bg-paper p-4 text-sm">
             <div className="flex justify-between gap-4">
               <dt className="text-inksoft">Email</dt>
               <dd className="font-mono font-medium text-ink">{createDemoRequest.data?.demo_login.email}</dd>
@@ -90,7 +90,7 @@ export function DemoRequestModal({ isOpen, onClose }: { isOpen: boolean; onClose
               actually navigates the browser there. */}
           <a
             href={createDemoRequest.data?.demo_login.url ?? "https://demo.carenexa360.co.uk/login"}
-            className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-teal px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors duration-150 hover:bg-teal/90"
+            className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-teal px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors duration-150 hover:bg-teal/90"
           >
             Log In to the Demo →
           </a>

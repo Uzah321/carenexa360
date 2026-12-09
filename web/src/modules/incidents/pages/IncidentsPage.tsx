@@ -155,7 +155,7 @@ export function IncidentsPage() {
           {row.visit_id && (
             <Link
               to={`/visits/${row.visit_id}`}
-              className="ml-1.5 rounded-full bg-tealtint px-1.5 py-0.5 text-[10px] font-semibold text-teal hover:bg-tealtint/80"
+              className="ml-1.5 rounded-lg bg-tealtint px-1.5 py-0.5 text-[10px] font-semibold text-teal hover:bg-tealtint/80"
               title="Flagged by a carer during this visit"
             >
               From visit
@@ -196,7 +196,7 @@ export function IncidentsPage() {
 
   return (
     <div>
-      <div className="mb-6 rounded-2xl border border-line bg-white px-5 py-4">
+      <div className="mb-6 rounded-lg border border-line bg-white px-5 py-4">
         <div className="flex items-start justify-between">
           <div>
             <h1 className="text-2xl font-extrabold tracking-tight text-ink">Incidents</h1>

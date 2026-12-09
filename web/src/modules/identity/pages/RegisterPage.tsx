@@ -101,7 +101,7 @@ export function RegisterPage() {
             <Logo />
           </Link>
 
-          <span className="mt-8 inline-flex w-fit items-center gap-1.5 rounded-full border border-teal/30 bg-tealtint px-3 py-1 text-xs font-semibold uppercase tracking-wide text-teal">
+          <span className="mt-8 inline-flex w-fit items-center gap-1.5 rounded-lg border border-teal/30 bg-tealtint px-3 py-1 text-xs font-semibold uppercase tracking-wide text-teal">
             <span className="h-1.5 w-1.5 rounded-full bg-teal" />
             Multi-Tenant Care Management Platform
           </span>
@@ -126,7 +126,7 @@ export function RegisterPage() {
             </Link>
           </div>
 
-          <div className="rounded-2xl border border-line bg-white p-8 shadow-xl animate-panel-in">
+          <div className="rounded-lg border border-line bg-white p-8 shadow-xl animate-panel-in">
             <div className="hidden justify-center lg:flex">
               <Logo />
             </div>

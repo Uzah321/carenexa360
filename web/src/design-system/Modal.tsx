@@ -19,7 +19,7 @@ export function Modal({ isOpen, onClose, title, children, footer }: ModalProps) 
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
-        className="animate-panel-in flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-xl"
+        className="animate-panel-in flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-lg border border-line bg-white shadow-xl"
       >
         <div className="flex shrink-0 items-center justify-between border-b border-line px-5 py-3">
           <h2 id="modal-title" className="font-display text-base font-semibold text-ink">

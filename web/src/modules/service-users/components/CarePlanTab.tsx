@@ -336,7 +336,7 @@ function OverviewTab({
       {sections.map((section) => (
         <div
           key={section.id}
-          className="flex w-full items-center justify-between gap-3 rounded-2xl border border-line bg-white px-4 py-3 transition-colors duration-150 hover:border-teal hover:bg-tealtint"
+          className="flex w-full items-center justify-between gap-3 rounded-lg border border-line bg-white px-4 py-3 transition-colors duration-150 hover:border-teal hover:bg-tealtint"
         >
           <button type="button" onClick={() => onSelectArea(section.area)} className="min-w-0 flex-1 text-left">
             <p className="font-semibold text-ink">{areaLabel(section.area)}</p>
@@ -373,7 +373,7 @@ function AreaRiskLevels({ sections }: { sections: CarePlanSection[] }) {
   return (
     <div>
       <h3 className="mb-2 mt-2 text-sm font-semibold text-ink">Care plan area risk levels</h3>
-      <div className="overflow-x-auto rounded-2xl border border-line bg-white">
+      <div className="overflow-x-auto rounded-lg border border-line bg-white">
       <table className="min-w-full divide-y divide-line">
         <thead className="bg-paper">
           <tr>
@@ -406,7 +406,7 @@ function GoalsTab({ sections }: { sections: CarePlanSection[] }) {
   return (
     <div className="space-y-2">
       {sections.map((section) => (
-        <div key={section.id} className="rounded-2xl border border-line bg-white px-4 py-3">
+        <div key={section.id} className="rounded-lg border border-line bg-white px-4 py-3">
           <p className="text-xs font-semibold uppercase tracking-wide text-inksoft">{areaLabel(section.area)}</p>
           <p className="mt-1 text-sm text-ink">{section.goal}</p>
         </div>
@@ -667,7 +667,7 @@ export function CarePlanTab({ serviceUserId, serviceUser }: { serviceUserId: num
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-white px-4 py-3">
         <div className="flex items-center gap-3">
           <StatusBadge label="Active" tone="success" />
           <span className="text-sm font-medium text-ink">Version {activePlan.version}</span>
@@ -786,7 +786,7 @@ export function CarePlanTab({ serviceUserId, serviceUser }: { serviceUserId: num
             </p>
           )}
           {sections.map((section, index) => (
-            <div key={index} className="mb-4 rounded-xl border border-line p-3">
+            <div key={index} className="mb-4 rounded-lg border border-line p-3">
               <SectionFormFields
                 value={section}
                 onChange={(patch) => updateSection(index, patch)}

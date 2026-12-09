@@ -165,7 +165,7 @@ export function CareNotesTab({ serviceUserId }: { serviceUserId: number }) {
                 </Button>
               )}
               {(!canRecordInBrowser || micError) && !isRecording && (
-                <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-paper">
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-paper">
                   Upload an audio file
                   <input
                     type="file"
@@ -212,7 +212,7 @@ export function CareNotesTab({ serviceUserId }: { serviceUserId: number }) {
               {(notes ?? []).map((note) => {
                 const canDelete = note.author_id === user?.id || hasAnyRole(ACCESS.CARE_LEADS);
                 return (
-                  <li key={note.id} className="rounded-xl border border-line p-3">
+                  <li key={note.id} className="rounded-lg border border-line p-3">
                     <div className="mb-2 flex items-start justify-between gap-3">
                       <div>
                         <p className="text-sm font-medium text-ink">{note.author_name ?? "Unknown"}</p>

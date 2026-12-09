@@ -160,7 +160,7 @@ export function VisitsPage() {
         <>
           {row.carer_name ?? "Unassigned"}
           {(row.carers_required ?? 1) > 1 && (
-            <span className="ml-1.5 rounded-full bg-paper px-1.5 py-0.5 text-[10px] font-semibold text-inksoft" title="Double-up call">
+            <span className="ml-1.5 rounded-lg bg-paper px-1.5 py-0.5 text-[10px] font-semibold text-inksoft" title="Double-up call">
               {row.slot ?? 1}/{row.carers_required}
             </span>
           )}
@@ -203,7 +203,7 @@ export function VisitsPage() {
 
   return (
     <div>
-      <div className="mb-6 rounded-2xl border border-line bg-white px-5 py-4">
+      <div className="mb-6 rounded-lg border border-line bg-white px-5 py-4">
         <div className="flex items-start justify-between">
           <div>
             <h1 className="text-2xl font-extrabold tracking-tight text-ink">Visits</h1>
@@ -381,7 +381,7 @@ export function VisitsPage() {
             />
           </div>
           {repeats && (
-            <div className="mb-4 rounded-xl border border-line p-3">
+            <div className="mb-4 rounded-lg border border-line p-3">
               <div className="mb-2 flex flex-wrap gap-2">
                 {WEEKDAY_LABELS.map((label, index) => (
                   <button
@@ -392,7 +392,7 @@ export function VisitsPage() {
                         prev.includes(index) ? prev.filter((d) => d !== index) : [...prev, index],
                       )
                     }
-                    className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors duration-150 ${
+                    className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors duration-150 ${
                       weekdays.includes(index)
                         ? "border-teal bg-tealtint text-teal"
                         : "border-line text-inksoft"

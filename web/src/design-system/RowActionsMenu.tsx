@@ -46,7 +46,7 @@ export function RowActionsMenu({ actions, label = "Actions" }: { actions: RowAct
         aria-haspopup="menu"
         aria-expanded={isOpen}
         onClick={() => setIsOpen((prev) => !prev)}
-        className="flex h-8 w-8 items-center justify-center rounded-full text-inksoft transition-colors duration-150 hover:bg-paper hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
+        className="flex h-8 w-8 items-center justify-center rounded-lg text-inksoft transition-colors duration-150 hover:bg-paper hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
       >
         <MoreVertical className="h-4 w-4" aria-hidden />
       </button>
@@ -54,7 +54,7 @@ export function RowActionsMenu({ actions, label = "Actions" }: { actions: RowAct
       {isOpen && (
         <div
           role="menu"
-          className="animate-fade-in absolute right-0 z-20 mt-1 w-48 overflow-hidden rounded-xl border border-line bg-white py-1 shadow-lg"
+          className="animate-fade-in absolute right-0 z-20 mt-1 w-48 overflow-hidden rounded-lg border border-line bg-white py-1 shadow-lg"
         >
           {visibleActions.map((action) => (
             <button

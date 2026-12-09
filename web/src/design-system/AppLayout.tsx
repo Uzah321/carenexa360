@@ -242,7 +242,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
           type="button"
           onClick={() => setExpandedKey((prev) => (prev === group.key ? null : group.key))}
           aria-expanded={isExpanded}
-          className="flex w-full items-center gap-2.5 rounded-full px-3 py-2.5 text-left font-semibold text-ink transition-colors duration-150 hover:bg-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-1"
+          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left font-semibold text-ink transition-colors duration-150 hover:bg-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-1"
         >
           <Icon className="h-4 w-4 shrink-0 text-inksoft" aria-hidden />
           <span className="flex-1">{group.label}</span>
@@ -260,7 +260,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 key={item.to}
                 to={item.to}
                 className={({ isActive }) =>
-                  `rounded-full px-3 py-2 text-left font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-1 ${
+                  `rounded-lg px-3 py-2 text-left font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-1 ${
                     isActive ? "bg-tealtint font-semibold text-teal" : "text-inksoft hover:bg-paper hover:text-ink"
                   }`
                 }
@@ -288,7 +288,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             to="/account"
             title="My Account"
             aria-label="My Account"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-teal transition-colors duration-150 hover:bg-tealtint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-teal transition-colors duration-150 hover:bg-tealtint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
           >
             <UserCog className="h-4 w-4" aria-hidden />
           </Link>
@@ -297,7 +297,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             onClick={() => void logout()}
             title="Sign out"
             aria-label="Sign out"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-teal transition-colors duration-150 hover:bg-tealtint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-teal transition-colors duration-150 hover:bg-tealtint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
           >
             <LogOut className="h-4 w-4" aria-hidden />
           </button>
@@ -352,7 +352,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             }}
             aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
             title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-inksoft transition-colors duration-150 hover:bg-paper hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-inksoft transition-colors duration-150 hover:bg-paper hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
           >
             {isCollapsed ? <ChevronRight className="h-4 w-4" aria-hidden /> : <ChevronLeft className="h-4 w-4" aria-hidden />}
           </button>
@@ -379,7 +379,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                   aria-expanded={isFlyoutOpen}
                   aria-label={group.label}
                   title={group.label}
-                  className={`mx-auto flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-1 ${
+                  className={`mx-auto flex h-10 w-10 items-center justify-center rounded-lg transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-1 ${
                     isActiveGroup ? "bg-tealtint text-teal" : "text-inksoft hover:bg-paper hover:text-ink"
                   }`}
                 >
@@ -391,7 +391,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             return renderAccordionGroup(group);
           })}
         </nav>
-        <div className={`mt-4 rounded-2xl bg-paper ring-1 ring-black/5 ${isCollapsed ? "flex flex-col items-center gap-2 p-2" : "p-3"}`}>
+        <div className={`mt-4 rounded-lg bg-paper ring-1 ring-black/5 ${isCollapsed ? "flex flex-col items-center gap-2 p-2" : "p-3"}`}>
           {renderProfileBlock(isCollapsed)}
         </div>
       </aside>
@@ -402,7 +402,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
           type="button"
           onClick={() => setIsMobileNavOpen(true)}
           aria-label="Open menu"
-          className="flex h-9 w-9 items-center justify-center rounded-full text-inksoft transition-colors duration-150 hover:bg-paper hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
+          className="flex h-9 w-9 items-center justify-center rounded-lg text-inksoft transition-colors duration-150 hover:bg-paper hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
         >
           <Menu className="h-5 w-5" aria-hidden />
         </button>
@@ -420,13 +420,13 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={() => setIsMobileNavOpen(false)}
                 aria-label="Close menu"
-                className="flex h-8 w-8 items-center justify-center rounded-full text-inksoft transition-colors duration-150 hover:bg-paper hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-inksoft transition-colors duration-150 hover:bg-paper hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
               >
                 <X className="h-4 w-4" aria-hidden />
               </button>
             </div>
             <nav className="flex-1 space-y-1 text-sm">{visibleGroups.map((group) => renderAccordionGroup(group))}</nav>
-            <div className="mt-4 rounded-2xl bg-paper p-3 ring-1 ring-black/5">{renderProfileBlock(false)}</div>
+            <div className="mt-4 rounded-lg bg-paper p-3 ring-1 ring-black/5">{renderProfileBlock(false)}</div>
           </aside>
         </>
       )}
@@ -439,7 +439,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             <>
               <div className="fixed inset-0 z-40" onClick={() => setFlyout(null)} />
               <div
-                className="fixed z-50 w-56 rounded-xl border border-line bg-white p-2 shadow-lg"
+                className="fixed z-50 w-56 rounded-lg border border-line bg-white p-2 shadow-lg"
                 style={{ top: flyout.top, left: flyout.left }}
               >
                 <p className="px-2 py-1 text-xs font-semibold tracking-wide text-inksoft uppercase">{group.label}</p>

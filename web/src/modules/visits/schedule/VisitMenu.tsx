@@ -119,7 +119,7 @@ export function VisitMenu({
       role="menu"
       aria-label={`Options for ${visit.service_user_name ?? "this visit"}`}
       onKeyDown={handleKeyDown}
-      className="animate-fade-in fixed z-[90] w-64 rounded-xl border border-line bg-white p-1.5 shadow-xl"
+      className="animate-fade-in fixed z-[90] w-64 rounded-lg border border-line bg-white p-1.5 shadow-xl"
       style={position}
     >
       <div className="border-b border-line px-2.5 pb-2 pt-1">

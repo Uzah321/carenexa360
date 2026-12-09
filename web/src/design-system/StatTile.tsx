@@ -21,7 +21,7 @@ export function StatTile({
   tone: StatTileTone;
 }) {
   return (
-    <div className={`rounded-2xl p-4 ${TONE_CLASSES[tone]}`}>
+    <div className={`rounded-lg p-4 ${TONE_CLASSES[tone]}`}>
       <div className="text-xs font-semibold uppercase tracking-wide">{label}</div>
       <div className="mt-1 text-3xl font-extrabold">{value}</div>
       {description && <div className="mt-1 text-xs opacity-80">{description}</div>}

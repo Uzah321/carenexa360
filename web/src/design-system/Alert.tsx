@@ -17,7 +17,7 @@ const TONE_CLASSES: Record<Tone, string> = {
 
 export function Alert({ tone = "info", title, children }: AlertProps) {
   return (
-    <div className={`rounded-xl p-4 text-sm ring-1 ring-inset ${TONE_CLASSES[tone]}`}>
+    <div className={`rounded-lg p-4 text-sm ring-1 ring-inset ${TONE_CLASSES[tone]}`}>
       {title && <p className="mb-1 font-medium">{title}</p>}
       <div>{children}</div>
     </div>

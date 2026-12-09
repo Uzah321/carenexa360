@@ -91,7 +91,7 @@ export function EditVisitModal({ visit, onClose }: { visit: Visit | null; onClos
           </div>
         )}
         {carersRequired > 1 && (
-          <p className="mb-4 rounded-xl bg-paper px-3 py-2 text-xs text-inksoft">
+          <p className="mb-4 rounded-lg bg-paper px-3 py-2 text-xs text-inksoft">
             Place {visit?.slot ?? 1} of {carersRequired} on a double-up call
             {(visit?.co_carers ?? []).length > 0 &&
               ` with ${(visit?.co_carers ?? []).map((c) => c.carer_name ?? "an unassigned place").join(", ")}`}
@@ -99,7 +99,7 @@ export function EditVisitModal({ visit, onClose }: { visit: Visit | null; onClos
           </p>
         )}
         {visit?.status === "cancelled" && (
-          <p className="mb-4 rounded-xl bg-paper px-3 py-2 text-xs text-inksoft">
+          <p className="mb-4 rounded-lg bg-paper px-3 py-2 text-xs text-inksoft">
             Cancelled: {visit.cancellation_reason ?? "no reason recorded"} ·{" "}
             {visit.cancellation_charge_percent ? `charged ${visit.cancellation_charge_percent}%` : "no charge"}. Set the
             status back to Scheduled to reinstate it.

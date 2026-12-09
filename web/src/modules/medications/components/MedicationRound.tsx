@@ -24,7 +24,7 @@ export function MedicationRound({ medications, onRecord }: MedicationRoundProps)
     <ol className="space-y-4">
       {slots.map((slot) => (
         <li key={slot.time} className="flex gap-3">
-          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-skytint text-sky">
+          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-skytint text-sky">
             <Pill className="h-4 w-4" aria-hidden />
           </div>
           <div className="min-w-0 flex-1">
@@ -32,7 +32,7 @@ export function MedicationRound({ medications, onRecord }: MedicationRoundProps)
               <Clock className="h-4 w-4" aria-hidden />
               Medication(s) due at {slot.time}
             </h4>
-            <ul className="mt-2 divide-y divide-line rounded-xl border border-line">
+            <ul className="mt-2 divide-y divide-line rounded-lg border border-line">
               {slot.doses.map(({ medication, record }) => (
                 <li
                   key={medication.id}

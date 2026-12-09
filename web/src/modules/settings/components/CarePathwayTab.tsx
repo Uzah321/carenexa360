@@ -51,7 +51,7 @@ function CarePathwayForm({
           {["Referral", ...FIELDS.map((f) => f.stage)].map((stage, i) => (
             <li key={stage} className="flex items-center gap-2">
               {i > 0 && <ArrowRight className="h-3.5 w-3.5" aria-hidden />}
-              <span className="rounded-full bg-tealtint px-2.5 py-1 text-teal">{stage}</span>
+              <span className="rounded-lg bg-tealtint px-2.5 py-1 text-teal">{stage}</span>
             </li>
           ))}
         </ol>

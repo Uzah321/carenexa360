@@ -165,7 +165,7 @@ export function ComplaintsPage() {
 
   return (
     <div>
-      <div className="mb-6 rounded-2xl border border-line bg-white px-5 py-4">
+      <div className="mb-6 rounded-lg border border-line bg-white px-5 py-4">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h1 className="text-2xl font-extrabold tracking-tight text-ink">Complaints</h1>

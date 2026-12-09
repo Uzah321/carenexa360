@@ -150,7 +150,7 @@ function RiskAssessmentCard({
           <Field label="Further action required" value={ra.further_actions} />
         </div>
         {ra.contingency_plan_required && (
-          <div className="mt-5 rounded-xl border border-amber/30 bg-ambertint/40 p-3">
+          <div className="mt-5 rounded-lg border border-amber/30 bg-ambertint/40 p-3">
             <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-amber">Safety / contingency plan</h4>
             {ra.contingency_plan ? <RichTextView value={ra.contingency_plan} /> : <p className="text-sm text-inksoft">Required — not yet written.</p>}
           </div>

@@ -111,7 +111,7 @@ export function AssessmentTemplatesPage() {
 
                 <div className="mb-2 mt-4 text-sm font-semibold text-ink">Fields</div>
                 {fields.map((field, index) => (
-                  <div key={index} className="mb-3 grid grid-cols-12 items-end gap-2 rounded-xl border border-line p-2">
+                  <div key={index} className="mb-3 grid grid-cols-12 items-end gap-2 rounded-lg border border-line p-2">
                     <div className="col-span-3">
                       <FormField label="Key" htmlFor={`key-${index}`}>
                         <Input

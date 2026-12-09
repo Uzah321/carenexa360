@@ -41,7 +41,7 @@ export function VisitRow({ visit, showDate = true }: { visit: FamilyVisit; showD
       </button>
 
       {isOpen && (
-        <div className="mt-3 space-y-3 rounded-xl bg-paper px-4 py-3 text-sm">
+        <div className="mt-3 space-y-3 rounded-lg bg-paper px-4 py-3 text-sm">
           {visit.status === "cancelled" && (
             <p className="text-inksoft">
               <span className="font-medium text-ink">Reason: </span>

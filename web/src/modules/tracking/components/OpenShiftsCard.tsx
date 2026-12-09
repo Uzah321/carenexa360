@@ -72,7 +72,7 @@ export function OpenShiftsCard() {
       <Card className="mt-4">
         <CardHeader>
           Open shifts
-          <span className="ml-2 rounded-full bg-paper px-2 py-0.5 text-xs font-normal text-inksoft">
+          <span className="ml-2 rounded-lg bg-paper px-2 py-0.5 text-xs font-normal text-inksoft">
             {shifts.length} on duty
             {stale.length > 0 ? ` · ${stale.length} need attention` : ""}
           </span>

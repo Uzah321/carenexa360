@@ -100,7 +100,7 @@ export function MyDayPage() {
       </div>
 
       <div
-        className={`mb-6 rounded-2xl border p-4 ${
+        className={`mb-6 rounded-lg border p-4 ${
           isOnDuty ? "border-lime/30 bg-limetint/40" : "border-line bg-white"
         }`}
       >
@@ -114,7 +114,7 @@ export function MyDayPage() {
               Your location is being shared so your visits can be tracked in real time.
             </p>
             {allVisitsSettled && (
-              <p className="mt-2 rounded-xl bg-white/70 px-3 py-2 text-xs font-medium text-ink">
+              <p className="mt-2 rounded-lg bg-white/70 px-3 py-2 text-xs font-medium text-ink">
                 All your visits for today are done — remember to check out before you finish.
               </p>
             )}
@@ -167,7 +167,7 @@ export function MyDayPage() {
             <Link
               key={visit.id}
               to={`/visits/${visit.id}`}
-              className="relative block overflow-hidden rounded-2xl border border-line bg-white p-4 pl-5 transition-colors duration-150 hover:border-teal"
+              className="relative block overflow-hidden rounded-lg border border-line bg-white p-4 pl-5 transition-colors duration-150 hover:border-teal"
             >
               <span
                 className={`absolute inset-y-0 left-0 w-1.5 ${TIME_BAND_STYLE[timeBandFor(visit.start_time)].swatch}`}
@@ -194,7 +194,7 @@ export function MyDayPage() {
               {visit.care_tasks.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {visit.care_tasks.map((task) => (
-                    <span key={task} className="rounded-full bg-paper px-2 py-0.5 text-xs text-inksoft">
+                    <span key={task} className="rounded-lg bg-paper px-2 py-0.5 text-xs text-inksoft">
                       {task}
                     </span>
                   ))}

@@ -177,10 +177,10 @@ export function LiveMapPage() {
           </Select>
         </div>
 
-        <div className="absolute right-3 top-3 z-[1000] w-72 rounded-2xl border border-line bg-white p-3 shadow-lg">
+        <div className="absolute right-3 top-3 z-[1000] w-72 rounded-lg border border-line bg-white p-3 shadow-lg">
           <div className="mb-1 flex items-center justify-between text-sm font-semibold text-ink">
             <span>Checked in</span>
-            <span className="rounded-full bg-limetint px-2 py-0.5 text-xs text-lime">
+            <span className="rounded-lg bg-limetint px-2 py-0.5 text-xs text-lime">
               {data?.checked_in.count ?? 0}
             </span>
           </div>
@@ -203,7 +203,7 @@ export function LiveMapPage() {
 
           <div className="mb-1 flex items-center justify-between text-sm font-semibold text-ink">
             <span>Completed today</span>
-            <span className="rounded-full bg-paper px-2 py-0.5 text-xs text-inksoft">
+            <span className="rounded-lg bg-paper px-2 py-0.5 text-xs text-inksoft">
               {data?.checked_out.count ?? 0}
             </span>
           </div>

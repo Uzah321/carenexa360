@@ -172,7 +172,7 @@ function RowHeader({
         type="button"
         onClick={() => onCarerLocation(row.id)}
         title={`${row.name} is checked in — see where they are on the Live Map`}
-        className="-ml-1 flex min-w-0 items-center gap-1.5 rounded-full py-0.5 pl-1 pr-2 transition-colors duration-150 hover:bg-limetint"
+        className="-ml-1 flex min-w-0 items-center gap-1.5 rounded-lg py-0.5 pl-1 pr-2 transition-colors duration-150 hover:bg-limetint"
       >
         <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-lime" aria-hidden />
         <span className="truncate">{row.name}</span>
@@ -191,13 +191,13 @@ function RowHeader({
       <div className="flex min-w-0 items-center text-sm font-medium text-ink">{name}</div>
       <div className="mt-1 flex min-w-0 items-center gap-1.5">
         <span
-          className="shrink-0 rounded-full bg-paper px-2 py-0.5 text-[11px] font-semibold tabular-nums text-ink ring-1 ring-line"
+          className="shrink-0 rounded-lg bg-paper px-2 py-0.5 text-[11px] font-semibold tabular-nums text-ink ring-1 ring-line"
           title="Booked time, cancelled visits not counted"
         >
           {formatDuration(row.minutes)}
         </span>
         {row.uncovered ? (
-          <span className="truncate rounded-full bg-coraltint px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-coral">
+          <span className="truncate rounded-lg bg-coraltint px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-coral">
             No care booked
           </span>
         ) : (

@@ -290,7 +290,7 @@ export function TrainingPage() {
 
   return (
     <div>
-      <div className="mb-6 rounded-2xl border border-line bg-white px-5 py-4">
+      <div className="mb-6 rounded-lg border border-line bg-white px-5 py-4">
         <h1 className="text-2xl font-extrabold tracking-tight text-ink">Training</h1>
         <p className="mt-1 text-sm text-inksoft">Certifications and compliance tracking.</p>
       </div>

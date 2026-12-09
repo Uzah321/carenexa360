@@ -82,7 +82,7 @@ export function DataMaintenanceTab() {
               {issues.length === 0 && <Alert tone="success">No problems found — your records are complete.</Alert>}
               <ul className="space-y-3">
                 {issues.map((check) => (
-                  <li key={check.key} className="rounded-xl border border-line p-4">
+                  <li key={check.key} className="rounded-lg border border-line p-4">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <p className="font-semibold text-ink">{check.label}</p>

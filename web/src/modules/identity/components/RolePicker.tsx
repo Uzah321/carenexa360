@@ -25,7 +25,7 @@ export function RolePicker({
     <fieldset className="mb-4">
       <legend className="mb-1 block text-sm font-medium text-ink">Roles</legend>
       <p className="mb-2 text-xs text-inksoft">Give everything this person needs — their access is all of their roles combined.</p>
-      <div className="divide-y divide-line rounded-xl border border-line">
+      <div className="divide-y divide-line rounded-lg border border-line">
         {ASSIGNABLE_ROLES.map((role) => {
           const id = `${idPrefix}-${role.replace(/\W+/g, "-").toLowerCase()}`;
           const disabled = !canGive.includes(role);

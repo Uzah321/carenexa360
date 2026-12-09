@@ -89,7 +89,7 @@ export function DocumentsTab({ serviceUserId }: { serviceUserId: number }) {
             <Alert tone="danger">{error}</Alert>
           </div>
         )}
-        <div className="mb-4 flex flex-wrap items-end gap-3 rounded-xl border border-line p-3">
+        <div className="mb-4 flex flex-wrap items-end gap-3 rounded-lg border border-line p-3">
           <div className="flex-1">
             <FileUpload onSelect={setPendingFile} />
           </div>

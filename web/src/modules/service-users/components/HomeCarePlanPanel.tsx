@@ -79,7 +79,7 @@ function ConsentToggle({
       <span id={id} className="text-sm text-ink">
         {label}
       </span>
-      <div role="radiogroup" aria-labelledby={id} className="flex overflow-hidden rounded-full border border-line">
+      <div role="radiogroup" aria-labelledby={id} className="flex overflow-hidden rounded-lg border border-line">
         {option(true, "Yes")}
         {option(false, "No")}
       </div>
@@ -254,7 +254,7 @@ export function HomeCarePlanView({
         ) : (
           <>
             {summaries.length > 0 && (
-              <dl className="mb-2 grid grid-cols-1 gap-x-6 gap-y-2 rounded-xl bg-paper p-4 sm:grid-cols-2">
+              <dl className="mb-2 grid grid-cols-1 gap-x-6 gap-y-2 rounded-lg bg-paper p-4 sm:grid-cols-2">
                 {summaries.map((s) => (
                   <div key={s.key}>
                     <dt className="text-xs text-inksoft first-letter:uppercase">{s.label.replace(/^Client's /, "").replace(/ summary$/, "")}</dt>
@@ -290,7 +290,7 @@ export function HomeCarePlanView({
           </>
         )}
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line px-4 py-3 text-sm">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line px-4 py-3 text-sm">
           <span className="text-ink">Risk assessment</span>
           <div className="flex items-center gap-3">
             <StatusBadge label={riskCount === 0 ? "None" : `${riskCount} recorded`} tone={riskCount === 0 ? "neutral" : "info"} />

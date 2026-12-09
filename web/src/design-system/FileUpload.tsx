@@ -11,7 +11,7 @@ export function FileUpload({ onSelect, accept }: FileUploadProps) {
   const [fileName, setFileName] = useState<string | null>(null);
 
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-dashed border-line bg-paper px-4 py-3">
+    <div className="flex items-center gap-3 rounded-lg border border-dashed border-line bg-paper px-4 py-3">
       <Button
         type="button"
         variant="secondary"

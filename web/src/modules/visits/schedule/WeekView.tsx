@@ -141,7 +141,7 @@ const WeekRow = memo(function WeekRow({
                   }}
                   aria-haspopup="menu"
                   title={`${describeVisit(visit, issues)}\nClick for options${draggable ? " · drag to another day or carer" : ""}`}
-                  className={`flex w-full min-w-0 items-center gap-1 overflow-hidden rounded-full border pr-2 text-left text-[11px] leading-tight shadow-sm transition-[box-shadow,filter] duration-150 hover:shadow-md hover:brightness-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal ${tone.bg} ${tone.text} ${
+                  className={`flex w-full min-w-0 items-center gap-1 overflow-hidden rounded-lg border pr-2 text-left text-[11px] leading-tight shadow-sm transition-[box-shadow,filter] duration-150 hover:shadow-md hover:brightness-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal ${tone.bg} ${tone.text} ${
                     labelBy === "carer" && visit.carer_id === null ? "border-dashed border-inksoft/50" : tone.border
                   } ${issues?.some((i) => i.level === "error") ? "ring-2 ring-coral/70" : ""} ${
                     highlightVisitId === visit.id ? "ring-4 ring-teal animate-pulse" : ""
@@ -175,7 +175,7 @@ const WeekRow = memo(function WeekRow({
                   e.stopPropagation();
                   onExpand?.();
                 }}
-                className="rounded-full px-2 py-0.5 text-left text-[11px] font-semibold text-teal hover:bg-tealtint"
+                className="rounded-lg px-2 py-0.5 text-left text-[11px] font-semibold text-teal hover:bg-tealtint"
               >
                 +{hidden} more
               </button>
@@ -316,7 +316,7 @@ export function WeekView({
             type="button"
             onClick={() => onCarerLocation(row.id)}
             title={`${row.name} is checked in — see where they are on the Live Map`}
-            className="-ml-1 flex min-w-0 items-center gap-1.5 rounded-full py-0.5 pl-1 pr-2 text-sm font-medium text-ink transition-colors duration-150 hover:bg-limetint"
+            className="-ml-1 flex min-w-0 items-center gap-1.5 rounded-lg py-0.5 pl-1 pr-2 text-sm font-medium text-ink transition-colors duration-150 hover:bg-limetint"
           >
             <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-lime" aria-hidden />
             <span className="truncate">{row.name}</span>
@@ -326,11 +326,11 @@ export function WeekView({
           <span className="truncate text-sm font-medium text-ink">{row.name}</span>
         )}
         <span className="mt-1 flex min-w-0 items-center gap-1.5">
-          <span className="shrink-0 rounded-full bg-paper px-2 py-0.5 text-[11px] font-semibold tabular-nums text-ink ring-1 ring-line">
+          <span className="shrink-0 rounded-lg bg-paper px-2 py-0.5 text-[11px] font-semibold tabular-nums text-ink ring-1 ring-line">
             {formatDuration(row.minutes)}
           </span>
           {row.uncovered ? (
-            <span className="truncate rounded-full bg-coraltint px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-coral">
+            <span className="truncate rounded-lg bg-coraltint px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-coral">
               No care booked
             </span>
           ) : (

@@ -124,7 +124,7 @@ export function SpotChecksPage() {
 
   return (
     <div>
-      <div className="mb-6 rounded-2xl border border-line bg-white px-5 py-4">
+      <div className="mb-6 rounded-lg border border-line bg-white px-5 py-4">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h1 className="text-2xl font-extrabold tracking-tight text-ink">Spot Checks</h1>
@@ -208,13 +208,13 @@ export function SpotChecksPage() {
             </FormField>
           </div>
 
-          <div className="mb-4 rounded-xl border border-line">
+          <div className="mb-4 rounded-lg border border-line">
             {SPOT_CHECK_AREAS.map((area) => (
               <div key={area} className="flex items-center justify-between gap-3 border-b border-line px-3 py-2 last:border-b-0">
                 <span id={`sc-area-${area}`} className="text-sm text-ink">
                   {label(area)}
                 </span>
-                <div role="radiogroup" aria-labelledby={`sc-area-${area}`} className="flex overflow-hidden rounded-full border border-line">
+                <div role="radiogroup" aria-labelledby={`sc-area-${area}`} className="flex overflow-hidden rounded-lg border border-line">
                   {RESULT_CHOICES.map((choice) => {
                     const selected = form.results?.[area] === choice.value;
                     return (

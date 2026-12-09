@@ -40,7 +40,7 @@ export function DataTable<T>({
   }
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-line bg-white">
+    <div className="overflow-x-auto rounded-lg border border-line bg-white">
       <table className="min-w-full divide-y divide-line">
         <thead className="bg-paper">
           <tr>

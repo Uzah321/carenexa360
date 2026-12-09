@@ -196,7 +196,7 @@ export function ReportsPage() {
                 type="button"
                 disabled={!selectedReport?.key || needsClientPicked}
                 onClick={() => setActiveKey(selectedReport?.key ?? null)}
-                className="rounded-full bg-teal px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-teal/90 disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-lg bg-teal px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-teal/90 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Generate Report
               </button>
@@ -205,7 +205,7 @@ export function ReportsPage() {
                   type="button"
                   onClick={() => window.print()}
                   title="Opens your browser's print dialog — choose 'Save as PDF' as the destination to download it"
-                  className="flex items-center gap-1.5 rounded-full bg-tealtint px-4 py-2 text-sm font-semibold text-teal transition-colors duration-150 hover:bg-tealtint/80"
+                  className="flex items-center gap-1.5 rounded-lg bg-tealtint px-4 py-2 text-sm font-semibold text-teal transition-colors duration-150 hover:bg-tealtint/80"
                 >
                   <Download className="h-4 w-4" aria-hidden />
                   Download PDF
@@ -217,7 +217,7 @@ export function ReportsPage() {
                   onClick={() => downloadCsv(report)}
                   disabled={report.rows.length === 0}
                   title="A spreadsheet of this report — opens in Excel"
-                  className="flex items-center gap-1.5 rounded-full bg-tealtint px-4 py-2 text-sm font-semibold text-teal transition-colors duration-150 hover:bg-tealtint/80 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex items-center gap-1.5 rounded-lg bg-tealtint px-4 py-2 text-sm font-semibold text-teal transition-colors duration-150 hover:bg-tealtint/80 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Download className="h-4 w-4" aria-hidden />
                   Download CSV

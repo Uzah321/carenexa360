@@ -777,7 +777,7 @@ export function MedicationsTab({ serviceUserId }: { serviceUserId: number }) {
                 {(administrations ?? []).map((administration) => (
                   <li
                     key={administration.id}
-                    className="rounded-xl border border-line p-3 text-sm"
+                    className="rounded-lg border border-line p-3 text-sm"
                   >
                     <div className="flex items-center justify-between">
                       <StatusBadge

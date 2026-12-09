@@ -98,9 +98,9 @@ const TONE_CLASSES: Record<string, string> = {
 };
 
 const PRIMARY_LINK =
-  "inline-flex items-center justify-center gap-1.5 rounded-full bg-teal px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors duration-150 hover:bg-teal/90 active:scale-[0.98]";
+  "inline-flex items-center justify-center gap-1.5 rounded-lg bg-teal px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors duration-150 hover:bg-teal/90 active:scale-[0.98]";
 const SECONDARY_LINK =
-  "inline-flex items-center justify-center gap-1.5 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-ink shadow-sm ring-1 ring-inset ring-line transition-colors duration-150 hover:bg-paper active:scale-[0.98]";
+  "inline-flex items-center justify-center gap-1.5 rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-ink shadow-sm ring-1 ring-inset ring-line transition-colors duration-150 hover:bg-paper active:scale-[0.98]";
 
 export function LandingPage() {
   const [isDemoModalOpen, setIsDemoModalOpen] = useState(false);
@@ -142,7 +142,7 @@ export function LandingPage() {
 
           <div className="relative mx-auto grid max-w-7xl gap-12 px-6 py-20 lg:grid-cols-[1fr_25rem] lg:items-center lg:py-28">
             <div>
-              <span className="inline-flex items-center gap-2 rounded-full bg-tealtint px-4 py-1.5 text-xs font-semibold uppercase tracking-wide text-teal">
+              <span className="inline-flex items-center gap-2 rounded-lg bg-tealtint px-4 py-1.5 text-xs font-semibold uppercase tracking-wide text-teal">
                 <span className="h-1.5 w-1.5 rounded-full bg-teal" />
                 Multi-Tenant Care Management Platform
               </span>
@@ -176,7 +176,7 @@ export function LandingPage() {
             </div>
 
             <div className="grid grid-cols-2 gap-4">
-              <div className="col-span-2 rounded-2xl border-t-4 border-teal bg-white p-5 shadow-sm">
+              <div className="col-span-2 rounded-lg border-t-4 border-teal bg-white p-5 shadow-sm">
                 <div className="text-xs font-semibold uppercase tracking-wide text-teal">
                   Care Modules
                 </div>
@@ -186,7 +186,7 @@ export function LandingPage() {
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-line">
+              <div className="rounded-lg bg-white p-5 shadow-sm ring-1 ring-line">
                 <div className="text-xs font-semibold uppercase tracking-wide text-inksoft">
                   Report Types
                 </div>
@@ -194,7 +194,7 @@ export function LandingPage() {
                 <div className="mt-1 text-xs text-inksoft">Audit-ready, on demand</div>
               </div>
 
-              <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-line">
+              <div className="rounded-lg bg-white p-5 shadow-sm ring-1 ring-line">
                 <div className="text-xs font-semibold uppercase tracking-wide text-inksoft">
                   Carer Tracking
                 </div>
@@ -202,7 +202,7 @@ export function LandingPage() {
                 <div className="mt-1 text-xs text-inksoft">Real-time, per visit</div>
               </div>
 
-              <div className="col-span-2 rounded-2xl border-t-4 border-lime bg-white p-5 shadow-sm">
+              <div className="col-span-2 rounded-lg border-t-4 border-lime bg-white p-5 shadow-sm">
                 <div className="text-xs font-semibold uppercase tracking-wide text-lime">
                   Setup Overhead
                 </div>
@@ -228,10 +228,10 @@ export function LandingPage() {
             {MODULES.map((module) => (
               <div
                 key={module.title}
-                className="rounded-2xl border border-line bg-white p-5 shadow-sm transition-shadow hover:shadow-md"
+                className="rounded-lg border border-line bg-white p-5 shadow-sm transition-shadow hover:shadow-md"
               >
                 <span
-                  className={`inline-flex h-11 w-11 items-center justify-center rounded-full ${TONE_CLASSES[module.tone]}`}
+                  className={`inline-flex h-11 w-11 items-center justify-center rounded-lg ${TONE_CLASSES[module.tone]}`}
                 >
                   <module.icon className="h-5 w-5" strokeWidth={2} />
                 </span>
@@ -268,7 +268,7 @@ export function LandingPage() {
         </section>
 
         <section id="why-us" className="mx-auto max-w-7xl px-6 py-20">
-          <div className="overflow-hidden rounded-2xl bg-ink px-8 py-14 text-center sm:px-16">
+          <div className="overflow-hidden rounded-lg bg-ink px-8 py-14 text-center sm:px-16">
             <h2 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
               See your whole operation, in one screen.
             </h2>
@@ -283,7 +283,7 @@ export function LandingPage() {
               <button
                 type="button"
                 onClick={() => setIsDemoModalOpen(true)}
-                className="inline-flex items-center justify-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-semibold text-white ring-1 ring-inset ring-white/30 transition-colors duration-150 hover:bg-white/10 active:scale-[0.98]"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg px-5 py-2.5 text-sm font-semibold text-white ring-1 ring-inset ring-white/30 transition-colors duration-150 hover:bg-white/10 active:scale-[0.98]"
               >
                 Request a Demo
               </button>

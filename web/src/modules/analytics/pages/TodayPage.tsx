@@ -79,7 +79,7 @@ function VisitRow({ visit, isToday, isSelected, onSelect }: { visit: Visit; isTo
     <button
       type="button"
       onClick={onSelect}
-      className={`block w-full rounded-2xl border p-4 text-left transition-colors duration-150 ${meta.card} ${
+      className={`block w-full rounded-lg border p-4 text-left transition-colors duration-150 ${meta.card} ${
         isSelected ? "border-teal/60 ring-2 ring-teal/20" : "border-transparent"
       }`}
     >
@@ -247,13 +247,13 @@ export function TodayPage() {
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-line bg-white px-5 py-4">
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-4 rounded-lg border border-line bg-white px-5 py-4">
         <div>
           <p className="font-mono text-xs uppercase tracking-wide text-inksoft">{dateLabel}</p>
           <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-ink">Today's visit timeline</h1>
         </div>
         <div className="flex items-center gap-2">
-          <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-auto rounded-full" />
+          <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-auto" />
           {canCreateVisit && <Button onClick={() => setIsCreateOpen(true)}>New visit</Button>}
         </div>
       </div>

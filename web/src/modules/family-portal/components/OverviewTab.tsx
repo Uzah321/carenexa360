@@ -23,7 +23,7 @@ export function OverviewTab({ detail, onOpenTab }: { detail: FamilyPortalDetail;
           {todaysVisits.length === 0 ? (
             <p className="text-sm text-inksoft">No visit scheduled today.</p>
           ) : (
-            <ul className="divide-y divide-line rounded-xl bg-white px-4">
+            <ul className="divide-y divide-line rounded-lg bg-white px-4">
               {todaysVisits.map((visit) => (
                 <VisitRow key={visit.id} visit={visit} showDate={false} />
               ))}

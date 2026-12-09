@@ -259,7 +259,7 @@ export function News2Summary({
   const worstRange = Math.max(0, ...rangeScores.map((p) => p.score));
 
   return (
-    <div className="mb-4 rounded-xl border border-line bg-paper p-3">
+    <div className="mb-4 rounded-lg border border-line bg-paper p-3">
       {assessment && (
         <>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">

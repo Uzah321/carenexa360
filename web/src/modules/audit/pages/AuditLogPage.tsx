@@ -49,7 +49,7 @@ function displayValue(value: unknown, resolved: string | null): ReactNode {
     }
   }
   if (typeof value === "object") {
-    return <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-paper p-2 text-xs">{JSON.stringify(value, null, 2)}</pre>;
+    return <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-paper p-2 text-xs">{JSON.stringify(value, null, 2)}</pre>;
   }
   const text = String(value);
   // Rich text fields are stored as HTML — show them as plain text here.
@@ -93,7 +93,7 @@ function ChangesTable({ action, changes }: { action: AuditLogEntry["action"]; ch
   const showAfter = action !== "deleted";
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-line">
+    <div className="overflow-x-auto rounded-lg border border-line">
       <table className="min-w-full divide-y divide-line text-sm">
         <thead className="bg-paper">
           <tr>
@@ -182,7 +182,7 @@ function AuditEntryDrawer({ entryId, onClose }: { entryId: number | null; onClos
               {showRaw ? "Hide" : "Show"} raw data
             </button>
             {showRaw && (
-              <pre className="mt-2 max-h-80 overflow-auto rounded-xl bg-paper p-3 text-xs text-ink">
+              <pre className="mt-2 max-h-80 overflow-auto rounded-lg bg-paper p-3 text-xs text-ink">
                 {JSON.stringify({ old_values: entry.old_values, new_values: entry.new_values }, null, 2)}
               </pre>
             )}

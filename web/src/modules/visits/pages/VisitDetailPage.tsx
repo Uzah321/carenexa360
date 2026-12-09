@@ -203,7 +203,7 @@ export function VisitDetailPage() {
               <dd className="flex items-center gap-2 font-medium text-ink">
                 {visit.start_time}–{visit.end_time}
                 <span
-                  className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${TIME_BAND_STYLE[band].bg} ${TIME_BAND_STYLE[band].border}`}
+                  className={`rounded-lg border px-2 py-0.5 text-[11px] font-semibold ${TIME_BAND_STYLE[band].bg} ${TIME_BAND_STYLE[band].border}`}
                 >
                   {TIME_BAND_LABEL[band]}
                 </span>

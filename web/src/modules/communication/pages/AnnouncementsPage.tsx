@@ -44,7 +44,7 @@ export function AnnouncementsPage() {
 
   return (
     <div>
-      <div className="mb-6 rounded-2xl border border-line bg-white px-5 py-4">
+      <div className="mb-6 rounded-lg border border-line bg-white px-5 py-4">
         <div className="flex items-start justify-between">
           <div>
             <h1 className="text-2xl font-extrabold tracking-tight text-ink">Announcements</h1>
@@ -65,7 +65,7 @@ export function AnnouncementsPage() {
       ) : (
         <div className="space-y-3">
           {(announcements ?? []).map((announcement) => (
-            <div key={announcement.id} className="rounded-2xl border border-line bg-white p-5">
+            <div key={announcement.id} className="rounded-lg border border-line bg-white p-5">
               <div className="flex items-start justify-between gap-3">
                 <h2 className="font-semibold text-ink">{announcement.title}</h2>
                 <div className="flex shrink-0 items-center gap-2">

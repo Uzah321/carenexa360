@@ -11,7 +11,7 @@ interface TabsProps {
 
 export function Tabs({ items, activeKey, onChange }: TabsProps) {
   return (
-    <div className="rounded-2xl border border-line bg-white px-2">
+    <div className="rounded-lg border border-line bg-white px-2">
       <nav className="flex gap-2 overflow-x-auto" aria-label="Tabs">
         {items.map((item) => {
           const isActive = item.key === activeKey;
