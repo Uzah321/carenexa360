@@ -24,7 +24,7 @@ function ServiceUserPicker({ serviceUsers, onSelect }: { serviceUsers: ServiceUs
   return (
     <div>
       <h1 className="mb-4 text-xl font-bold text-ink">Who would you like to view?</h1>
-      <div className="space-y-3">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {serviceUsers.map((su) => (
           <button
             key={su.id}

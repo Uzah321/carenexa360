@@ -60,7 +60,7 @@ export function ContactTab({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="grid items-start gap-6 lg:grid-cols-2">
       <Card>
         <CardHeader>
           <span className="font-semibold text-ink">Raise a concern</span>
@@ -68,7 +68,7 @@ export function ContactTab({
         <CardBody>
           <p className="mb-4 text-sm text-inksoft">
             Tell us if something isn't right. It goes straight to {careManager ? `${careManager}, the care manager,` : "the care team"} and
-            you'll see its progress below. If someone is in danger, call 999.
+            you can follow its progress under &ldquo;Concerns you've raised&rdquo;. If someone is in danger, call 999.
           </p>
           {sent && (
             <div className="mb-4">

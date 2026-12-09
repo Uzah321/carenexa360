@@ -18,7 +18,7 @@ export function VisitsTab({ upcoming, recent }: { upcoming: FamilyVisit[]; recen
   const completed = recent.filter((visit) => visit.status === "completed").length;
 
   return (
-    <div className="space-y-6">
+    <div className="grid items-start gap-6 lg:grid-cols-2">
       <Card>
         <CardHeader>
           <span className="font-semibold text-ink">Next two weeks</span>

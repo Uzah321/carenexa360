@@ -8,7 +8,7 @@ export function FamilyPortalLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-paper">
       <header className="border-b border-line bg-white">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-4 sm:px-6">
+        <div className="flex items-center justify-between px-4 py-4 sm:px-6">
           <Logo compact />
           <div className="flex items-center gap-3 text-sm">
             <span className="hidden text-inksoft sm:inline">{user?.name}</span>
@@ -22,7 +22,8 @@ export function FamilyPortalLayout({ children }: { children: ReactNode }) {
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8">{children}</main>
+      {/* Full width: the tabs put cards side by side on wide screens. */}
+      <main className="px-4 py-6 sm:px-6 sm:py-8">{children}</main>
     </div>
   );
 }

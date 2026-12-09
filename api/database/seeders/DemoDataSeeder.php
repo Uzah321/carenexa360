@@ -515,10 +515,10 @@ class DemoDataSeeder extends Seeder
     protected function seedObservations(): void
     {
         $observationDefs = [
-            0 => ['type' => 'blood_glucose', 'value' => ['reading' => 7.2], 'unit' => 'mmol/L', 'alert' => null],
+            0 => ['type' => 'blood_glucose', 'value' => ['value' => 7.2], 'unit' => 'mmol/L', 'alert' => null],
             1 => ['type' => 'blood_pressure', 'value' => ['systolic' => 165, 'diastolic' => 98], 'unit' => 'mmHg', 'alert' => 'Blood pressure elevated — above normal range.'],
-            3 => ['type' => 'oxygen_saturation', 'value' => ['reading' => 91], 'unit' => '%', 'alert' => 'Oxygen saturation below target range for COPD management plan.'],
-            4 => ['type' => 'temperature', 'value' => ['reading' => 36.8], 'unit' => '°C', 'alert' => null],
+            3 => ['type' => 'oxygen_saturation', 'value' => ['value' => 91], 'unit' => '%', 'alert' => 'Oxygen saturation below target range for COPD management plan.'],
+            4 => ['type' => 'temperature', 'value' => ['value' => 36.8], 'unit' => '°C', 'alert' => null],
         ];
 
         foreach ($observationDefs as $index => $def) {

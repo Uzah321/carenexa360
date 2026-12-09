@@ -80,7 +80,7 @@ export function CarePlanTab({ serviceUser, carePlan }: { serviceUser: FamilyServ
           {about.length === 0 && !serviceUser.language ? (
             <p className="text-sm text-inksoft">The care team hasn't recorded preferences yet.</p>
           ) : (
-            <dl className="grid gap-4 sm:grid-cols-2">
+            <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {serviceUser.language && <Field title="Language">{serviceUser.language}</Field>}
               {about.map(({ key, title }) => (
                 <Field key={key} title={title}>
@@ -124,7 +124,7 @@ export function CarePlanTab({ serviceUser, carePlan }: { serviceUser: FamilyServ
                       <h3 className="font-semibold text-ink">{label(section.area)}</h3>
                       {section.status === "met" && <span className="text-xs font-medium text-lime">Goal met</span>}
                     </div>
-                    <dl className="grid gap-3 sm:grid-cols-2">
+                    <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
                       {section.identified_need && <Field title="What's needed">{section.identified_need}</Field>}
                       {section.goal && <Field title="The goal">{section.goal}</Field>}
                       {section.intervention && <Field title="How we help">{section.intervention}</Field>}

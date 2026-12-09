@@ -14,7 +14,7 @@ export function OverviewTab({ detail, onOpenTab }: { detail: FamilyPortalDetail;
   const openConcerns = detail.concerns.filter((concern) => concern.status === "received" || concern.status === "investigating");
 
   return (
-    <div className="space-y-6">
+    <div className="grid items-start gap-6 lg:grid-cols-2">
       <Card className="border-teal/30 bg-tealtint/30">
         <CardHeader>
           <span className="font-semibold text-ink">Today</span>
@@ -54,7 +54,7 @@ export function OverviewTab({ detail, onOpenTab }: { detail: FamilyPortalDetail;
         </CardBody>
       </Card>
 
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className="grid gap-6 sm:grid-cols-2 lg:contents">
         <Card>
           <CardHeader>
             <span className="font-semibold text-ink">Care team</span>
@@ -109,7 +109,7 @@ export function OverviewTab({ detail, onOpenTab }: { detail: FamilyPortalDetail;
       </div>
 
       {openConcerns.length > 0 && (
-        <Card>
+        <Card className="lg:col-span-2">
           <CardHeader>
             <span className="font-semibold text-ink">Your open concerns</span>
           </CardHeader>

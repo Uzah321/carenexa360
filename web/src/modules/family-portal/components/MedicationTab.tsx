@@ -11,7 +11,7 @@ export function MedicationTab({ medications, records }: { medications: FamilyMed
   const notGiven = records.filter((record) => administrationTone(record.status) !== "success").length;
 
   return (
-    <div className="space-y-6">
+    <div className="grid items-start gap-6 lg:grid-cols-2">
       <Card>
         <CardHeader>
           <span className="font-semibold text-ink">Current medication</span>
