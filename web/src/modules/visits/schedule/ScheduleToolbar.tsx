@@ -26,8 +26,8 @@ export function ColourKey({
             const tone = BAND_TONE[band];
             return (
               <span key={band} className="flex items-center gap-1.5">
-                <span className={`h-3 w-3 rounded-sm border ${tone.bg} ${tone.border}`}>
-                  <span className={`block h-full w-1 rounded-l-sm ${tone.accent}`} />
+                <span className={`h-3 w-4 overflow-hidden rounded-full border ${tone.bg} ${tone.border}`}>
+                  <span className={`block h-full w-1 ${tone.accent}`} />
                 </span>
                 {TIME_BAND_LABEL[band]}
                 {showRanges && <span className="text-inksoft/70">{timeBandRange(band)}</span>}
@@ -36,8 +36,8 @@ export function ColourKey({
           })
         : STATUSES.map((status) => (
             <span key={status} className="flex items-center gap-1.5">
-              <span className={`h-3 w-3 rounded-sm border ${STATUS_TONE[status].bg} ${STATUS_TONE[status].border}`}>
-                <span className={`block h-full w-1 rounded-l-sm ${STATUS_TONE[status].accent}`} />
+              <span className={`h-3 w-4 overflow-hidden rounded-full border ${STATUS_TONE[status].bg} ${STATUS_TONE[status].border}`}>
+                <span className={`block h-full w-1 ${STATUS_TONE[status].accent}`} />
               </span>
               {STATUS_LABEL[status]}
             </span>
@@ -148,7 +148,7 @@ export function ScheduleToolbar({
           <button
             type="button"
             onClick={openDatePicker}
-            className="flex h-9 min-w-[11rem] items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
+            className="flex h-9 min-w-[11rem] items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
             title="Pick a date"
           >
             <CalendarDays className="h-4 w-4 text-inksoft" aria-hidden />

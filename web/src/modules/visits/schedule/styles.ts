@@ -34,7 +34,7 @@ export function cardTone(visit: Visit, colourBy: ColourBy): CardTone {
 
 /** The schedule's toolbar buttons: compact, bordered, one height throughout. */
 export const TOOLBAR_BUTTON =
-  "inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-white px-3 text-sm font-medium text-ink shadow-sm transition-colors duration-150 hover:bg-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-white px-3 text-sm font-medium text-ink shadow-sm transition-colors duration-150 hover:bg-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal disabled:cursor-not-allowed disabled:opacity-50";
 
 export const STATUS_LABEL: Record<VisitStatus, string> = {
   scheduled: "Scheduled",

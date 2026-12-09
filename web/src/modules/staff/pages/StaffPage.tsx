@@ -119,7 +119,7 @@ function StaffDetailDrawer({ staff }: { staff: StaffMember }) {
       ) : (
         <ul className="space-y-2">
           {(documents ?? []).map((doc) => (
-            <li key={doc.id} className="flex items-center justify-between rounded-lg border border-line p-3 text-sm">
+            <li key={doc.id} className="flex items-center justify-between rounded-xl border border-line p-3 text-sm">
               <span>
                 {doc.original_filename}
                 {doc.category && <span className="ml-2 text-xs text-inksoft">({doc.category})</span>}

@@ -242,7 +242,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
           type="button"
           onClick={() => setExpandedKey((prev) => (prev === group.key ? null : group.key))}
           aria-expanded={isExpanded}
-          className="flex w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left font-semibold text-ink transition-colors duration-150 hover:bg-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-1"
+          className="flex w-full items-center gap-2.5 rounded-full px-3 py-2.5 text-left font-semibold text-ink transition-colors duration-150 hover:bg-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-1"
         >
           <Icon className="h-4 w-4 shrink-0 text-inksoft" aria-hidden />
           <span className="flex-1">{group.label}</span>
@@ -260,7 +260,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 key={item.to}
                 to={item.to}
                 className={({ isActive }) =>
-                  `rounded-2xl px-3 py-2 text-left font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-1 ${
+                  `rounded-full px-3 py-2 text-left font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-1 ${
                     isActive ? "bg-tealtint font-semibold text-teal" : "text-inksoft hover:bg-paper hover:text-ink"
                   }`
                 }
@@ -379,7 +379,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                   aria-expanded={isFlyoutOpen}
                   aria-label={group.label}
                   title={group.label}
-                  className={`mx-auto flex h-10 w-10 items-center justify-center rounded-2xl transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-1 ${
+                  className={`mx-auto flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-1 ${
                     isActiveGroup ? "bg-tealtint text-teal" : "text-inksoft hover:bg-paper hover:text-ink"
                   }`}
                 >
@@ -439,7 +439,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             <>
               <div className="fixed inset-0 z-40" onClick={() => setFlyout(null)} />
               <div
-                className="fixed z-50 w-56 rounded-2xl border border-line bg-white p-2 shadow-lg"
+                className="fixed z-50 w-56 rounded-xl border border-line bg-white p-2 shadow-lg"
                 style={{ top: flyout.top, left: flyout.left }}
               >
                 <p className="px-2 py-1 text-xs font-semibold tracking-wide text-inksoft uppercase">{group.label}</p>
@@ -449,7 +449,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                       key={item.to}
                       to={item.to}
                       className={({ isActive }) =>
-                        `rounded-xl px-3 py-2 text-left font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-1 ${
+                        `rounded-lg px-3 py-2 text-left font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-1 ${
                           isActive ? "bg-tealtint font-semibold text-teal" : "text-inksoft hover:bg-paper hover:text-ink"
                         }`
                       }

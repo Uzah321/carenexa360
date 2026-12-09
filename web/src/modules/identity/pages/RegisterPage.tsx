@@ -126,7 +126,7 @@ export function RegisterPage() {
             </Link>
           </div>
 
-          <div className="rounded-3xl border border-line bg-white p-8 shadow-xl animate-panel-in">
+          <div className="rounded-2xl border border-line bg-white p-8 shadow-xl animate-panel-in">
             <div className="hidden justify-center lg:flex">
               <Logo />
             </div>
@@ -160,7 +160,7 @@ export function RegisterPage() {
                   placeholder="e.g. Riverside Home Care"
                   value={form.organization_name}
                   onChange={(e) => setForm({ ...form, organization_name: e.target.value })}
-                  className="w-full rounded-xl border border-line bg-white py-2.5 pr-3.5 pl-10 text-sm text-ink placeholder:text-inksoft/70 focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/30"
+                  className="w-full rounded-lg border border-line bg-white py-2.5 pr-3.5 pl-10 text-sm text-ink placeholder:text-inksoft/70 focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/30"
                 />
               </div>
 
@@ -176,7 +176,7 @@ export function RegisterPage() {
                   placeholder="e.g. United Kingdom"
                   value={form.country}
                   onChange={(e) => setForm({ ...form, country: e.target.value })}
-                  className="w-full rounded-xl border border-line bg-white py-2.5 px-3.5 text-sm text-ink placeholder:text-inksoft/70 focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/30"
+                  className="w-full rounded-lg border border-line bg-white py-2.5 px-3.5 text-sm text-ink placeholder:text-inksoft/70 focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/30"
                 />
               </div>
 
@@ -193,7 +193,7 @@ export function RegisterPage() {
                   placeholder="Enter your full name"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  className="w-full rounded-xl border border-line bg-white py-2.5 pr-3.5 pl-10 text-sm text-ink placeholder:text-inksoft/70 focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/30"
+                  className="w-full rounded-lg border border-line bg-white py-2.5 pr-3.5 pl-10 text-sm text-ink placeholder:text-inksoft/70 focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/30"
                 />
               </div>
 
@@ -210,7 +210,7 @@ export function RegisterPage() {
                   placeholder="Enter your work email"
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  className="w-full rounded-xl border border-line bg-white py-2.5 pr-3.5 pl-10 text-sm text-ink placeholder:text-inksoft/70 focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/30"
+                  className="w-full rounded-lg border border-line bg-white py-2.5 pr-3.5 pl-10 text-sm text-ink placeholder:text-inksoft/70 focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/30"
                 />
               </div>
 
@@ -228,7 +228,7 @@ export function RegisterPage() {
                   placeholder="At least 8 characters"
                   value={form.password}
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  className="w-full rounded-xl border border-line bg-white py-2.5 pr-10 pl-10 text-sm text-ink placeholder:text-inksoft/70 focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/30"
+                  className="w-full rounded-lg border border-line bg-white py-2.5 pr-10 pl-10 text-sm text-ink placeholder:text-inksoft/70 focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/30"
                 />
                 <button
                   type="button"
@@ -254,7 +254,7 @@ export function RegisterPage() {
                   placeholder="Re-enter your password"
                   value={form.password_confirmation}
                   onChange={(e) => setForm({ ...form, password_confirmation: e.target.value })}
-                  className="w-full rounded-xl border border-line bg-white py-2.5 pr-3.5 pl-10 text-sm text-ink placeholder:text-inksoft/70 focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/30"
+                  className="w-full rounded-lg border border-line bg-white py-2.5 pr-3.5 pl-10 text-sm text-ink placeholder:text-inksoft/70 focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/30"
                 />
               </div>
 

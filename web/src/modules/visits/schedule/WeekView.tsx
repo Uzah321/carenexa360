@@ -141,7 +141,7 @@ const WeekRow = memo(function WeekRow({
                   }}
                   aria-haspopup="menu"
                   title={`${describeVisit(visit, issues)}\nClick for options${draggable ? " · drag to another day or carer" : ""}`}
-                  className={`flex w-full min-w-0 items-center gap-1 overflow-hidden rounded-md border pr-1 text-left text-[11px] leading-tight shadow-sm transition-[box-shadow,filter] duration-150 hover:shadow-md hover:brightness-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal ${tone.bg} ${tone.text} ${
+                  className={`flex w-full min-w-0 items-center gap-1 overflow-hidden rounded-full border pr-2 text-left text-[11px] leading-tight shadow-sm transition-[box-shadow,filter] duration-150 hover:shadow-md hover:brightness-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal ${tone.bg} ${tone.text} ${
                     labelBy === "carer" && visit.carer_id === null ? "border-dashed border-inksoft/50" : tone.border
                   } ${issues?.some((i) => i.level === "error") ? "ring-2 ring-coral/70" : ""} ${
                     highlightVisitId === visit.id ? "ring-4 ring-teal animate-pulse" : ""
@@ -175,7 +175,7 @@ const WeekRow = memo(function WeekRow({
                   e.stopPropagation();
                   onExpand?.();
                 }}
-                className="rounded-md px-1.5 py-0.5 text-left text-[11px] font-semibold text-teal hover:bg-tealtint"
+                className="rounded-full px-2 py-0.5 text-left text-[11px] font-semibold text-teal hover:bg-tealtint"
               >
                 +{hidden} more
               </button>

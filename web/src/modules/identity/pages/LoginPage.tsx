@@ -130,7 +130,7 @@ export function LoginPage() {
             </Link>
           </div>
 
-          <div className="rounded-3xl border border-line bg-white p-8 shadow-xl animate-panel-in">
+          <div className="rounded-2xl border border-line bg-white p-8 shadow-xl animate-panel-in">
             <div className="hidden justify-center lg:flex">
               <Logo />
             </div>
@@ -170,7 +170,7 @@ export function LoginPage() {
                     placeholder="123456"
                     value={code}
                     onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ""))}
-                    className="w-full rounded-xl border border-line bg-white py-2.5 pr-3.5 pl-10 text-center text-lg tracking-[0.3em] text-ink placeholder:tracking-normal placeholder:text-inksoft/70 focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/30"
+                    className="w-full rounded-lg border border-line bg-white py-2.5 pr-3.5 pl-10 text-center text-lg tracking-[0.3em] text-ink placeholder:tracking-normal placeholder:text-inksoft/70 focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/30"
                   />
                 </div>
 
@@ -211,7 +211,7 @@ export function LoginPage() {
                   placeholder="Enter your email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-xl border border-line bg-white py-2.5 pr-3.5 pl-10 text-sm text-ink placeholder:text-inksoft/70 focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/30"
+                  className="w-full rounded-lg border border-line bg-white py-2.5 pr-3.5 pl-10 text-sm text-ink placeholder:text-inksoft/70 focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/30"
                 />
               </div>
 
@@ -228,7 +228,7 @@ export function LoginPage() {
                   placeholder="Enter your password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-xl border border-line bg-white py-2.5 pr-10 pl-10 text-sm text-ink placeholder:text-inksoft/70 focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/30"
+                  className="w-full rounded-lg border border-line bg-white py-2.5 pr-10 pl-10 text-sm text-ink placeholder:text-inksoft/70 focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/30"
                 />
                 <button
                   type="button"

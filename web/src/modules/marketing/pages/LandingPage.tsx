@@ -231,7 +231,7 @@ export function LandingPage() {
                 className="rounded-2xl border border-line bg-white p-5 shadow-sm transition-shadow hover:shadow-md"
               >
                 <span
-                  className={`inline-flex h-11 w-11 items-center justify-center rounded-xl ${TONE_CLASSES[module.tone]}`}
+                  className={`inline-flex h-11 w-11 items-center justify-center rounded-full ${TONE_CLASSES[module.tone]}`}
                 >
                   <module.icon className="h-5 w-5" strokeWidth={2} />
                 </span>
@@ -268,7 +268,7 @@ export function LandingPage() {
         </section>
 
         <section id="why-us" className="mx-auto max-w-7xl px-6 py-20">
-          <div className="overflow-hidden rounded-3xl bg-ink px-8 py-14 text-center sm:px-16">
+          <div className="overflow-hidden rounded-2xl bg-ink px-8 py-14 text-center sm:px-16">
             <h2 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
               See your whole operation, in one screen.
             </h2>

@@ -32,7 +32,7 @@ export function MedicationRound({ medications, onRecord }: MedicationRoundProps)
               <Clock className="h-4 w-4" aria-hidden />
               Medication(s) due at {slot.time}
             </h4>
-            <ul className="mt-2 divide-y divide-line rounded-lg border border-line">
+            <ul className="mt-2 divide-y divide-line rounded-xl border border-line">
               {slot.doses.map(({ medication, record }) => (
                 <li
                   key={medication.id}

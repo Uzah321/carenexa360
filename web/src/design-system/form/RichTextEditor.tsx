@@ -22,7 +22,7 @@ function ToolbarButton({ label, onClick, children }: { label: string; onClick: (
       // Keep focus (and the selection) in the editor while clicking.
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
-      className="rounded p-1.5 text-inksoft transition-colors duration-150 hover:bg-paper hover:text-ink"
+      className="rounded-full p-1.5 text-inksoft transition-colors duration-150 hover:bg-paper hover:text-ink"
     >
       {children}
     </button>

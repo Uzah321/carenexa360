@@ -103,7 +103,7 @@ export const VisitCard = memo(function VisitCard({
         e.preventDefault();
         onContextMenu(visit, e.clientX, e.clientY);
       }}
-      className={`group absolute flex cursor-grab select-none overflow-hidden rounded-md border text-left shadow-sm transition-[box-shadow,filter,opacity] duration-150 hover:shadow-md hover:brightness-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal active:cursor-grabbing ${tone.bg} ${tone.text} ${
+      className={`group absolute flex cursor-grab select-none overflow-hidden rounded-lg border text-left shadow-sm transition-[box-shadow,filter,opacity] duration-150 hover:shadow-md hover:brightness-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal active:cursor-grabbing ${tone.bg} ${tone.text} ${
         vacant ? "border-dashed border-inksoft/50" : tone.border
       } ${visit.status === "cancelled" ? "opacity-70" : ""} ${hasError ? "ring-2 ring-coral/70" : ""} ${
         highlighted ? "z-10 ring-4 ring-teal animate-pulse" : ""

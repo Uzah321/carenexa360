@@ -194,7 +194,7 @@ export function MyDayPage() {
               {visit.care_tasks.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {visit.care_tasks.map((task) => (
-                    <span key={task} className="bg-paper px-2 py-0.5 text-xs text-inksoft">
+                    <span key={task} className="rounded-full bg-paper px-2 py-0.5 text-xs text-inksoft">
                       {task}
                     </span>
                   ))}

@@ -129,7 +129,7 @@ export const RowLane = memo(function RowLane({
 
       {ghost && (
         <div
-          className={`pointer-events-none absolute z-20 flex items-center overflow-hidden rounded-md border-2 border-dashed px-2 text-xs font-semibold shadow-lg ${
+          className={`pointer-events-none absolute z-20 flex items-center overflow-hidden rounded-lg border-2 border-dashed px-2 text-xs font-semibold shadow-lg ${
             ghost.conflict ? "border-coral bg-coraltint text-coral" : "border-teal bg-white/95 text-ink"
           }`}
           style={{

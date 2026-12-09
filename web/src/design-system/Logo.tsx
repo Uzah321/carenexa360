@@ -1,7 +1,7 @@
 export function Logo({ className = "", compact = false }: { className?: string; compact?: boolean }) {
   return (
     <div className={`flex items-center gap-2 ${className}`}>
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-teal text-base font-bold text-white">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal text-base font-bold text-white">
         C
       </span>
       {!compact && (

@@ -26,7 +26,7 @@ export function ScheduleTimesInput({ id, value, onChange }: ScheduleTimesInputPr
           />
           <button
             type="button"
-            className="rounded p-1 text-inksoft hover:text-coral"
+            className="rounded-full p-1 text-inksoft hover:text-coral"
             onClick={() => update(value.filter((_, i) => i !== index))}
             aria-label={`Remove dose time ${time || index + 1}`}
           >

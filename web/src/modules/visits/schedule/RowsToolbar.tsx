@@ -113,14 +113,14 @@ export function RowsToolbar({
       </Popover>
 
       {focusName && (
-        <span className="flex h-9 items-center gap-1.5 rounded-lg bg-tealtint pl-3 pr-1 text-sm font-medium text-teal">
+        <span className="flex h-9 items-center gap-1.5 rounded-full bg-tealtint pl-3 pr-1 text-sm font-medium text-teal">
           <CalendarDays className="h-4 w-4" aria-hidden />
           <span className="max-w-[12rem] truncate">{focusName}</span>
           <button
             type="button"
             onClick={onClearFocus}
             aria-label="Show every client again"
-            className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-white/60"
+            className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-white/60"
           >
             <X className="h-4 w-4" aria-hidden />
           </button>
@@ -148,7 +148,7 @@ export function RowsToolbar({
           badge={
             <span className="ml-1 flex items-center gap-1">
               <span
-                className={`flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-xs font-semibold tabular-nums ${
+                className={`flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums ${
                   issues.errors > 0 ? "bg-coral text-white" : "bg-paper text-inksoft"
                 }`}
                 title="Problems: double-booked, missed, or due with no carer"
@@ -157,7 +157,7 @@ export function RowsToolbar({
                 {issues.errors}
               </span>
               <span
-                className={`flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-xs font-semibold tabular-nums ${
+                className={`flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums ${
                   issues.warnings > 0 ? "bg-amber text-white" : "bg-paper text-inksoft"
                 }`}
                 title="Warnings: running late, still checked in, or missing a skill"

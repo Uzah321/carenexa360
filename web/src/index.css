@@ -22,6 +22,19 @@
   --color-ambertint: var(--ambertint);
   --color-plumtint: var(--plumtint);
 
+  /* Corner sizes. Use these four and nothing else, so the same kind of
+     element always has the same corner:
+       rounded-full  labels, badges, tags, counts, chips, buttons, icon
+                     buttons, toggle groups and their options, sidebar
+                     links, avatars, dots
+       rounded-lg    form fields, items in a menu or list, tooltips,
+                     visit blocks on the schedule
+       rounded-xl    boxes inside a card or modal, alerts, menus and
+                     dropdowns, upload areas
+       rounded-2xl   cards and page panels: tables, tab bars, page
+                     headers, filter bars, pagination, modals
+     The one exception is checkboxes, which keep the small `rounded` so
+     they don't look like radio buttons. */
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
   --radius-2xl: calc(var(--radius) + 8px);

@@ -81,14 +81,14 @@ export function Segmented<T extends string>({
   label: string;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex h-9 shrink-0 rounded-lg border border-line bg-paper p-0.5">
+    <div role="group" aria-label={label} className="flex h-9 shrink-0 rounded-full border border-line bg-paper p-0.5">
       {options.map((option) => (
         <button
           key={option.value}
           type="button"
           aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
-          className={`whitespace-nowrap rounded-md px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal ${
+          className={`whitespace-nowrap rounded-full px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal ${
             value === option.value ? "bg-white text-ink shadow-sm" : "text-inksoft hover:text-ink"
           }`}
         >

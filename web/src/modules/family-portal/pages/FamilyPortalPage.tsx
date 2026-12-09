@@ -30,7 +30,7 @@ function ServiceUserPicker({ serviceUsers, onSelect }: { serviceUsers: ServiceUs
             key={su.id}
             type="button"
             onClick={() => onSelect(su.id)}
-            className="block w-full rounded-xl border border-line bg-white px-5 py-4 text-left transition-colors duration-150 hover:border-teal hover:bg-tealtint"
+            className="block w-full rounded-2xl border border-line bg-white px-5 py-4 text-left transition-colors duration-150 hover:border-teal hover:bg-tealtint"
           >
             <div className="font-semibold text-ink">
               {su.first_name} {su.last_name}

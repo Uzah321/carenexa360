@@ -98,7 +98,7 @@ function EnableTwoFactorModal({ onClose }: { onClose: () => void }) {
             <div className="mb-3 flex h-48 items-center justify-center text-sm text-inksoft">Generating…</div>
           )}
           {secret && (
-            <p className="mb-4 break-all rounded-lg bg-paper px-3 py-2 text-center font-mono text-xs text-inksoft">
+            <p className="mb-4 break-all rounded-xl bg-paper px-3 py-2 text-center font-mono text-xs text-inksoft">
               {secret}
             </p>
           )}

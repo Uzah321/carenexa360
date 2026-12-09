@@ -94,7 +94,7 @@ export function RoutePage() {
                   return (
                     <li key={stop.visit_id} className="text-sm">
                       <div className="flex items-center gap-2">
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center bg-teal text-xs font-bold text-white">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal text-xs font-bold text-white">
                           {index + 1}
                         </span>
                         <span className="font-medium text-ink">{stop.label}</span>
