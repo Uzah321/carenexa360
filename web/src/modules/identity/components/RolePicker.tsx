@@ -1,14 +1,18 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import { StatusBadge } from "../../../design-system";
-import { ASSIGNABLE_ROLES, FAMILY_MEMBER, FAMILY_MEMBER_SUMMARY, ROLE_SUMMARIES, sortRoles } from "../../../lib/access";
+import { ACCESS, ASSIGNABLE_ROLES, FAMILY_MEMBER, FAMILY_MEMBER_SUMMARY, ROLE_SUMMARIES, sortRoles } from "../../../lib/access";
+import { useAuth } from "../../../lib/auth-context";
 
 /**
  * Pick one or more roles. A person gets everything any of their roles
  * allows, so each option says briefly what it opens up. Roles the signed-in
  * user can't give are shown but disabled, so they can see why.
  *
- * With `allowFamily`, the Family Member role is offered too. It stands
- * alone: choosing it clears the staff roles, and choosing a staff role
- * clears it, because a relative's login never has staff access.
+ * With `allowFamily`, the first choice is who the login is for: staff, or a
+ * client's relative (the Family Member role). It sits at the top so it is
+ * seen without scrolling. Family Member stands alone: a relative's login
+ * never has staff access, so choosing it hides the staff roles.
  */
 export function RolePicker({
   idPrefix,
@@ -23,68 +27,126 @@ export function RolePicker({
   canGive?: readonly string[];
   allowFamily?: boolean;
 }) {
+  const { hasAnyRole } = useAuth();
   const isFamily = value.includes(FAMILY_MEMBER);
+  // The staff roles picked before switching to Family Member, so switching
+  // back doesn't lose them.
+  const [lastStaff, setLastStaff] = useState<string[]>(() => value.filter((r) => r !== FAMILY_MEMBER));
 
-  function toggle(role: string, checked: boolean) {
-    if (role === FAMILY_MEMBER) {
-      onChange(checked ? [FAMILY_MEMBER] : []);
-      return;
-    }
-    const staff = value.filter((r) => r !== FAMILY_MEMBER);
-    onChange(sortRoles(checked ? [...staff, role] : staff.filter((r) => r !== role)));
+  function chooseKind(family: boolean) {
+    if (family === isFamily) return;
+    onChange(family ? [FAMILY_MEMBER] : lastStaff);
   }
 
-  const familyId = `${idPrefix}-family-member`;
+  function toggle(role: string, checked: boolean) {
+    const next = sortRoles(checked ? [...value, role] : value.filter((r) => r !== role));
+    setLastStaff(next);
+    onChange(next);
+  }
 
   return (
     <fieldset className="mb-4">
       <legend className="mb-1 block text-sm font-medium text-ink">Roles</legend>
-      <p className="mb-2 text-xs text-inksoft">Give everything this person needs — their access is all of their roles combined.</p>
-      <div className="divide-y divide-line rounded-lg border border-line">
-        {ASSIGNABLE_ROLES.map((role) => {
-          const id = `${idPrefix}-${role.replace(/\W+/g, "-").toLowerCase()}`;
-          const disabled = !canGive.includes(role);
-          return (
-            <label key={role} htmlFor={id} className={`flex gap-3 px-3 py-2 ${disabled ? "opacity-50" : "cursor-pointer"}`}>
-              <input
-                id={id}
-                type="checkbox"
-                className="mt-0.5 h-4 w-4 rounded border-line text-teal focus:ring-teal"
-                checked={value.includes(role)}
-                disabled={disabled}
-                onChange={(e) => toggle(role, e.target.checked)}
-              />
-              <span>
-                <span className="block text-sm font-medium text-ink">{role}</span>
-                <span className="block text-xs text-inksoft">{ROLE_SUMMARIES[role]}</span>
-              </span>
-            </label>
-          );
-        })}
-      </div>
+
       {allowFamily && (
+        <div role="radiogroup" aria-label="Who is this login for?" className="mb-3 grid gap-2 sm:grid-cols-2">
+          <KindOption
+            id={`${idPrefix}-kind-staff`}
+            name={`${idPrefix}-kind`}
+            checked={!isFamily}
+            onSelect={() => chooseKind(false)}
+            title="Staff member"
+            detail="Works for the company. Pick one or more staff roles."
+          />
+          <KindOption
+            id={`${idPrefix}-kind-family`}
+            name={`${idPrefix}-kind`}
+            checked={isFamily}
+            onSelect={() => chooseKind(true)}
+            title={FAMILY_MEMBER}
+            detail="A client's relative. Sees only the family portal."
+          />
+        </div>
+      )}
+
+      {isFamily ? (
+        <p className="text-xs text-inksoft">{FAMILY_MEMBER_SUMMARY}</p>
+      ) : (
         <>
-          <p className="mb-1 mt-3 text-xs font-medium text-inksoft">Or, for a client's relative</p>
-          <label
-            htmlFor={familyId}
-            className={`flex cursor-pointer gap-3 rounded-lg border px-3 py-2 ${isFamily ? "border-teal bg-tealtint/40" : "border-line"}`}
-          >
-            <input
-              id={familyId}
-              type="checkbox"
-              className="mt-0.5 h-4 w-4 rounded border-line text-teal focus:ring-teal"
-              checked={isFamily}
-              onChange={(e) => toggle(FAMILY_MEMBER, e.target.checked)}
-            />
-            <span>
-              <span className="block text-sm font-medium text-ink">{FAMILY_MEMBER}</span>
-              <span className="block text-xs text-inksoft">{FAMILY_MEMBER_SUMMARY}</span>
-            </span>
-          </label>
+          <p className="mb-2 text-xs text-inksoft">Give everything this person needs — their access is all of their roles combined.</p>
+          <div className="divide-y divide-line rounded-lg border border-line">
+            {ASSIGNABLE_ROLES.map((role) => {
+              const id = `${idPrefix}-${role.replace(/\W+/g, "-").toLowerCase()}`;
+              const disabled = !canGive.includes(role);
+              return (
+                <label key={role} htmlFor={id} className={`flex gap-3 px-3 py-2 ${disabled ? "opacity-50" : "cursor-pointer"}`}>
+                  <input
+                    id={id}
+                    type="checkbox"
+                    className="mt-0.5 h-4 w-4 rounded border-line text-teal focus:ring-teal"
+                    checked={value.includes(role)}
+                    disabled={disabled}
+                    onChange={(e) => toggle(role, e.target.checked)}
+                  />
+                  <span>
+                    <span className="block text-sm font-medium text-ink">{role}</span>
+                    <span className="block text-xs text-inksoft">{ROLE_SUMMARIES[role]}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+          {value.length === 0 && <p className="mt-1 text-sm text-red-600">Choose at least one role.</p>}
+          {!allowFamily && hasAnyRole(ACCESS.ADMINISTRATION) && (
+            <p className="mt-2 text-xs text-inksoft">
+              Setting up a login for a client's relative? Add it as a Family Member under{" "}
+              <Link to="/roles-permissions" className="font-medium text-teal hover:underline">
+                User Roles &amp; Permissions
+              </Link>
+              .
+            </p>
+          )}
         </>
       )}
-      {value.length === 0 && <p className="mt-1 text-sm text-red-600">Choose at least one role.</p>}
     </fieldset>
+  );
+}
+
+function KindOption({
+  id,
+  name,
+  checked,
+  onSelect,
+  title,
+  detail,
+}: {
+  id: string;
+  name: string;
+  checked: boolean;
+  onSelect: () => void;
+  title: string;
+  detail: string;
+}) {
+  return (
+    <label
+      htmlFor={id}
+      className={`flex cursor-pointer gap-3 rounded-lg border px-3 py-2 transition-colors duration-150 ${
+        checked ? "border-teal bg-tealtint/40" : "border-line hover:bg-paper"
+      }`}
+    >
+      <input
+        id={id}
+        name={name}
+        type="radio"
+        className="mt-0.5 h-4 w-4 border-line text-teal focus:ring-teal"
+        checked={checked}
+        onChange={onSelect}
+      />
+      <span>
+        <span className="block text-sm font-medium text-ink">{title}</span>
+        <span className="block text-xs text-inksoft">{detail}</span>
+      </span>
+    </label>
   );
 }
 
