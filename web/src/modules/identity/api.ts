@@ -12,17 +12,35 @@ export function useUserRoles() {
   });
 }
 
+/**
+ * A role change can reach past the user list: becoming a family login
+ * unassigns upcoming visits and links client contacts.
+ */
+function refreshAfterRoleChange(queryClient: ReturnType<typeof useQueryClient>) {
+  void queryClient.invalidateQueries({ queryKey: ["user-roles"] });
+  void queryClient.invalidateQueries({ queryKey: ["staff"] });
+  void queryClient.invalidateQueries({ queryKey: ["visits"] });
+  // Client contacts live under ["service-users", id, "contacts"].
+  void queryClient.invalidateQueries({ queryKey: ["service-users"] });
+}
+
+export interface UpdateUserRoleInput {
+  id: number;
+  roles: string[];
+  /** For the Family Member role: the clients the login sees. */
+  service_user_ids?: number[];
+  /** Confirms a staff account's upcoming visits may be unassigned when it becomes a family login. */
+  unassign_upcoming?: boolean;
+}
+
 export function useUpdateUserRole() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, roles }: { id: number; roles: string[] }) => {
-      const { data } = await apiClient.patch<{ data: UserRoleAssignment }>(`/user-roles/${id}`, { roles });
+    mutationFn: async ({ id, ...body }: UpdateUserRoleInput) => {
+      const { data } = await apiClient.patch<{ data: UserRoleAssignment }>(`/user-roles/${id}`, body);
       return data.data;
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["user-roles"] });
-      void queryClient.invalidateQueries({ queryKey: ["staff"] });
-    },
+    onSuccess: () => refreshAfterRoleChange(queryClient),
   });
 }
 
@@ -32,6 +50,8 @@ export interface CreateUserInput {
   password: string;
   /** One or more — a person gets everything any of their roles allows. */
   roles: string[];
+  /** For the Family Member role: the clients the login sees. */
+  service_user_ids?: number[];
 }
 
 export function useCreateUserRole() {
@@ -41,9 +61,7 @@ export function useCreateUserRole() {
       const { data } = await apiClient.post<{ data: UserRoleAssignment }>("/user-roles", input);
       return data.data;
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["user-roles"] });
-    },
+    onSuccess: () => refreshAfterRoleChange(queryClient),
   });
 }
 
@@ -70,9 +88,7 @@ export function useDeleteUser() {
     mutationFn: async (id: number) => {
       await apiClient.delete(`/user-roles/${id}`);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["user-roles"] });
-      void queryClient.invalidateQueries({ queryKey: ["staff"] });
-    },
+    // Deleting a family login also frees its client contacts.
+    onSuccess: () => refreshAfterRoleChange(queryClient),
   });
 }

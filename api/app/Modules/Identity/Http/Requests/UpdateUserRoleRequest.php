@@ -3,8 +3,8 @@
 namespace App\Modules\Identity\Http\Requests;
 
 use App\Models\User;
+use App\Modules\Identity\Support\FamilyMembers;
 use App\Modules\Identity\Support\RoleAccess;
-use App\Modules\Identity\Support\UserRoles;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateUserRoleRequest extends FormRequest
@@ -24,6 +24,11 @@ class UpdateUserRoleRequest extends FormRequest
 
     public function rules(): array
     {
-        return UserRoles::rules();
+        return [
+            ...FamilyMembers::rules($this->all()),
+            // Confirms that a staff account's upcoming visits may be
+            // unassigned when it becomes a family login.
+            'unassign_upcoming' => ['sometimes', 'boolean'],
+        ];
     }
 }

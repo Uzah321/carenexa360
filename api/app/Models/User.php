@@ -3,11 +3,13 @@
 namespace App\Models;
 
 use App\Modules\Organization\Models\Tenant;
+use App\Modules\ServiceUsers\Models\ServiceUserContact;
 use App\Modules\Staff\Models\StaffProfile;
 use App\Support\Concerns\BelongsToTenant;
 use App\Support\Concerns\HasAuditLog;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -91,6 +93,15 @@ class User extends Authenticatable
     public function staffProfile(): HasOne
     {
         return $this->hasOne(StaffProfile::class);
+    }
+
+    /**
+     * For a Family Member login: the client contacts it is linked to, one
+     * per client it can see in the family portal.
+     */
+    public function portalContacts(): HasMany
+    {
+        return $this->hasMany(ServiceUserContact::class);
     }
 
     public function tenant(): BelongsTo

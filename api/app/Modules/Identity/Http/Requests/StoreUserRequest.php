@@ -2,8 +2,8 @@
 
 namespace App\Modules\Identity\Http\Requests;
 
+use App\Modules\Identity\Support\FamilyMembers;
 use App\Modules\Identity\Support\RoleAccess;
-use App\Modules\Identity\Support\UserRoles;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreUserRequest extends FormRequest
@@ -20,7 +20,9 @@ class StoreUserRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8'],
-            ...UserRoles::rules(),
+            // Staff roles, or the Family Member role on its own with the
+            // clients that login may see.
+            ...FamilyMembers::rules($this->all()),
         ];
     }
 }

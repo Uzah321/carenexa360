@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Modules\Organization\Models\Tenant;
+use App\Modules\ServiceUsers\Models\ServiceUser;
+use App\Modules\ServiceUsers\Models\ServiceUserContact;
 use App\Modules\Staff\Models\StaffProfile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Role;
@@ -43,18 +45,26 @@ class UserRoleTest extends TestCase
         $this->assertSame(['Staff Allocation', 'Carer / Domestic'], collect($response->json('data'))->firstWhere('id', $carer->id)['roles']);
     }
 
-    public function test_family_member_portal_accounts_are_excluded_from_the_list(): void
+    public function test_family_member_logins_are_listed_with_the_clients_they_see(): void
     {
         $tenant = $this->tenant();
         $admin = $this->makeStaffWithRole($tenant, 'Administrator');
+        $client = ServiceUser::create(['tenant_id' => $tenant->id, 'first_name' => 'Agnes', 'last_name' => 'Moyo']);
         $familyMember = User::factory()->create(['tenant_id' => $tenant->id]);
         app(PermissionRegistrar::class)->setPermissionsTeamId($tenant->id);
         $familyMember->assignRole(Role::where(['name' => 'Family Member', 'tenant_id' => $tenant->id])->firstOrFail());
+        ServiceUserContact::create([
+            'tenant_id' => $tenant->id, 'service_user_id' => $client->id, 'user_id' => $familyMember->id,
+            'type' => 'family', 'name' => $familyMember->name,
+        ]);
 
         $response = $this->actingAs($admin)->getJson('/api/v1/user-roles');
 
-        $ids = collect($response->json('data'))->pluck('id');
-        $this->assertFalse($ids->contains($familyMember->id));
+        $row = collect($response->json('data'))->firstWhere('id', $familyMember->id);
+        $this->assertSame(['Family Member'], $row['roles']);
+        $this->assertSame([['id' => $client->id, 'name' => 'Agnes Moyo']], $row['clients']);
+        // Staff rows don't carry a client list.
+        $this->assertArrayNotHasKey('clients', collect($response->json('data'))->firstWhere('id', $admin->id));
     }
 
     public function test_an_administrator_can_give_someone_several_roles(): void
@@ -109,13 +119,13 @@ class UserRoleTest extends TestCase
         }
     }
 
-    public function test_retired_and_family_roles_are_rejected(): void
+    public function test_retired_and_unknown_roles_are_rejected(): void
     {
         $tenant = $this->tenant();
         $admin = $this->makeStaffWithRole($tenant, 'Administrator');
         $carer = $this->makeStaffWithRole($tenant);
 
-        foreach (['Supreme Overlord', 'Organization Owner', 'Care Manager', 'Family Member'] as $role) {
+        foreach (['Supreme Overlord', 'Organization Owner', 'Care Manager'] as $role) {
             $this->actingAs($admin)
                 ->patchJson("/api/v1/user-roles/{$carer->id}", ['roles' => [$role]])
                 ->assertStatus(422);

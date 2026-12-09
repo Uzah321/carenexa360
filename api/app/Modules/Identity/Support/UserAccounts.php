@@ -67,6 +67,10 @@ class UserAccounts
                 $profile->delete();
             }
 
+            // A family login's client contacts stay on the clients' records
+            // but lose portal access, so Grant Access works again.
+            FamilyMembers::unlinkAll($user);
+
             static::endSessions($user);
             $user->forceFill([
                 'status' => 'deleted',
@@ -76,7 +80,8 @@ class UserAccounts
         });
     }
 
-    protected static function endSessions(User $user): void
+    /** Signs the account out everywhere: API tokens and web sessions. */
+    public static function endSessions(User $user): void
     {
         $user->tokens()->delete();
 

@@ -17,8 +17,9 @@ import {
 } from "../../../design-system";
 import { useAuth } from "../../../lib/auth-context";
 import { apiErrorMessage } from "../../../lib/api-error";
-import { ACCESS, CARER_DOMESTIC } from "../../../lib/access";
+import { ACCESS, CARER_DOMESTIC, FAMILY_MEMBER } from "../../../lib/access";
 import type { UserRoleAssignment } from "../../../lib/types";
+import { ClientPicker } from "../../identity/components/ClientPicker";
 import { RoleBadges, RolePicker } from "../../identity/components/RolePicker";
 import {
   useCreateUserRole,
@@ -29,7 +30,13 @@ import {
   type CreateUserInput,
 } from "../../identity/api";
 
-const EMPTY_NEW_USER: CreateUserInput = { name: "", email: "", password: "", roles: [CARER_DOMESTIC] };
+const EMPTY_NEW_USER: CreateUserInput = { name: "", email: "", password: "", roles: [CARER_DOMESTIC], service_user_ids: [] };
+
+/** A family login needs at least one client; staff roles don't use the list. */
+function isComplete(roles: readonly string[], clientIds: readonly number[]): boolean {
+  if (roles.length === 0) return false;
+  return !roles.includes(FAMILY_MEMBER) || clientIds.length > 0;
+}
 
 function NewUserModal({ onClose }: { onClose: () => void }) {
   const createUser = useCreateUserRole();
@@ -40,7 +47,8 @@ function NewUserModal({ onClose }: { onClose: () => void }) {
     event.preventDefault();
     setError(null);
     try {
-      await createUser.mutateAsync(form);
+      const isFamily = form.roles.includes(FAMILY_MEMBER);
+      await createUser.mutateAsync({ ...form, service_user_ids: isFamily ? form.service_user_ids : undefined });
       onClose();
     } catch (err) {
       setError(apiErrorMessage(err, "Could not create this user. Please try again."));
@@ -57,7 +65,12 @@ function NewUserModal({ onClose }: { onClose: () => void }) {
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button form="new-user-form" type="submit" isLoading={createUser.isPending} disabled={form.roles.length === 0}>
+          <Button
+            form="new-user-form"
+            type="submit"
+            isLoading={createUser.isPending}
+            disabled={!isComplete(form.roles, form.service_user_ids ?? [])}
+          >
             Create
           </Button>
         </>
@@ -96,7 +109,19 @@ function NewUserModal({ onClose }: { onClose: () => void }) {
             onChange={(e) => setForm({ ...form, password: e.target.value })}
           />
         </FormField>
-        <RolePicker idPrefix="new-user-role" value={form.roles} onChange={(roles) => setForm({ ...form, roles })} />
+        <RolePicker
+          idPrefix="new-user-role"
+          value={form.roles}
+          onChange={(roles) => setForm({ ...form, roles })}
+          allowFamily
+        />
+        {form.roles.includes(FAMILY_MEMBER) && (
+          <ClientPicker
+            idPrefix="new-user"
+            value={form.service_user_ids ?? []}
+            onChange={(service_user_ids) => setForm({ ...form, service_user_ids })}
+          />
+        )}
       </form>
     </Modal>
   );
@@ -111,14 +136,31 @@ function ChangeRoleModal({
 }) {
   const updateRole = useUpdateUserRole();
   const [roles, setRoles] = useState<string[]>(target.roles);
+  const [clientIds, setClientIds] = useState<number[]>((target.clients ?? []).map((c) => c.id));
   const [error, setError] = useState<string | null>(null);
+  // Set when the server says this person still has visits to do: saving
+  // again confirms they should be unassigned.
+  const [visitsToUnassign, setVisitsToUnassign] = useState<string | null>(null);
+
+  const wasFamily = target.roles.includes(FAMILY_MEMBER);
+  const isFamily = roles.includes(FAMILY_MEMBER);
 
   async function handleSubmit() {
     setError(null);
     try {
-      await updateRole.mutateAsync({ id: target.id, roles });
+      await updateRole.mutateAsync({
+        id: target.id,
+        roles,
+        service_user_ids: isFamily ? clientIds : undefined,
+        unassign_upcoming: visitsToUnassign !== null || undefined,
+      });
       onClose();
     } catch (err) {
+      const response = (err as { response?: { status?: number; data?: { message?: string } } }).response;
+      if (response?.status === 409) {
+        setVisitsToUnassign(response.data?.message ?? "Their upcoming visits will be unassigned.");
+        return;
+      }
       setError(apiErrorMessage(err, "Could not change these roles. Please try again."));
     }
   }
@@ -133,8 +175,8 @@ function ChangeRoleModal({
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit} isLoading={updateRole.isPending} disabled={roles.length === 0}>
-            Save
+          <Button onClick={handleSubmit} isLoading={updateRole.isPending} disabled={!isComplete(roles, clientIds)}>
+            {visitsToUnassign ? "Unassign visits and switch" : "Save"}
           </Button>
         </>
       }
@@ -144,7 +186,28 @@ function ChangeRoleModal({
           <Alert tone="danger">{error}</Alert>
         </div>
       )}
-      <RolePicker idPrefix="change-roles" value={roles} onChange={setRoles} />
+      {visitsToUnassign && (
+        <div className="mb-4">
+          <Alert tone="warning">{visitsToUnassign} Check the Schedule afterwards.</Alert>
+        </div>
+      )}
+      {isFamily !== wasFamily && (
+        <p className="mb-3 text-sm text-inksoft">
+          {isFamily
+            ? `${target.name} will stop being staff: they'll be signed out, taken off the Staff list and duty, and only see the family portal. Their staff file is kept, so you can switch them back.`
+            : `${target.name} will become staff again and lose family portal access. They'll be signed out so they come back to the staff app.`}
+        </p>
+      )}
+      <RolePicker
+        idPrefix="change-roles"
+        value={roles}
+        onChange={(next) => {
+          setRoles(next);
+          setVisitsToUnassign(null);
+        }}
+        allowFamily
+      />
+      {isFamily && <ClientPicker idPrefix="change-roles" value={clientIds} onChange={setClientIds} known={target.clients} />}
     </Modal>
   );
 }
@@ -193,7 +256,16 @@ export function UserRolesPermissionsPage() {
     {
       key: "roles",
       header: "Roles",
-      render: (row) => <RoleBadges roles={row.roles} />,
+      render: (row) => (
+        <>
+          <RoleBadges roles={row.roles} />
+          {row.clients && (
+            <p className="mt-1 text-xs text-inksoft">
+              {row.clients.length > 0 ? `Sees ${row.clients.map((c) => c.name).join(", ")}` : "Not linked to any client"}
+            </p>
+          )}
+        </>
+      ),
     },
     {
       key: "status",
@@ -242,7 +314,7 @@ export function UserRolesPermissionsPage() {
     <div>
       <PageHeader
         title="User Roles & Permissions"
-        description="What each person can see and do is all of their roles combined. Nobody can change their own roles."
+        description="What each person can see and do is all of their roles combined. Relatives get the Family Member role and only see the clients you choose. Nobody can change their own roles."
         actions={<Button onClick={() => setIsCreateOpen(true)}>New User</Button>}
       />
 

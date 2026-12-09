@@ -13,6 +13,8 @@ export const CARER_DOMESTIC = "Carer / Domestic";
 
 /** A relative's family-portal login — never a staff role. */
 export const FAMILY_MEMBER = "Family Member";
+export const FAMILY_MEMBER_SUMMARY =
+  "A relative's login. Sees only the family portal, for the clients you choose. Can't be combined with staff roles.";
 
 /** Platform-level, not a tenant role: only the platform super admin carries it. */
 export const PLATFORM_ADMIN_ROLES = ["Platform Super Admin"] as const;

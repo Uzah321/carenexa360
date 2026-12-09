@@ -4,6 +4,7 @@ namespace App\Modules\Staff\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Identity\Support\DefaultRoles;
 use App\Modules\Identity\Support\RoleAccess;
 use App\Modules\Identity\Support\UserAccounts;
 use App\Modules\Identity\Support\UserRoles;
@@ -31,6 +32,9 @@ class StaffController extends Controller
     {
         return StaffResource::collection(
             StaffProfile::with('user')
+                // Someone switched to a Family Member login keeps their old
+                // staff file (inactive), but they aren't staff any more.
+                ->whereDoesntHave('user.roles', fn ($q) => $q->where('name', DefaultRoles::FAMILY_MEMBER))
                 ->orderByDesc('created_at')
                 ->paginate(max(1, min((int) $request->query('per_page', 15), 500)))
         );

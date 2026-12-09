@@ -500,6 +500,8 @@ export interface UserRoleAssignment {
   status: "active" | "inactive";
   job_title: string | null;
   roles: string[];
+  /** Family Member logins only: the clients they see in the family portal. */
+  clients?: { id: number; name: string }[];
 }
 
 export interface StaffMember {
