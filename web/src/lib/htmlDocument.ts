@@ -16,7 +16,7 @@ export const DOCUMENT_STYLES = `
   @page { size: A4; margin: 16mm 14mm; }
   body { font-family: Arial, Helvetica, sans-serif; font-size: 10.5pt; color: #1a1a1a; line-height: 1.4; }
   h1 { font-size: 18pt; margin: 0 0 4pt; }
-  h2 { font-size: 13pt; margin: 18pt 0 6pt; padding-bottom: 3pt; border-bottom: 2px solid #0f766e; color: #0f766e; }
+  h2 { font-size: 13pt; margin: 18pt 0 6pt; padding-bottom: 3pt; border-bottom: 2px solid #5f2e94; color: #5f2e94; }
   h3 { font-size: 11pt; margin: 12pt 0 4pt; }
   table { width: 100%; border-collapse: collapse; margin-bottom: 6pt; }
   th, td { border: 1px solid #c8c8c8; padding: 4pt 6pt; vertical-align: top; text-align: left; }

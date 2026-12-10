@@ -3,15 +3,15 @@ import type { Observation, ObservationType } from "../../../lib/types";
 import { formatDateTime } from "../../../lib/preferences";
 
 // Chart tokens, following the dataviz skill's palette structure substituted
-// with this app's teal/paper brand (see design-system/index.ts for the same
-// teal token used across primary actions). Blood pressure is the only
-// two-series case (systolic/diastolic), so it's the only chart that needs a
-// second categorical slot + legend; every other observation type is a single
+// with this app's purple/paper brand (the `--teal` token in index.css, used
+// across primary actions). Blood pressure is the only two-series case
+// (systolic/diastolic), so it's the only chart that needs a second
+// categorical slot + legend; every other observation type is a single
 // series, which per the skill needs no legend box.
-const SERIES_1 = "#0d9488"; // teal — systolic / the single-series line
+const SERIES_1 = "#743bb6"; // brand purple — systolic / the single-series line
 const SERIES_2 = "#d97706"; // amber — diastolic
-const GRIDLINE = "#e1e0d9";
-const AXIS_TEXT = "#898781";
+const GRIDLINE = "#e6e0ef";
+const AXIS_TEXT = "#8c809a";
 const SURFACE = "#ffffff";
 const ALERT_CRITICAL = "#d03b3b";
 const ALERT_WARNING = "#fab219";

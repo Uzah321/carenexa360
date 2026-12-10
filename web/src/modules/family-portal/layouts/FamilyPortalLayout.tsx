@@ -7,15 +7,15 @@ export function FamilyPortalLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-paper">
-      <header className="border-b border-line bg-white">
+      <header className="bg-imperial">
         <div className="flex items-center justify-between px-4 py-4 sm:px-6">
-          <Logo compact />
+          <Logo compact onDark />
           <div className="flex items-center gap-3 text-sm">
-            <span className="hidden text-inksoft sm:inline">{user?.name}</span>
+            <span className="hidden text-lilac sm:inline">{user?.name}</span>
             <button
               type="button"
               onClick={() => void logout()}
-              className="font-medium text-teal hover:text-teal/90"
+              className="rounded-lg font-medium text-lilac transition-colors duration-150 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lilac focus-visible:ring-offset-2 focus-visible:ring-offset-imperial"
             >
               Sign out
             </button>

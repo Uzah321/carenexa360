@@ -101,6 +101,15 @@ const NAV_GROUPS: NavGroup[] = [
   },
 ];
 
+// The sidebar, its mobile drawer and the mobile top bar are imperial purple,
+// so their links and buttons use light lilac text, translucent white hovers
+// and a gold bar beside the current page instead of the purple-on-white
+// styles the rest of the app uses.
+const DARK_FOCUS =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lilac focus-visible:ring-offset-1 focus-visible:ring-offset-imperial";
+const DARK_ACTIVE = "bg-white/10 font-semibold text-white shadow-[inset_3px_0_0_var(--color-amber)]";
+const DARK_ICON_BUTTON = `flex items-center justify-center rounded-lg text-lilac transition-colors duration-150 hover:bg-white/10 hover:text-white ${DARK_FOCUS}`;
+
 const EXPANDED_GROUP_STORAGE_KEY = "carenexa360.sidebar.expandedGroup";
 const COLLAPSED_STORAGE_KEY = "carenexa360.sidebar.collapsed";
 
@@ -242,12 +251,12 @@ export function AppLayout({ children }: { children: ReactNode }) {
           type="button"
           onClick={() => setExpandedKey((prev) => (prev === group.key ? null : group.key))}
           aria-expanded={isExpanded}
-          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left font-semibold text-ink transition-colors duration-150 hover:bg-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-1"
+          className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left font-semibold text-white transition-colors duration-150 hover:bg-white/10 ${DARK_FOCUS}`}
         >
-          <Icon className="h-4 w-4 shrink-0 text-inksoft" aria-hidden />
+          <Icon className="h-4 w-4 shrink-0 text-lilac" aria-hidden />
           <span className="flex-1">{group.label}</span>
           <ChevronDown
-            className={`h-4 w-4 shrink-0 text-inksoft transition-transform duration-150 ${
+            className={`h-4 w-4 shrink-0 text-lilac/70 transition-transform duration-150 ${
               isExpanded ? "" : "-rotate-90"
             }`}
             aria-hidden
@@ -260,8 +269,8 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 key={item.to}
                 to={item.to}
                 className={({ isActive }) =>
-                  `rounded-lg px-3 py-2 text-left font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-1 ${
-                    isActive ? "bg-tealtint font-semibold text-teal" : "text-inksoft hover:bg-paper hover:text-ink"
+                  `rounded-lg px-3 py-2 text-left font-medium transition-colors duration-150 ${DARK_FOCUS} ${
+                    isActive ? DARK_ACTIVE : "text-lilac hover:bg-white/10 hover:text-white"
                   }`
                 }
               >
@@ -280,7 +289,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         <>
           <span
             title={user?.name}
-            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-tealtint text-sm font-semibold text-teal"
+            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-sm font-semibold text-white"
           >
             {initials}
           </span>
@@ -288,7 +297,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             to="/account"
             title="My Account"
             aria-label="My Account"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-teal transition-colors duration-150 hover:bg-tealtint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
+            className={`h-8 w-8 ${DARK_ICON_BUTTON}`}
           >
             <UserCog className="h-4 w-4" aria-hidden />
           </Link>
@@ -297,7 +306,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             onClick={() => void logout()}
             title="Sign out"
             aria-label="Sign out"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-teal transition-colors duration-150 hover:bg-tealtint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
+            className={`h-8 w-8 ${DARK_ICON_BUTTON}`}
           >
             <LogOut className="h-4 w-4" aria-hidden />
           </button>
@@ -307,26 +316,26 @@ export function AppLayout({ children }: { children: ReactNode }) {
     return (
       <>
         <div className="flex items-center gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-tealtint text-sm font-semibold text-teal">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-sm font-semibold text-white">
             {initials}
           </span>
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-ink">{user?.name}</p>
-            <p className="truncate font-mono text-[10px] text-inksoft">{user?.roles[0] ?? user?.email}</p>
+            <p className="truncate text-sm font-semibold text-white">{user?.name}</p>
+            <p className="truncate font-mono text-[10px] text-lilac">{user?.roles[0] ?? user?.email}</p>
           </div>
         </div>
         <div className="mt-3 flex items-center gap-3">
           <Link
             to="/account"
-            className="text-sm font-medium text-teal transition-colors duration-150 hover:text-teal/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
+            className={`text-sm font-medium text-lilac transition-colors duration-150 hover:text-white ${DARK_FOCUS}`}
           >
             My Account
           </Link>
-          <span className="text-line">·</span>
+          <span className="text-white/30">·</span>
           <button
             type="button"
             onClick={() => void logout()}
-            className="text-sm font-medium text-teal transition-colors duration-150 hover:text-teal/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
+            className={`text-sm font-medium text-lilac transition-colors duration-150 hover:text-white ${DARK_FOCUS}`}
           >
             Sign out
           </button>
@@ -338,12 +347,12 @@ export function AppLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex h-screen overflow-hidden bg-paper print:block print:h-auto print:overflow-visible">
       <aside
-        className={`hidden shrink-0 flex-col border-r border-line bg-white/70 p-4 transition-[width] duration-200 lg:flex print:hidden ${
+        className={`hidden shrink-0 flex-col bg-imperial p-4 transition-[width] duration-200 lg:flex print:hidden ${
           isCollapsed ? "w-[76px]" : "w-[248px]"
         }`}
       >
         <div className={`flex items-center pt-1 pb-6 ${isCollapsed ? "flex-col gap-2 px-0" : "justify-between px-2"}`}>
-          <Logo compact={isCollapsed} />
+          <Logo compact={isCollapsed} onDark />
           <button
             type="button"
             onClick={() => {
@@ -352,7 +361,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             }}
             aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
             title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-inksoft transition-colors duration-150 hover:bg-paper hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
+            className={`h-8 w-8 shrink-0 ${DARK_ICON_BUTTON}`}
           >
             {isCollapsed ? <ChevronRight className="h-4 w-4" aria-hidden /> : <ChevronLeft className="h-4 w-4" aria-hidden />}
           </button>
@@ -379,8 +388,8 @@ export function AppLayout({ children }: { children: ReactNode }) {
                   aria-expanded={isFlyoutOpen}
                   aria-label={group.label}
                   title={group.label}
-                  className={`mx-auto flex h-10 w-10 items-center justify-center rounded-lg transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-1 ${
-                    isActiveGroup ? "bg-tealtint text-teal" : "text-inksoft hover:bg-paper hover:text-ink"
+                  className={`mx-auto flex h-10 w-10 items-center justify-center rounded-lg transition-colors duration-150 ${DARK_FOCUS} ${
+                    isActiveGroup ? DARK_ACTIVE : "text-lilac hover:bg-white/10 hover:text-white"
                   }`}
                 >
                   <Icon className="h-5 w-5" aria-hidden />
@@ -391,42 +400,42 @@ export function AppLayout({ children }: { children: ReactNode }) {
             return renderAccordionGroup(group);
           })}
         </nav>
-        <div className={`mt-4 rounded-lg bg-paper ring-1 ring-black/5 ${isCollapsed ? "flex flex-col items-center gap-2 p-2" : "p-3"}`}>
+        <div className={`mt-4 rounded-lg bg-white/5 ring-1 ring-white/10 ${isCollapsed ? "flex flex-col items-center gap-2 p-2" : "p-3"}`}>
           {renderProfileBlock(isCollapsed)}
         </div>
       </aside>
 
       {/* Mobile top bar — the only nav entry point below `lg`, where the persistent sidebar is hidden */}
-      <div className="fixed inset-x-0 top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-white/95 px-3 backdrop-blur lg:hidden print:hidden">
+      <div className="fixed inset-x-0 top-0 z-30 flex h-14 items-center justify-between bg-imperial px-3 lg:hidden print:hidden">
         <button
           type="button"
           onClick={() => setIsMobileNavOpen(true)}
           aria-label="Open menu"
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-inksoft transition-colors duration-150 hover:bg-paper hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
+          className={`h-9 w-9 ${DARK_ICON_BUTTON}`}
         >
           <Menu className="h-5 w-5" aria-hidden />
         </button>
-        <Logo compact />
+        <Logo compact onDark />
         <span className="w-9" aria-hidden />
       </div>
 
       {isMobileNavOpen && (
         <>
           <div className="fixed inset-0 z-40 bg-ink/30 lg:hidden" onClick={() => setIsMobileNavOpen(false)} />
-          <aside className="fixed inset-y-0 left-0 z-50 flex w-[280px] max-w-[85vw] flex-col overflow-y-auto bg-white p-4 shadow-xl lg:hidden">
+          <aside className="fixed inset-y-0 left-0 z-50 flex w-[280px] max-w-[85vw] flex-col overflow-y-auto bg-imperial p-4 shadow-xl lg:hidden">
             <div className="flex items-center justify-between px-2 pt-1 pb-6">
-              <Logo />
+              <Logo onDark />
               <button
                 type="button"
                 onClick={() => setIsMobileNavOpen(false)}
                 aria-label="Close menu"
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-inksoft transition-colors duration-150 hover:bg-paper hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
+                className={`h-8 w-8 ${DARK_ICON_BUTTON}`}
               >
                 <X className="h-4 w-4" aria-hidden />
               </button>
             </div>
             <nav className="flex-1 space-y-1 text-sm">{visibleGroups.map((group) => renderAccordionGroup(group))}</nav>
-            <div className="mt-4 rounded-lg bg-paper p-3 ring-1 ring-black/5">{renderProfileBlock(false)}</div>
+            <div className="mt-4 rounded-lg bg-white/5 p-3 ring-1 ring-white/10">{renderProfileBlock(false)}</div>
           </aside>
         </>
       )}

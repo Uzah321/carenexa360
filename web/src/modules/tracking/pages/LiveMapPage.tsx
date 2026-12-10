@@ -9,7 +9,9 @@ import { OpenShiftsCard } from "../components/OpenShiftsCard";
 import { formatTime } from "../../../lib/preferences";
 import { branchOptionLabel } from "../../organization/branchLabel";
 
-const CARER_COLORS = ["#00b4a3", "#398fde", "#f66d62", "#eea83a", "#a162de", "#80bc4e"];
+// Brand purple first; teal moves to the slot the old purple held, so six
+// carers on the map still get six different hues.
+const CARER_COLORS = ["#743bb6", "#398fde", "#f66d62", "#eea83a", "#00b4a3", "#80bc4e"];
 
 function colorForCarer(index: number) {
   return CARER_COLORS[index % CARER_COLORS.length];

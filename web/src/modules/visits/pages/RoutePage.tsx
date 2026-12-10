@@ -17,7 +17,7 @@ import { todayIso } from "../../../lib/dates";
 
 function numberedIcon(index: number): DivIcon {
   return new DivIcon({
-    html: `<div style="background:#00b4a3;color:white;border-radius:9999px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border:2px solid white;box-shadow:0 1px 3px rgba(0,0,0,0.3);">${index + 1}</div>`,
+    html: `<div style="background:#743bb6;color:white;border-radius:9999px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border:2px solid white;box-shadow:0 1px 3px rgba(0,0,0,0.3);">${index + 1}</div>`,
     className: "",
     iconSize: [26, 26],
     iconAnchor: [13, 13],
@@ -132,7 +132,7 @@ export function RoutePage() {
                     ? routeData.route.map((p) => [p.latitude, p.longitude])
                     : stops.map((s) => [s.latitude, s.longitude])
                 }
-                color="#00b4a3"
+                color="#743bb6"
               />
             </MapContainer>
           </Card>
