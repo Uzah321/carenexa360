@@ -5,6 +5,7 @@ import { useAuth } from "../../../lib/auth-context";
 import { useBranches } from "../../organization/api";
 import { useServiceUsers } from "../../service-users/api";
 import { useGenerateReport, type GeneratedReport } from "../api";
+import { downloadReportPdf } from "../reportPdf";
 import { visibleReportCatalog, type ReportDef } from "../reportCatalog";
 import { startOfMonthIso, todayIso } from "../../../lib/dates";
 import { branchOptionLabel } from "../../organization/branchLabel";
@@ -98,10 +99,30 @@ export function ReportsPage() {
     [report],
   );
 
-  const branchName = branchId ? (branches?.data ?? []).find((b) => b.id === branchId)?.name : null;
+  const reportBranchId = report?.filters.branch_id;
+  const branchName = reportBranchId ? (branches?.data ?? []).find((b) => b.id === reportBranchId)?.name : null;
   const reportClient = report?.filters.service_user_id
     ? clients.find((c) => c.id === report.filters.service_user_id)
     : null;
+
+  const [isMakingPdf, setIsMakingPdf] = useState(false);
+  const [pdfError, setPdfError] = useState(false);
+
+  async function handleDownloadPdf(current: GeneratedReport) {
+    setPdfError(false);
+    setIsMakingPdf(true);
+    try {
+      await downloadReportPdf(current, {
+        organisation: user?.tenant?.name ?? null,
+        branch: branchName ?? null,
+        client: reportClient ? `${reportClient.first_name} ${reportClient.last_name}` : null,
+      });
+    } catch {
+      setPdfError(true);
+    } finally {
+      setIsMakingPdf(false);
+    }
+  }
 
   // Report rows have no stable id of their own — tag each with a synthetic
   // index key for React/DataTable's benefit. Columns are rendered from
@@ -211,12 +232,13 @@ export function ReportsPage() {
               {report && (
                 <button
                   type="button"
-                  onClick={() => window.print()}
-                  title="Opens your browser's print dialog — choose 'Save as PDF' as the destination to download it"
-                  className="flex items-center gap-1.5 rounded-lg bg-tealtint px-4 py-2 text-sm font-semibold text-teal transition-colors duration-150 hover:bg-tealtint/80"
+                  onClick={() => void handleDownloadPdf(report)}
+                  disabled={isMakingPdf || isFetching}
+                  title="The whole report as a PDF file"
+                  className="flex items-center gap-1.5 rounded-lg bg-tealtint px-4 py-2 text-sm font-semibold text-teal transition-colors duration-150 hover:bg-tealtint/80 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Download className="h-4 w-4" aria-hidden />
-                  Download PDF
+                  {isMakingPdf ? "Making PDF…" : "Download PDF"}
                 </button>
               )}
               {report && (
@@ -246,6 +268,12 @@ export function ReportsPage() {
       {isError && (
         <div className="mb-4 print:hidden">
           <Alert tone="danger">Couldn't generate that report. Please try again.</Alert>
+        </div>
+      )}
+
+      {pdfError && (
+        <div className="mb-4 print:hidden">
+          <Alert tone="danger">Couldn't make the PDF. Please try again.</Alert>
         </div>
       )}
 

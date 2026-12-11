@@ -123,6 +123,11 @@ body {
   .print-avoid-break {
     break-inside: avoid;
   }
+
+  /* Printing a page from the browser: no scrollbars, nothing cut off. */
+  .overflow-x-auto {
+    overflow: visible;
+  }
 }
 
 /* Formatted text from RichTextEditor — Tailwind's reset strips list markers. */
