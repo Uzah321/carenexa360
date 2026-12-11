@@ -2,6 +2,7 @@ import { escapeHtml, fileSlug, htmlDocument, printHtmlDocument } from "../../lib
 import { formatDate } from "../../lib/preferences";
 import type { ServiceUser, ServiceUserContact } from "../../lib/types";
 import {
+  ageFrom,
   allergySummary,
   carersPerVisitText,
   conditionsOf,
@@ -10,149 +11,123 @@ import {
   dnarState,
   emergencyContacts,
   fullName,
+  initials,
 } from "./essentialInfo";
 
 /**
- * The printable "My Essential Information" profile, laid out like the paper
- * sheet it replaces: two columns of brush-edged boxes on one
- * framed A4 page. Built from the client's saved record, and profile
- * information only: no care notes, visit logs, check-in records, maps or
- * geofence. Printed through the browser, where "Save as PDF" makes the PDF,
- * like the care plan and medical history.
+ * The printable "My Essential Information" profile: who the client is
+ * across the top, then what anyone must know before doing anything (DNAR,
+ * allergies, conditions), then how to look after them. Built from the
+ * client's saved record, and profile information only: no care notes, visit
+ * logs, check-in records, maps or geofence. Printed through the browser,
+ * where "Save as PDF" makes the PDF, like the care plan and medical history.
  */
 
-const COLOURS = { blue: "#517fad", green: "#73a244", red: "#ff3131", orange: "#ee8631" } as const;
-type Colour = keyof typeof COLOURS;
+/** The printable area of an A4 page inside the 9mm margins set below. */
+const PAGE_WIDTH_MM = 192;
+const PAGE_HEIGHT_MM = 278;
 
-/** The printable area of an A4 page inside the 8mm margins set below. */
-const PAGE_WIDTH_MM = 194;
-const PAGE_HEIGHT_MM = 280;
-
-/** Scales tried, largest first, to get the profile onto one page. */
-const FIT_STEPS = [1, 0.96, 0.92, 0.88, 0.84, 0.8];
+/** Scales tried, largest first: a short profile prints bigger, a long one shrinks to fit one page. */
+const FIT_STEPS = [1.16, 1.12, 1.08, 1.04, 1, 0.96, 0.92, 0.88, 0.84];
 /** Smaller than that is hard to read, so a longer profile runs over to more pages at this size. */
-const MULTI_PAGE_FIT = 0.92;
+const MULTI_PAGE_FIT = 0.96;
 
-/**
- * A rough, brush-painted square frame, used as a CSS border image. The
- * wobble is worked out from the seed, so a printout looks the same each time.
- */
-function brushFrame(colour: string, seed: number): string {
-  let state = seed;
-  const wobble = (amount: number) => {
-    state = (state * 1103515245 + 12345) % 2147483648;
-    return (state / 2147483648 - 0.5) * 2 * amount;
-  };
-  const size = 400;
-  const edge = (inset: number, amount: number) => {
-    const near = inset;
-    const far = size - inset;
-    const points: string[] = [];
-    const along = (from: number, to: number) => Array.from({ length: 40 }, (_, i) => from + ((to - from) * i) / 40);
-    for (const x of along(near, far)) points.push(`${x.toFixed(1)},${(near + wobble(amount)).toFixed(1)}`);
-    for (const y of along(near, far)) points.push(`${(far + wobble(amount)).toFixed(1)},${y.toFixed(1)}`);
-    for (const x of along(far, near)) points.push(`${x.toFixed(1)},${(far + wobble(amount)).toFixed(1)}`);
-    for (const y of along(far, near)) points.push(`${(near + wobble(amount)).toFixed(1)},${y.toFixed(1)}`);
-    return `M${points.join("L")}Z`;
-  };
-  const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">` +
-    `<path fill="${colour}" fill-rule="evenodd" d="${edge(5, 4)}${edge(22, 4)}"/></svg>`;
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 28`;
-}
-
-/** Boxes and the page frame close off at the foot of each page and start again on the next. */
+/** Cards close off at the foot of each page and start again on the next. */
 const MULTI_PAGE_STYLES = `
-  .page, .box { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
   .page { display: block; min-height: 0; }
-  .columns { display: table; width: 100%; table-layout: fixed; border-spacing: 0; }
+  .banner, .alerts { margin-bottom: 4mm; }
+  .columns { display: table; width: 100%; table-layout: fixed; }
   .column { display: table-cell; vertical-align: top; }
-  .column:first-child { padding-right: 3mm; }
-  .column:last-child { padding-left: 3mm; }
-  .box { break-inside: auto; margin-bottom: 2.5mm; }
-  .box.centre { display: block; }
-  .photo { break-inside: avoid; }
-  .box h2 { break-after: avoid; }
+  .column.about { width: 44%; padding-right: 2mm; }
+  .column.care { padding-left: 2mm; }
+  .card, .card.grow, .card.grow > .inside { display: block; }
+  .card { margin-bottom: 4mm; break-inside: auto; }
+  .card, .inside { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .stack > div { break-inside: avoid; }
+  .card h2, .need h3 { break-after: avoid; }
 `;
 
 function styles(fit: number, onePage: boolean): string {
-  const frames = (Object.keys(COLOURS) as Colour[])
-    .map((name, i) => `.${name} { border-image: ${brushFrame(COLOURS[name], 7 + i * 31)} stretch; }`)
-    .join("\n  ");
-
   return `
-  @page { size: A4; margin: 8mm; }
-  body { margin: 0; font-size: 10.5pt; color: #000; }
-  .page { box-sizing: border-box; display: flex; flex-direction: column; zoom: ${fit}; width: ${(PAGE_WIDTH_MM / fit).toFixed(2)}mm; min-height: ${(PAGE_HEIGHT_MM / fit).toFixed(2)}mm; padding: 4mm 6mm 2mm; border: 8px solid ${COLOURS.blue}; }
-  .top { display: flex; align-items: center; justify-content: space-between; gap: 8mm; padding: 2mm 3mm 4mm; }
-  .top h1 { margin: 0; font-size: 24pt; letter-spacing: 0.5px; color: #9bb984; }
-  .top .org { font-size: 13pt; font-weight: bold; text-align: right; }
-  .columns { display: flex; flex: 1; gap: 6mm; align-items: stretch; }
-  .column { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2.5mm; }
-  .box { border: 8px solid transparent; padding: 1.5mm 3mm; break-inside: avoid; overflow-wrap: anywhere; }
-  .box.thin { border-width: 5px; text-align: center; }
-  .box.grow { flex-grow: 1; }
-  .box.centre { display: flex; flex-direction: column; justify-content: center; }
-  ${frames}
-  .photo { display: flex; align-items: center; justify-content: center; min-height: 52mm; }
-  .photo img { width: 50mm; height: 50mm; object-fit: cover; border-radius: 50%; }
-  .photo svg { width: 46mm; height: 46mm; }
-  .box h2 { margin: 0 0 1.5mm; padding: 0; border: 0; font-size: 11pt; color: #000; text-align: center; }
-  .box h2.next { margin-top: 2mm; }
-  .box p { margin: 0 0 1.4mm; line-height: 1.4; }
-  .box p:last-child { margin-bottom: 0; }
-  .about p { margin-bottom: 2.4mm; }
-  .alert { color: #e02020; }
-  .risks { columns: 2; column-gap: 4mm; margin: 0; padding-left: 5mm; }
-  .risks li { margin-bottom: 0.8mm; break-inside: avoid; }
-  .footer { margin: 2mm 0 0; font-size: 7.5pt; color: #555; text-align: center; }
-  .muted { color: #666; font-style: italic; }
+  @page { size: A4; margin: 9mm; }
+  body { margin: 0; font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-size: 9.5pt; line-height: 1.4; color: #29183a; }
+  .page { box-sizing: border-box; display: flex; flex-direction: column; gap: 4mm; zoom: ${fit}; width: ${(PAGE_WIDTH_MM / fit).toFixed(2)}mm; min-height: ${(PAGE_HEIGHT_MM / fit).toFixed(2)}mm; }
+  p { margin: 0; }
+
+  .banner { display: flex; align-items: center; gap: 5mm; padding: 4.5mm 6mm; background: #32144c; border-bottom: 1.2mm solid #ecae30; border-radius: 3mm; color: #fff; }
+  .face { flex: none; width: 25mm; height: 25mm; border: 0.8mm solid #ecae30; border-radius: 50%; overflow: hidden; background: #f1eafe; color: #743bb6; font-size: 24pt; font-weight: bold; line-height: 25mm; text-align: center; }
+  .face img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .who { flex: 1; min-width: 0; }
+  .eyebrow { font-size: 8pt; font-weight: 600; letter-spacing: 0.6pt; text-transform: uppercase; color: #ecae30; }
+  .who h1 { margin: 0 0 0.5mm; font-size: 22pt; line-height: 1.15; color: #fff; }
+  .facts { color: #e6d9f7; }
+  .facts span + span::before { content: "\\00b7"; margin: 0 1.6mm; }
+  .org { flex: none; max-width: 42mm; font-size: 10.5pt; font-weight: 600; text-align: right; }
+
+  .alerts { display: flex; align-items: stretch; border: 0.5mm solid #b3203a; border-radius: 3mm; overflow: hidden; }
+  .alerts > div { flex: 1 1 0; padding: 2mm 4mm; background: #fff5f5; }
+  .alerts > div + div { border-left: 0.3mm solid #e3aab3; }
+  .alerts .dnar { flex: 0 0 34mm; }
+  .alerts .dnar.in-place { background: #b3203a; color: #fff; }
+  .alerts .conditions { flex-grow: 2.2; }
+  .alerts h2 { margin: 0; padding: 0; border: 0; font-size: 7.5pt; letter-spacing: 0.5pt; text-transform: uppercase; color: #b3203a; }
+  .alerts .in-place h2 { color: #fff; }
+  .alerts p { font-weight: 600; }
+
+  .columns { display: flex; flex: 1; gap: 4mm; align-items: stretch; }
+  .column { min-width: 0; display: flex; flex-direction: column; gap: 4mm; }
+  .column.about { flex: 0 0 44%; }
+  .column.care { flex: 1; }
+  .card { border: 0.3mm solid #d9cbe8; border-radius: 3mm; break-inside: avoid; overflow-wrap: anywhere; }
+  .card.grow, .card.grow > .inside { flex-grow: 1; display: flex; flex-direction: column; }
+  .card.grow .need { flex-grow: 1; }
+  .card > h2 { margin: 0; padding: 1.6mm 4mm; border: 0; border-left: 1.4mm solid #743bb6; border-radius: 2.7mm 2.7mm 0 0; background: #f3ecfb; font-size: 10.5pt; color: #4b2178; }
+  .card > .inside { padding: 2.4mm 4mm 2.8mm; }
+
+  dl { margin: 0; }
+  .rows > div { display: flex; gap: 3mm; padding: 0.8mm 0; }
+  .rows dt { flex: 0 0 27mm; color: #6a5c7b; }
+  .rows dd { flex: 1; min-width: 0; margin: 0; font-weight: 600; }
+  .stack > div + div { margin-top: 1.8mm; }
+  .stack dt { font-size: 8pt; font-weight: 600; color: #743bb6; }
+  .stack dd { margin: 0; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 1.2mm; margin-top: 0.8mm; }
+  .chips span { padding: 0.4mm 2.2mm; border: 0.3mm solid #e3aab3; border-radius: 3mm; background: #fff5f5; font-size: 8.5pt; font-weight: 600; color: #8c1a30; }
+  .need + .need { margin-top: 2mm; padding-top: 2mm; border-top: 0.3mm solid #eae1f3; }
+  .need h3 { margin: 0; font-size: 9.5pt; color: #743bb6; }
+
+  .footer { display: flex; justify-content: space-between; font-size: 7.5pt; color: #6a5c7b; }
+  .muted { font-weight: normal; font-style: italic; color: #6a5c7b; }
+  .in-place .muted { color: inherit; }
 ${onePage ? "" : MULTI_PAGE_STYLES}`;
 }
 
 const NOT_RECORDED = '<span class="muted">Not recorded</span>';
 
-const NO_PHOTO = `<svg viewBox="0 0 100 100" role="img" aria-label="No photo">
-  <g fill="#6d6771"><path d="M26 39h14l4-8h15l4 8h3v-3h6v3h2a4 4 0 0 1 4 4v22a4 4 0 0 1-4 4H26a4 4 0 0 1-4-4V43a4 4 0 0 1 4-4z"/></g>
-  <circle cx="51" cy="54" r="11" fill="#6d6771" stroke="#fff" stroke-width="3.5"/>
-  <path d="M19 19 81 81" stroke="#fff" stroke-width="13"/>
-  <path d="M19 19 81 81" stroke="#6d6771" stroke-width="8"/>
-  <circle cx="50" cy="50" r="45" fill="none" stroke="#6d6771" stroke-width="8"/>
-</svg>`;
-
 function text(value: string | null | undefined): string {
   return value && value.trim() ? escapeHtml(value.trim()).replaceAll("\n", "<br>") : NOT_RECORDED;
 }
 
-function line(label: string, value: string | null | undefined, className = ""): string {
-  return `<p${className ? ` class="${className}"` : ""}><b>${escapeHtml(label)}:</b> ${text(value)}</p>`;
+/** A label and what's recorded for it; `optional` leaves it off when nothing is. */
+function item(label: string, value: string | null | undefined, optional = false): string {
+  if (optional && !value?.trim()) return "";
+  return `<div><dt>${escapeHtml(label)}</dt><dd>${text(value)}</dd></div>`;
 }
 
-/** A line left off altogether when there's nothing to say. */
-function optionalLine(label: string, value: string | null | undefined): string {
-  return value && value.trim() ? line(label, value) : "";
+function card(title: string, content: string, grow = false): string {
+  return `<section class="card${grow ? " grow" : ""}"><h2>${escapeHtml(title)}</h2><div class="inside">${content}</div></section>`;
 }
 
-function block(label: string, value: string | null | undefined): string {
-  return `<p><b>${escapeHtml(label)}:</b><br>${text(value)}</p>`;
-}
-
-/** "Grace Chikafu (Daughter), 12 High Street - 07700 900123" */
+/** "Grace Chikafu, daughter" on one line, then where and how to reach them. */
 function contactText(contact: ServiceUserContact, withAddress = false): string {
   const who = [contact.name, contact.organisation].filter(Boolean).join(", ");
-  const where = withAddress && contact.address ? `, ${contact.address.trim().replace(/\s*\n\s*/g, ", ")}` : "";
-  const numbers = contactNumbers(contact);
-  return `${who}${contact.relationship ? ` (${contact.relationship})` : ""}${where}${numbers ? ` - ${numbers}` : ""}`;
+  const reach = [withAddress ? contact.address?.trim().replace(/\s*\n\s*/g, ", ") : null, contactNumbers(contact)].filter(Boolean);
+  return [`${who}${contact.relationship ? ` (${contact.relationship})` : ""}`, ...reach].join("\n");
 }
 
-function need(title: string, value: string | null, colour: Colour): string {
-  return `<section class="box thin grow centre ${colour}"><h2>${escapeHtml(title)}</h2><p>${text(value)}</p></section>`;
-}
-
-/** 1950-01-31 as 31/01/1950, the way the sheet writes it. */
-function dayMonthYear(iso: string | null): string | null {
-  return iso ? iso.split("-").reverse().join("/") : null;
-}
+const contactList = (people: ServiceUserContact[], withAddress = false) =>
+  people.map((contact) => contactText(contact, withAddress)).join("\n") || null;
 
 export function clientProfileHtml(
   serviceUser: ServiceUser,
@@ -163,81 +138,110 @@ export function clientProfileHtml(
   onePage = true,
 ): string {
   const name = fullName(serviceUser);
+  const age = ageFrom(serviceUser.date_of_birth);
   const dnar = dnarState(serviceUser);
-  const gps = contactsOfType(contacts, "gp");
-  const pharmacies = contactsOfType(contacts, "pharmacy");
   const emergency = emergencyContacts(contacts);
   const nextOfKin = emergency.filter((c) => c.type === "next_of_kin");
   const otherEmergency = emergency.filter((c) => c.type !== "next_of_kin");
   const risks = serviceUser.immediate_risks ?? [];
-  const list = (people: ServiceUserContact[], withAddress = false) => people.map((c) => contactText(c, withAddress)).join("; ") || null;
 
-  const photoBox = `<section class="box green photo grow">${photo ? `<img src="${photo}" alt="">` : NO_PHOTO}</section>`;
+  const facts = [
+    serviceUser.preferred_name ? `Please call me <b>${escapeHtml(serviceUser.preferred_name)}</b>` : "",
+    serviceUser.date_of_birth
+      ? `Born ${escapeHtml(formatDate(serviceUser.date_of_birth))}${age !== null ? ` (age ${age})` : ""}`
+      : "Date of birth not recorded",
+    serviceUser.nhs_number ? `NHS ${escapeHtml(serviceUser.nhs_number)}` : "NHS number not recorded",
+  ].filter(Boolean);
 
-  const personalBox = `<section class="box blue about grow centre">${[
-    line("Name", name),
-    line("Preferred Name", serviceUser.preferred_name),
-    line("DOB", dayMonthYear(serviceUser.date_of_birth)),
-    line("Pronouns", serviceUser.pronouns),
-    line("NHS Number", serviceUser.nhs_number),
-    line("Ethnicity", serviceUser.ethnicity),
-    line("Language", serviceUser.language),
-    line("Interpreter Needs", serviceUser.interpreter_needs),
-    line("Religious Background", serviceUser.religious_background),
-    optionalLine("Address", serviceUser.address),
-    optionalLine("Phone", serviceUser.phone),
-    optionalLine("Email", serviceUser.email),
-  ].join("")}</section>`;
+  const banner = `
+    <header class="banner">
+      <div class="face">${photo ? `<img src="${photo}" alt="">` : escapeHtml(initials(serviceUser))}</div>
+      <div class="who">
+        <p class="eyebrow">My essential information</p>
+        <h1>${escapeHtml(name)}</h1>
+        <p class="facts">${facts.map((fact) => `<span>${fact}</span>`).join("")}</p>
+      </div>
+      ${organisationName ? `<div class="org">${escapeHtml(organisationName)}</div>` : ""}
+    </header>`;
 
-  const medicationBox = `<section class="box red about grow"><h2>My Medication</h2>${[
-    block("Where is my medication stored", serviceUser.medication_storage),
-    block(
-      "How I take my medication and support I require",
-      [serviceUser.medication_how_taken, serviceUser.medication_support].filter(Boolean).join("\n"),
-    ),
-    line("Frequency of my medication", serviceUser.medication_frequency),
-    optionalLine("My pharmacy", list(pharmacies)),
-  ].join("")}</section>`;
+  const alerts = `
+    <div class="alerts">
+      <div class="dnar${dnar === "in_place" ? " in-place" : ""}"><h2>DNAR</h2><p>${text(
+        dnar === "in_place" ? "In place" : dnar === "not_in_place" ? "Not in place" : null,
+      )}</p></div>
+      <div><h2>Allergies</h2><p>${text(allergySummary(serviceUser))}</p></div>
+      <div class="conditions"><h2>Medical conditions</h2><p>${text(conditionsOf(serviceUser).join(", "))}</p></div>
+    </div>`;
 
-  const importantBox = `<section class="box green"><h2>Important information about me</h2>${[
-    line("Medical Condition", conditionsOf(serviceUser).join(", "), "alert"),
-    line("Allergies", allergySummary(serviceUser), "alert"),
-    line("DNAR in place", dnar === "in_place" ? "Yes" : dnar === "not_in_place" ? "No" : null, "alert"),
-    line("I live with", serviceUser.living_arrangements),
-    line("GP", list(gps, true)),
-    `<h2 class="next">Emergency Contact</h2>`,
-    line("Next of Kin", list(nextOfKin) ?? "No next of kin recorded"),
-    optionalLine("Also call", list(otherEmergency)),
-  ].join("")}</section>`;
+  const aboutMe = `<dl class="rows">${[
+    item("Pronouns", serviceUser.pronouns),
+    item("Ethnicity", serviceUser.ethnicity),
+    item("Religion", serviceUser.religious_background),
+    item("Language", serviceUser.language),
+    item("Interpreter", serviceUser.interpreter_needs),
+    item("I live with", serviceUser.living_arrangements),
+    item("Address", serviceUser.address, true),
+    item("Phone", serviceUser.phone, true),
+    item("Email", serviceUser.email, true),
+  ].join("")}</dl>`;
 
-  const visitsBox = `<section class="box green about grow"><h2>Important Information about my visits</h2>${[
-    line("Preference of carers", serviceUser.carer_preferences),
-    line("Number of visits per day", serviceUser.visit_pattern),
-    line("Number of carers per visit", carersPerVisitText(serviceUser)),
-    `<p><b>Immediate Risks:</b>${risks.length === 0 ? ` ${NOT_RECORDED}` : ""}</p>`,
+  const medication = `<dl class="stack">${[
+    item("Where it's kept", serviceUser.medication_storage),
+    // One or the other is often left blank because the first says it all.
+    item("How I take it", serviceUser.medication_how_taken, Boolean(serviceUser.medication_support)),
+    item("Help I need from carers", serviceUser.medication_support, Boolean(serviceUser.medication_how_taken)),
+    item("How often", serviceUser.medication_frequency),
+  ].join("")}</dl>`;
+
+  const people = `<dl class="stack">${[
+    item("GP", contactList(contactsOfType(contacts, "gp"), true)),
+    item("Next of kin", contactList(nextOfKin)),
+    item("Other emergency contacts", contactList(otherEmergency), true),
+    item("Pharmacy", contactList(contactsOfType(contacts, "pharmacy")), true),
+  ].join("")}</dl>`;
+
+  const visits = `<dl class="stack">${[
+    // First, because it can be a rule about who may come at all.
+    item("Carer preferences", serviceUser.carer_preferences),
+    item("When I'm visited", serviceUser.visit_pattern),
+    item("Carers at each visit", carersPerVisitText(serviceUser)),
+  ].join("")}</dl>`;
+
+  const watchFor =
     risks.length > 0
-      ? // Long risks written with a slash can break onto a second line after it.
-        `<ul class="risks">${risks.map((risk) => `<li>${escapeHtml(risk).replaceAll("/", "/<wbr>")}</li>`).join("")}</ul>`
-      : "",
-  ].join("")}</section>`;
+      ? `<div class="chips">${risks.map((risk) => `<span>${escapeHtml(risk)}</span>`).join("")}</div>`
+      : `<p>${NOT_RECORDED}</p>`;
+
+  const support = [
+    ["Moving around", serviceUser.mobility_notes],
+    ["Toilet and personal hygiene", serviceUser.personal_care_needs],
+    ["Food and drink", serviceUser.dietary_needs],
+    ["Communicating", serviceUser.communication_needs],
+    ["Senses, memory and thinking", serviceUser.sensory_cognition_needs],
+  ]
+    .map(([title, value]) => `<div class="need"><h3>${escapeHtml(title)}</h3><p>${text(value)}</p></div>`)
+    .join("");
 
   const body = `
-    <div class="page blue">
-      <div class="top">
-        <h1>My Essential Information</h1>
-        ${organisationName ? `<div class="org">${escapeHtml(organisationName)}</div>` : ""}
-      </div>
+    <div class="page">
+      ${banner}
+      ${alerts}
+      ${card("Immediate risks", watchFor)}
       <div class="columns">
-        <div class="column">${photoBox}${medicationBox}${visitsBox}</div>
-        <div class="column">${personalBox}${importantBox}${[
-          need("My Communication", serviceUser.communication_needs, "orange"),
-          need("My Sensory Needs and Cognition", serviceUser.sensory_cognition_needs, "blue"),
-          need("My Toileting/Personal Hygiene needs", serviceUser.personal_care_needs, "green"),
-          need("My Nutrition and Hydration Needs", serviceUser.dietary_needs, "orange"),
-          need("My Mobility and Transfers needs", serviceUser.mobility_notes, "blue"),
-        ].join("")}</div>
+        <div class="column about">
+          ${card("About me", aboutMe)}
+          ${card("My medication", medication)}
+          ${card("People to contact", people, true)}
+        </div>
+        <div class="column care">
+          ${card("My visits", visits)}
+          ${card("How to support me", support, true)}
+        </div>
       </div>
-      <p class="footer">Printed ${escapeHtml(formatDate(new Date()))} from ${escapeHtml(name)}'s record in CareNexa360.</p>
+      <div class="footer">
+        <span>Confidential: contains personal and health information</span>
+        <span>Printed from CareNexa360, ${escapeHtml(formatDate(new Date()))}</span>
+      </div>
     </div>
   `;
 
