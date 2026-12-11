@@ -23,10 +23,15 @@ class StoreServiceUserContactRequest extends FormRequest
             'type' => ['required', 'string', Rule::in(ServiceUserContact::TYPES)],
             'name' => ['required', 'string', 'max:255'],
             'relationship' => ['nullable', 'string', 'max:255'],
+            'organisation' => ['nullable', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:50'],
+            'mobile' => ['nullable', 'string', 'max:50'],
             'email' => ['nullable', 'email', 'max:255'],
             'address' => ['nullable', 'string'],
             'notes' => ['nullable', 'string'],
+            'is_emergency_contact' => ['sometimes', 'boolean'],
+            'is_key_holder' => ['sometimes', 'boolean'],
+            'lasting_power_of_attorney' => ['nullable', 'string', Rule::in(ServiceUserContact::LASTING_POWERS_OF_ATTORNEY)],
         ];
     }
 }

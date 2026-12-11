@@ -185,10 +185,39 @@ export function useRescheduleVisit() {
   });
 }
 
+/**
+ * Where the carer is, if the phone could tell. Outside the client's zone (or
+ * with no location) a carer adds the office's override code; office staff
+ * recording it for a carer give a reason instead.
+ */
+export interface CheckInInput {
+  latitude?: number;
+  longitude?: number;
+  accuracy?: number;
+  override_code?: string;
+  override_reason?: string;
+}
+
+export interface IssuedOverrideCode {
+  code: string;
+  expires_at: string;
+  reason: string;
+}
+
+/** Office only: a one-visit code for a carer who is at the home but can't check in or out. */
+export function useIssueOverrideCode(visitId: number) {
+  return useMutation({
+    mutationFn: async (reason: string) => {
+      const { data } = await apiClient.post<{ data: IssuedOverrideCode }>(`/visits/${visitId}/override-codes`, { reason });
+      return data.data;
+    },
+  });
+}
+
 export function useCheckIn(visitId: number) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { latitude: number; longitude: number; accuracy?: number; override_reason?: string }) => {
+    mutationFn: async (input: CheckInInput) => {
       const { data } = await apiClient.post<{ data: Visit }>(`/visits/${visitId}/check-in`, input);
       return data.data;
     },
@@ -201,7 +230,7 @@ export function useCheckIn(visitId: number) {
 export function useCheckOut(visitId: number) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { latitude: number; longitude: number; accuracy?: number; override_reason?: string }) => {
+    mutationFn: async (input: CheckInInput) => {
       const { data } = await apiClient.post<{ data: Visit }>(`/visits/${visitId}/check-out`, input);
       return data.data;
     },

@@ -5,9 +5,8 @@ export interface ReportDef {
   /** Present only when the report is backed by real data and can be generated. */
   key?: string;
   /**
-   * Whether the report can be narrowed to one client ("optional": all
-   * clients until one is picked) or is about one client only ("required").
-   * Other reports don't show the client picker.
+   * Every report can be narrowed to one client (all clients until one is
+   * picked); "required" marks a report that is about one client only.
    */
   client?: "optional" | "required";
 }

@@ -580,8 +580,8 @@ class ClientRecordReports
                 'row' => $this->row(
                     'Notes in period',
                     $this->localDateTime($n->created_at),
-                    ($n->audio_path ? 'Voice note' : 'Care note').($n->author ? " by {$n->author->name}" : ''),
-                    $n->caption ?: ($n->audio_path ? '(voice recording)' : null),
+                    $n->kindLabel().($n->author ? " by {$n->author->name}" : ''),
+                    $n->summaryText(),
                 ),
             ]);
 

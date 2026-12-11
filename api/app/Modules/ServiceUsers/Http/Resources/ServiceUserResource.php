@@ -29,6 +29,7 @@ class ServiceUserResource extends JsonResource
             // numbers to hand straight to Leaflet/Haversine math.
             'latitude' => $this->latitude !== null ? (float) $this->latitude : null,
             'longitude' => $this->longitude !== null ? (float) $this->longitude : null,
+            'geofence_radius_meters' => $this->geofence_radius_meters,
             'funding_source' => $this->funding_source,
             'status' => $this->status,
             'allergies' => $this->allergies ?? [],
@@ -56,6 +57,27 @@ class ServiceUserResource extends JsonResource
             'hospital_record_number' => $this->hospital_record_number,
             'discharge_date' => $this->discharge_date?->toDateString(),
             'discharge_summary' => $this->discharge_summary,
+            // Served by ServiceUserPhotoController; the version changes the
+            // URL whenever the photo does, so browsers don't show a stale one.
+            'photo_url' => $this->photo_path
+                ? "/api/v1/service-users/{$this->id}/photo?v=".($this->updated_at?->getTimestamp() ?? 0)
+                : null,
+            'pronouns' => $this->pronouns,
+            'ethnicity' => $this->ethnicity,
+            'interpreter_needs' => $this->interpreter_needs,
+            'religious_background' => $this->religious_background,
+            'living_arrangements' => $this->living_arrangements,
+            'sensory_cognition_needs' => $this->sensory_cognition_needs,
+            'personal_care_needs' => $this->personal_care_needs,
+            'medication_storage' => $this->medication_storage,
+            'medication_how_taken' => $this->medication_how_taken,
+            'medication_support' => $this->medication_support,
+            'medication_frequency' => $this->medication_frequency,
+            'carer_preferences' => $this->carer_preferences,
+            'visit_pattern' => $this->visit_pattern,
+            'carers_per_visit' => $this->carers_per_visit,
+            'carers_per_visit_notes' => $this->carers_per_visit_notes,
+            'immediate_risks' => $this->immediate_risks ?? [],
             'carers' => $this->whenLoaded('carers', fn () => $this->carers->map(fn ($carer) => [
                 'id' => $carer->id,
                 'name' => $carer->name,

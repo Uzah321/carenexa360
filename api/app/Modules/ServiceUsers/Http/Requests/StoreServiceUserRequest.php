@@ -8,6 +8,8 @@ use Illuminate\Validation\Rule;
 
 class StoreServiceUserRequest extends FormRequest
 {
+    use EssentialInformationRules;
+
     public function authorize(): bool
     {
         return ! $this->user()->isPlatformAdmin();
@@ -69,6 +71,7 @@ class StoreServiceUserRequest extends FormRequest
             'hospital_record_number' => ['nullable', 'string', 'max:255'],
             'discharge_date' => ['nullable', 'date'],
             'discharge_summary' => ['nullable', 'string'],
+            ...$this->essentialInformationRules(),
         ];
     }
 }

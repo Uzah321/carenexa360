@@ -129,6 +129,8 @@ export interface ServiceUser {
   address: string | null;
   latitude: number | null;
   longitude: number | null;
+  /** The client's own check-in zone in metres; null uses the organisation's. */
+  geofence_radius_meters: number | null;
   funding_source: string | null;
   status: "active" | "inactive" | "discharged";
   /** These four are built from the medical history by the API — read-only. */
@@ -158,6 +160,24 @@ export interface ServiceUser {
   hospital_record_number: string | null;
   discharge_date: string | null;
   discharge_summary: string | null;
+  /** Same-origin API path to the profile photo, or null when there isn't one. */
+  photo_url: string | null;
+  pronouns: string | null;
+  ethnicity: string | null;
+  interpreter_needs: string | null;
+  religious_background: string | null;
+  living_arrangements: string | null;
+  sensory_cognition_needs: string | null;
+  personal_care_needs: string | null;
+  medication_storage: string | null;
+  medication_how_taken: string | null;
+  medication_support: string | null;
+  medication_frequency: string | null;
+  carer_preferences: string | null;
+  visit_pattern: string | null;
+  carers_per_visit: number | null;
+  carers_per_visit_notes: string | null;
+  immediate_risks: string[];
   carers?: { id: number; name: string }[];
   created_at: string;
 }
@@ -165,13 +185,40 @@ export interface ServiceUser {
 export const SERVICE_USER_CONTACT_TYPES = [
   "emergency_contact",
   "next_of_kin",
+  "family",
+  "friend",
   "gp",
   "pharmacy",
+  "social_worker",
+  "district_nurse",
+  "healthcare_professional",
   "legal_representative",
-  "family",
+  "other",
 ] as const;
 
 export type ServiceUserContactType = (typeof SERVICE_USER_CONTACT_TYPES)[number];
+
+export const CONTACT_TYPE_LABELS: Record<ServiceUserContactType, string> = {
+  emergency_contact: "Emergency contact",
+  next_of_kin: "Next of kin",
+  family: "Family member",
+  friend: "Friend / neighbour",
+  gp: "GP",
+  pharmacy: "Pharmacy",
+  social_worker: "Social worker",
+  district_nurse: "District nurse",
+  healthcare_professional: "Other healthcare professional",
+  legal_representative: "Legal representative",
+  other: "Other",
+};
+
+export const LASTING_POWER_OF_ATTORNEY_LABELS = {
+  health_and_welfare: "Health and welfare",
+  property_and_financial: "Property and financial affairs",
+  both: "Health and welfare, and property and financial affairs",
+} as const;
+
+export type LastingPowerOfAttorney = keyof typeof LASTING_POWER_OF_ATTORNEY_LABELS;
 
 export interface ServiceUserContact {
   id: number;
@@ -181,10 +228,15 @@ export interface ServiceUserContact {
   type: ServiceUserContactType;
   name: string;
   relationship: string | null;
+  organisation: string | null;
   phone: string | null;
+  mobile: string | null;
   email: string | null;
   address: string | null;
   notes: string | null;
+  is_emergency_contact: boolean;
+  is_key_holder: boolean;
+  lasting_power_of_attorney: LastingPowerOfAttorney | null;
 }
 
 // Mirror App\Modules\ServiceUsers\Models\ServiceUser on the backend.
@@ -481,9 +533,33 @@ export interface CareDocument {
   created_at: string;
 }
 
+export const CARE_NOTE_CATEGORIES = [
+  "general",
+  "phone_call",
+  "email",
+  "message_from_family",
+  "professional_contact",
+  "handover",
+] as const;
+
+export type CareNoteCategory = (typeof CARE_NOTE_CATEGORIES)[number];
+
+export const CARE_NOTE_CATEGORY_LABELS: Record<CareNoteCategory, string> = {
+  general: "General note",
+  phone_call: "Phone call",
+  email: "Email",
+  message_from_family: "Message from family",
+  professional_contact: "Professional contact",
+  handover: "Handover",
+};
+
+/** A Communication entry: typed, recorded, or both. */
 export interface CareNote {
   id: number;
+  category: CareNoteCategory | null;
   caption: string | null;
+  body: string | null;
+  has_audio: boolean;
   mime_type: string | null;
   size: number;
   duration_seconds: number | null;
@@ -561,6 +637,7 @@ export interface Visit {
   check_out_lat: number | null;
   check_out_lng: number | null;
   override_reason: string | null;
+  check_out_override_reason: string | null;
   cancellation_reason?: string | null;
   cancellation_notes?: string | null;
   /** 0 = cancelled with no charge; null when the visit isn't cancelled. */

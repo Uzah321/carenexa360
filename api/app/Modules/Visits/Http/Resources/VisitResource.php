@@ -49,6 +49,7 @@ class VisitResource extends JsonResource
             'check_out_lat' => $this->check_out_lat,
             'check_out_lng' => $this->check_out_lng,
             'override_reason' => $this->override_reason,
+            'check_out_override_reason' => $this->check_out_override_reason,
             'cancellation_reason' => $this->cancellation_reason,
             'cancellation_notes' => $this->cancellation_notes,
             'cancellation_charge_percent' => $this->cancellation_charge_percent,

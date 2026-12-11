@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<VIRTUAL_MED_PRODUCTS>
+  <VMPS>
+    <VMP>
+      <VPID>42109611000001109</VPID>
+      <VTMID>90332006</VTMID>
+      <NM>Paracetamol 500mg tablets</NM>
+      <ABBREVNM>Paracetamol 500mg tabs</ABBREVNM>
+      <BASISCD>0001</BASISCD>
+    </VMP>
+    <VMP>
+      <VPID>39720311000001101</VPID>
+      <VTMID>108537001</VTMID>
+      <NM>Metformin 500mg tablets</NM>
+    </VMP>
+    <VMP>
+      <VPID>11111111000001101</VPID>
+      <INVALID>1</INVALID>
+      <NM>Withdrawn 10mg tablets</NM>
+    </VMP>
+  </VMPS>
+</VIRTUAL_MED_PRODUCTS>

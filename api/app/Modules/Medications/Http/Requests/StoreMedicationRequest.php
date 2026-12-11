@@ -19,6 +19,7 @@ class StoreMedicationRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
+            'dmd_code' => ['nullable', 'string', 'max:20', 'exists:dmd_products,dmd_id'],
             'strength' => ['nullable', 'string', 'max:100'],
             'form' => ['nullable', 'string', 'max:100'],
             'dose' => ['required', 'string', 'max:100'],

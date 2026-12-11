@@ -80,9 +80,13 @@ export function printHtmlDocument(html: string, fileBaseName: string): void {
 
   const cleanup = () => setTimeout(() => iframe.remove(), 500);
   win.addEventListener("afterprint", cleanup, { once: true });
+  // A large photo can take longer than the pause to be ready to print.
+  const imagesReady = Promise.all([...doc.images].map((image) => image.decode().catch(() => undefined)));
   setTimeout(() => {
-    win.focus();
-    win.print();
+    void imagesReady.then(() => {
+      win.focus();
+      win.print();
+    });
   }, 50);
 }
 

@@ -26,18 +26,24 @@ class CareNoteController extends Controller
     public function store(StoreCareNoteRequest $request, ServiceUser $serviceUser)
     {
         $file = $request->file('audio');
-        $storedName = Str::uuid()->toString().'.'.($file->getClientOriginalExtension() ?: 'webm');
-        $path = $file->storeAs("care-notes/{$serviceUser->tenant_id}/{$serviceUser->id}", $storedName, 'local');
+        $path = null;
+
+        if ($file) {
+            $storedName = Str::uuid()->toString().'.'.($file->getClientOriginalExtension() ?: 'webm');
+            $path = $file->storeAs("care-notes/{$serviceUser->tenant_id}/{$serviceUser->id}", $storedName, 'local');
+        }
 
         $careNote = $serviceUser->careNotes()->create([
             'tenant_id' => $serviceUser->tenant_id,
             'visit_id' => $request->validated('visit_id'),
             'author_id' => $request->user()->id,
+            'category' => $request->validated('category'),
             'caption' => $request->validated('caption'),
+            'body' => $request->validated('body'),
             'audio_path' => $path,
-            'mime_type' => $file->getClientMimeType(),
-            'size' => $file->getSize(),
-            'duration_seconds' => $request->validated('duration_seconds'),
+            'mime_type' => $file?->getClientMimeType(),
+            'size' => $file?->getSize() ?? 0,
+            'duration_seconds' => $file ? $request->validated('duration_seconds') : null,
         ]);
 
         return new CareNoteResource($careNote->load('author'));
@@ -50,7 +56,7 @@ class CareNoteController extends Controller
     public function audio(Request $request, CareNote $careNote)
     {
         abort_unless($request->user()->ownsTenant($careNote->tenant_id), 403);
-        abort_unless(Storage::disk('local')->exists($careNote->audio_path), 404);
+        abort_unless($careNote->audio_path && Storage::disk('local')->exists($careNote->audio_path), 404);
 
         return Storage::disk('local')->response(
             $careNote->audio_path,
@@ -69,7 +75,9 @@ class CareNoteController extends Controller
             403
         );
 
-        Storage::disk('local')->delete($careNote->audio_path);
+        if ($careNote->audio_path) {
+            Storage::disk('local')->delete($careNote->audio_path);
+        }
         $careNote->delete();
 
         return response()->noContent();

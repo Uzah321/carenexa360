@@ -127,6 +127,22 @@ export function tenantToday(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: current.timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 }
 
+/** The organisation's calendar date (YYYY-MM-DD) and time (HH:MM) of an instant. */
+export function tenantDateAndTime(value: string | Date): { date: string; time: string } {
+  const date = toDate(value);
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: current.timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "00";
+  return { date: `${get("year")}-${get("month")}-${get("day")}`, time: `${get("hour")}:${get("minute")}` };
+}
+
 /** Minutes past midnight right now, on the organisation's clock. */
 export function tenantMinutesNow(): number {
   const parts = new Intl.DateTimeFormat("en-GB", { timeZone: current.timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());

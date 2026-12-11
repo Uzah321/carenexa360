@@ -4,6 +4,7 @@ use App\Http\Middleware\EnforceSessionTimeout;
 use App\Http\Middleware\RequireAccess;
 use App\Http\Middleware\ResolveTenant;
 use App\Http\Middleware\StaffOnly;
+use App\Modules\Medications\Console\ImportDmd;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -17,6 +18,10 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
+    // Commands live with their modules rather than in app/Console/Commands.
+    ->withCommands([
+        ImportDmd::class,
+    ])
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->statefulApi();
 

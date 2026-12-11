@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "../../lib/api-client";
 import type {
+  LastingPowerOfAttorney,
   Paginated,
   ResuscitationStatus,
   ServiceUser,
@@ -26,6 +27,7 @@ export interface ServiceUserInput {
   address?: string | null;
   latitude?: number | null;
   longitude?: number | null;
+  geofence_radius_meters?: number | null;
   funding_source?: string | null;
   status?: string;
   // Allergies, diagnoses, conditions and disabilities aren't sent — the API
@@ -48,6 +50,22 @@ export interface ServiceUserInput {
   hospital_record_number?: string | null;
   discharge_date?: string | null;
   discharge_summary?: string | null;
+  pronouns?: string | null;
+  ethnicity?: string | null;
+  interpreter_needs?: string | null;
+  religious_background?: string | null;
+  living_arrangements?: string | null;
+  sensory_cognition_needs?: string | null;
+  personal_care_needs?: string | null;
+  medication_storage?: string | null;
+  medication_how_taken?: string | null;
+  medication_support?: string | null;
+  medication_frequency?: string | null;
+  carer_preferences?: string | null;
+  visit_pattern?: string | null;
+  carers_per_visit?: number | null;
+  carers_per_visit_notes?: string | null;
+  immediate_risks?: string[];
 }
 
 export interface ServiceUserFilters {
@@ -178,11 +196,16 @@ export function useServiceUserContacts(serviceUserId: number) {
 export interface CreateContactInput {
   type: ServiceUserContactType;
   name: string;
-  relationship?: string;
-  phone?: string;
-  email?: string;
-  address?: string;
-  notes?: string;
+  relationship?: string | null;
+  organisation?: string | null;
+  phone?: string | null;
+  mobile?: string | null;
+  email?: string | null;
+  address?: string | null;
+  notes?: string | null;
+  is_emergency_contact?: boolean;
+  is_key_holder?: boolean;
+  lasting_power_of_attorney?: LastingPowerOfAttorney | null;
 }
 
 export function useCreateServiceUserContact(serviceUserId: number) {
@@ -191,6 +214,22 @@ export function useCreateServiceUserContact(serviceUserId: number) {
     mutationFn: async (input: CreateContactInput) => {
       const { data } = await apiClient.post<{ data: ServiceUserContact }>(
         `/service-users/${serviceUserId}/contacts`,
+        input,
+      );
+      return data.data;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["service-users", serviceUserId, "contacts"] });
+    },
+  });
+}
+
+export function useUpdateServiceUserContact(serviceUserId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ contactId, input }: { contactId: number; input: CreateContactInput }) => {
+      const { data } = await apiClient.patch<{ data: ServiceUserContact }>(
+        `/service-users/${serviceUserId}/contacts/${contactId}`,
         input,
       );
       return data.data;
@@ -225,6 +264,37 @@ export function useGrantPortalAccess(serviceUserId: number) {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["service-users", serviceUserId, "contacts"] });
+    },
+  });
+}
+
+/** Uploads (or replaces) the client's profile photo. */
+export function useUploadServiceUserPhoto(serviceUserId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (photo: File) => {
+      const form = new FormData();
+      form.append("photo", photo);
+      const { data } = await apiClient.post<{ data: ServiceUser }>(`/service-users/${serviceUserId}/photo`, form);
+      return data.data;
+    },
+    onSuccess: (serviceUser) => {
+      queryClient.setQueryData(["service-users", serviceUserId], serviceUser);
+      void queryClient.invalidateQueries({ queryKey: ["service-users", "list"] });
+    },
+  });
+}
+
+export function useRemoveServiceUserPhoto(serviceUserId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const { data } = await apiClient.delete<{ data: ServiceUser }>(`/service-users/${serviceUserId}/photo`);
+      return data.data;
+    },
+    onSuccess: (serviceUser) => {
+      queryClient.setQueryData(["service-users", serviceUserId], serviceUser);
+      void queryClient.invalidateQueries({ queryKey: ["service-users", "list"] });
     },
   });
 }

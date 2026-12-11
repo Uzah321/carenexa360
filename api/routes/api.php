@@ -12,6 +12,7 @@ use App\Modules\CarePlanning\Http\Controllers\CarePlanController;
 use App\Modules\Communication\Http\Controllers\AnnouncementController;
 use App\Modules\Compliance\Http\Controllers\ComplianceDocumentController;
 use App\Modules\Compliance\Http\Controllers\ComplianceRequirementController;
+use App\Modules\Consent\Http\Controllers\ConsentController;
 use App\Modules\Documents\Http\Controllers\DocumentController;
 use App\Modules\Hr\Http\Controllers\LeaveRequestController;
 use App\Modules\Hr\Http\Controllers\StaffDocumentController;
@@ -23,6 +24,8 @@ use App\Modules\Marketing\Http\Controllers\DemoRequestController;
 use App\Modules\MedicalHistory\Http\Controllers\MedicalHistoryController;
 use App\Modules\Medications\Http\Controllers\MedicationAdministrationController;
 use App\Modules\Medications\Http\Controllers\MedicationController;
+use App\Modules\Medications\Http\Controllers\MedicationEventController;
+use App\Modules\Medications\Http\Controllers\MedicineSearchController;
 use App\Modules\Observations\Http\Controllers\ClinicalAlertController;
 use App\Modules\Observations\Http\Controllers\ObservationController;
 use App\Modules\Organization\Http\Controllers\BranchController;
@@ -39,6 +42,7 @@ use App\Modules\Safeguarding\Http\Controllers\SafeguardingCaseController;
 use App\Modules\ServiceUsers\Http\Controllers\FamilyPortalController;
 use App\Modules\ServiceUsers\Http\Controllers\ServiceUserContactController;
 use App\Modules\ServiceUsers\Http\Controllers\ServiceUserController;
+use App\Modules\ServiceUsers\Http\Controllers\ServiceUserPhotoController;
 use App\Modules\Staff\Http\Controllers\StaffController;
 use App\Modules\Tracking\Http\Controllers\CarerLocationController;
 use App\Modules\Tracking\Http\Controllers\DutyPeriodController;
@@ -48,6 +52,7 @@ use App\Modules\Visits\Http\Controllers\RouteController;
 use App\Modules\Visits\Http\Controllers\VisitCancellationController;
 use App\Modules\Visits\Http\Controllers\VisitCheckInController;
 use App\Modules\Visits\Http\Controllers\VisitController;
+use App\Modules\Visits\Http\Controllers\VisitOverrideCodeController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -111,8 +116,13 @@ Route::prefix('v1')->group(function () {
                 Route::patch('/{serviceUser}/deactivate', [ServiceUserController::class, 'deactivate']);
                 Route::patch('/{serviceUser}/reactivate', [ServiceUserController::class, 'reactivate']);
 
+                Route::get('/{serviceUser}/photo', [ServiceUserPhotoController::class, 'show']);
+                Route::post('/{serviceUser}/photo', [ServiceUserPhotoController::class, 'store']);
+                Route::delete('/{serviceUser}/photo', [ServiceUserPhotoController::class, 'destroy']);
+
                 Route::get('/{serviceUser}/contacts', [ServiceUserContactController::class, 'index']);
                 Route::post('/{serviceUser}/contacts', [ServiceUserContactController::class, 'store']);
+                Route::patch('/{serviceUser}/contacts/{contact}', [ServiceUserContactController::class, 'update']);
                 Route::delete('/{serviceUser}/contacts/{contact}', [ServiceUserContactController::class, 'destroy']);
                 Route::post('/{serviceUser}/contacts/{contact}/grant-portal-access', [ServiceUserContactController::class, 'grantPortalAccess']);
 
@@ -135,11 +145,17 @@ Route::prefix('v1')->group(function () {
 
                 Route::get('/{serviceUser}/medications', [MedicationController::class, 'index']);
                 Route::post('/{serviceUser}/medications', [MedicationController::class, 'store']);
+                Route::get('/{serviceUser}/medication-events', [MedicationEventController::class, 'index']);
 
                 Route::get('/{serviceUser}/observations', [ObservationController::class, 'index']);
                 Route::post('/{serviceUser}/observations', [ObservationController::class, 'store']);
 
                 Route::get('/{serviceUser}/clinical-alerts', [ClinicalAlertController::class, 'index']);
+
+                Route::get('/{serviceUser}/consent-records', [ConsentController::class, 'consentIndex']);
+                Route::post('/{serviceUser}/consent-records', [ConsentController::class, 'consentStore']);
+                Route::get('/{serviceUser}/mca-assessments', [ConsentController::class, 'mcaIndex']);
+                Route::post('/{serviceUser}/mca-assessments', [ConsentController::class, 'mcaStore']);
             });
 
             Route::middleware('access:SERVICE_USERS')->group(function () {
@@ -157,6 +173,9 @@ Route::prefix('v1')->group(function () {
                 Route::patch('/medical-history/{medicalHistoryEntry}', [MedicalHistoryController::class, 'update']);
                 Route::delete('/medical-history/{medicalHistoryEntry}', [MedicalHistoryController::class, 'destroy']);
 
+                // dm+d lookup for the medication form; static, so before /{medication}.
+                Route::get('/medicines/search', [MedicineSearchController::class, 'index']);
+
                 Route::prefix('medications')->group(function () {
                     Route::get('/{medication}', [MedicationController::class, 'show']);
                     Route::patch('/{medication}', [MedicationController::class, 'update']);
@@ -170,6 +189,11 @@ Route::prefix('v1')->group(function () {
                 Route::patch('/observations/{observation}/archive', [ObservationController::class, 'archive']);
 
                 Route::post('/clinical-alerts/{alert}/acknowledge', [ClinicalAlertController::class, 'acknowledge']);
+
+                Route::patch('/consent-records/{consentRecord}', [ConsentController::class, 'consentUpdate']);
+                Route::delete('/consent-records/{consentRecord}', [ConsentController::class, 'consentDestroy']);
+                Route::patch('/mca-assessments/{mcaAssessment}', [ConsentController::class, 'mcaUpdate']);
+                Route::delete('/mca-assessments/{mcaAssessment}', [ConsentController::class, 'mcaDestroy']);
             });
 
             // Client and staff documents both download and delete through
@@ -288,6 +312,8 @@ Route::prefix('v1')->group(function () {
                 Route::post('/{visit}/cancel', [VisitCancellationController::class, 'store']);
                 Route::post('/{visit}/check-in', [VisitCheckInController::class, 'checkIn']);
                 Route::post('/{visit}/check-out', [VisitCheckInController::class, 'checkOut']);
+                // Office-issued, for a carer at the home who can't check in or out there.
+                Route::post('/{visit}/override-codes', [VisitOverrideCodeController::class, 'store'])->middleware('throttle:20,1');
             });
 
             Route::prefix('carer-locations')->group(function () {

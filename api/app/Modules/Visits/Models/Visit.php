@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 class Visit extends Model
 {
@@ -50,6 +51,8 @@ class Visit extends Model
         'check_out_at',
         'override_reason',
         'overridden_by',
+        'check_out_override_reason',
+        'check_out_overridden_by',
         'cancellation_reason',
         'cancellation_notes',
         'cancellation_charge_percent',
@@ -93,6 +96,16 @@ class Visit extends Model
         return $this->belongsTo(User::class, 'overridden_by');
     }
 
+    public function checkOutOverriddenBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'check_out_overridden_by');
+    }
+
+    public function overrideCodes(): HasMany
+    {
+        return $this->hasMany(VisitOverrideCode::class);
+    }
+
     public function cancelledBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'cancelled_by');
@@ -111,9 +124,9 @@ class Visit extends Model
     /**
      * This visit plus the other carers' slots of the same call, ordered by slot.
      *
-     * @return \Illuminate\Support\Collection<int, self>
+     * @return Collection<int, self>
      */
-    public function groupSlots(): \Illuminate\Support\Collection
+    public function groupSlots(): Collection
     {
         if (! $this->group_key) {
             return collect([$this]);

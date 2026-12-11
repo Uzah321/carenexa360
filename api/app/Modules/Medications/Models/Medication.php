@@ -23,6 +23,7 @@ class Medication extends Model
         'tenant_id',
         'service_user_id',
         'name',
+        'dmd_code',
         'strength',
         'form',
         'dose',

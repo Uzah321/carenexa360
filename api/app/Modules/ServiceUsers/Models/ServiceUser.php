@@ -5,8 +5,8 @@ namespace App\Modules\ServiceUsers\Models;
 use App\Models\User;
 use App\Modules\Assessments\Models\AssessmentResponse;
 use App\Modules\Billing\Models\Funder;
-use App\Modules\CareNotes\Models\CareNote;
 use App\Modules\Billing\Models\Invoice;
+use App\Modules\CareNotes\Models\CareNote;
 use App\Modules\CarePlanning\Models\CarePlan;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Incidents\Models\Incident;
@@ -50,6 +50,7 @@ class ServiceUser extends Model
         'address',
         'latitude',
         'longitude',
+        'geofence_radius_meters',
         'funding_source',
         'funder_id',
         'status',
@@ -79,6 +80,24 @@ class ServiceUser extends Model
         'hospital_record_number',
         'discharge_date',
         'discharge_summary',
+        // "My Essential Information" — see the 2026_12_10 migration.
+        'photo_path',
+        'pronouns',
+        'ethnicity',
+        'interpreter_needs',
+        'religious_background',
+        'living_arrangements',
+        'sensory_cognition_needs',
+        'personal_care_needs',
+        'medication_storage',
+        'medication_how_taken',
+        'medication_support',
+        'medication_frequency',
+        'carer_preferences',
+        'visit_pattern',
+        'carers_per_visit',
+        'carers_per_visit_notes',
+        'immediate_risks',
     ];
 
     protected function casts(): array
@@ -87,6 +106,7 @@ class ServiceUser extends Model
             'date_of_birth' => 'date',
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
+            'geofence_radius_meters' => 'integer',
             'allergies' => 'array',
             'diagnoses' => 'array',
             'medical_conditions' => 'array',
@@ -94,6 +114,8 @@ class ServiceUser extends Model
             'no_known_allergies' => 'boolean',
             'medical_history_reviewed_at' => 'datetime',
             'discharge_date' => 'date',
+            'immediate_risks' => 'array',
+            'carers_per_visit' => 'integer',
         ];
     }
 

@@ -32,7 +32,11 @@ import { assessNews2 } from "../../observations/news2";
 import { rangeScores } from "../../observations/rangeScores";
 import { observationLabel as labelFor, readingText } from "../../observations/reading";
 import { OBSERVATION_TYPES, type Observation, type ObservationType } from "../../../lib/types";
-import { formatDateTime } from "../../../lib/preferences";
+import { formatDateTime, tenantDateAndTime } from "../../../lib/preferences";
+import { todayIso } from "../../../lib/dates";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ObservationChartTable } from "../../observations/components/ObservationChartTable";
+import { periodRange, shiftPeriod, type ObservationPeriod } from "../../observations/period";
 
 export function ObservationsTab({ serviceUserId }: { serviceUserId: number }) {
   const [selectedType, setSelectedType] = useState<ObservationType>("blood_pressure");
@@ -57,8 +61,23 @@ export function ObservationsTab({ serviceUserId }: { serviceUserId: number }) {
   const [archiveTarget, setArchiveTarget] = useState<Observation | null>(null);
   const [archiveError, setArchiveError] = useState<string | null>(null);
 
+  // The day, week or month being looked at, and whether as a chart or a list of readings.
+  const [period, setPeriod] = useState<ObservationPeriod>("week");
+  const [anchor, setAnchor] = useState(todayIso());
+  const [view, setView] = useState<"chart" | "readings">("chart");
+  const range = periodRange(period, anchor);
+  const inPeriod = useMemo(
+    () =>
+      (observations ?? []).filter((o) => {
+        const { date } = tenantDateAndTime(o.recorded_at);
+        return date >= range.from && date <= range.to;
+      }),
+    [observations, range.from, range.to],
+  );
+  const includesToday = range.from <= todayIso() && todayIso() <= range.to;
+
   const activeAlerts = (alerts ?? []).filter((a) => !a.acknowledged_at);
-  const readingsForType = (observations ?? []).filter((o) => o.type === selectedType);
+  const readingsForType = inPeriod.filter((o) => o.type === selectedType && !o.archived_at);
 
   // SpO2 Scale 2 is a clinical decision made once for the person, not per
   // reading — carry forward whichever scale their latest SpO2 reading used.
@@ -220,7 +239,83 @@ export function ObservationsTab({ serviceUserId }: { serviceUserId: number }) {
           </div>
         )}
 
-        <div className="mb-4 flex items-center gap-3">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-paper/60 p-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex rounded-lg border border-line bg-white p-0.5" role="group" aria-label="Period">
+              {(
+                [
+                  { key: "day", label: "Day" },
+                  { key: "week", label: "Week" },
+                  { key: "month", label: "Month" },
+                ] as const
+              ).map(({ key, label }) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={period === key}
+                  onClick={() => setPeriod(key)}
+                  className={`rounded-lg px-3 py-1 text-sm font-medium transition-colors duration-150 ${
+                    period === key ? "bg-tealtint text-teal" : "text-inksoft hover:text-ink"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <Button variant="secondary" className="px-2 py-1.5" aria-label={`Previous ${period}`} onClick={() => setAnchor(shiftPeriod(period, anchor, -1))}>
+              <ChevronLeft className="size-4" aria-hidden />
+            </Button>
+            <span className="min-w-40 text-center text-sm font-semibold text-ink">{range.label}</span>
+            <Button
+              variant="secondary"
+              className="px-2 py-1.5"
+              aria-label={`Next ${period}`}
+              disabled={range.to >= todayIso()}
+              onClick={() => setAnchor(shiftPeriod(period, anchor, 1))}
+            >
+              <ChevronRight className="size-4" aria-hidden />
+            </Button>
+            {!includesToday && (
+              <Button variant="ghost" className="px-2 py-1.5" onClick={() => setAnchor(todayIso())}>
+                Today
+              </Button>
+            )}
+          </div>
+          <div className="flex rounded-lg border border-line bg-white p-0.5" role="group" aria-label="View">
+            {(
+              [
+                { key: "chart", label: "Chart" },
+                { key: "readings", label: "All readings" },
+              ] as const
+            ).map(({ key, label }) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={view === key}
+                onClick={() => setView(key)}
+                className={`rounded-lg px-3 py-1 text-sm font-medium transition-colors duration-150 ${
+                  view === key ? "bg-tealtint text-teal" : "text-inksoft hover:text-ink"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {!isLoading && inPeriod.length === 0 ? (
+          <EmptyState message={`No observations recorded ${period === "day" ? "on" : "in"} ${range.label}.`} />
+        ) : view === "chart" ? (
+          <ObservationChartTable
+            observations={inPeriod.filter((o) => !o.archived_at)}
+            showDates={period !== "day"}
+            onOpen={setViewingObservation}
+          />
+        ) : (
+          <DataTable columns={columns} rows={inPeriod} rowKey={(row) => row.id} isLoading={isLoading} />
+        )}
+
+        <div className="mt-6 mb-4 flex items-center gap-3">
           <FormField label="Trend for" htmlFor="observation-trend-type">
             <Select
               id="observation-trend-type"
@@ -235,19 +330,13 @@ export function ObservationsTab({ serviceUserId }: { serviceUserId: number }) {
             </Select>
           </FormField>
         </div>
-        <div className="mb-6 rounded-lg border border-line p-4">
+        <div className="rounded-lg border border-line p-4">
           <ObservationTrendChart
             observations={readingsForType}
             type={selectedType}
             unit={readingsForType[0]?.unit ?? null}
           />
         </div>
-
-        {!isLoading && (observations ?? []).length === 0 ? (
-          <EmptyState message="No observations recorded yet." />
-        ) : (
-          <DataTable columns={columns} rows={observations ?? []} rowKey={(row) => row.id} isLoading={isLoading} />
-        )}
       </CardBody>
 
       <Modal

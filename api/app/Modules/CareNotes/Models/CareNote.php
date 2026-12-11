@@ -15,17 +15,43 @@ class CareNote extends Model
 {
     use BelongsToTenant, HasAuditLog, HasFactory;
 
+    /** What kind of communication an entry records. */
+    public const CATEGORIES = [
+        'general',
+        'phone_call',
+        'email',
+        'message_from_family',
+        'professional_contact',
+        'handover',
+    ];
+
     protected $fillable = [
         'tenant_id',
         'service_user_id',
         'visit_id',
         'author_id',
+        'category',
         'caption',
+        'body',
         'audio_path',
         'mime_type',
         'size',
         'duration_seconds',
     ];
+
+    /** "Voice note" or "Written note" — for reports. */
+    public function kindLabel(): string
+    {
+        return $this->audio_path ? 'Voice note' : 'Written note';
+    }
+
+    /** The entry's text for reports: what was typed, else the caption. */
+    public function summaryText(): ?string
+    {
+        $text = $this->body ?: $this->caption;
+
+        return $text ?: ($this->audio_path ? '(voice recording)' : null);
+    }
 
     public function serviceUser(): BelongsTo
     {

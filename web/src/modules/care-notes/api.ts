@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "../../lib/api-client";
-import type { CareNote } from "../../lib/types";
+import type { CareNote, CareNoteCategory } from "../../lib/types";
 
 export function useServiceUserCareNotes(serviceUserId: number) {
   return useQuery({
@@ -18,6 +18,7 @@ export function useServiceUserCareNotes(serviceUserId: number) {
 export interface RecordCareNoteInput {
   audio: Blob;
   caption?: string;
+  category?: CareNoteCategory;
   duration_seconds?: number;
   visit_id?: number;
 }
@@ -32,6 +33,7 @@ export function useRecordCareNote(serviceUserId: number) {
       // for the request's multipart part.
       formData.append("audio", input.audio, "note.webm");
       if (input.caption) formData.append("caption", input.caption);
+      if (input.category) formData.append("category", input.category);
       if (input.duration_seconds != null) formData.append("duration_seconds", String(input.duration_seconds));
       if (input.visit_id != null) formData.append("visit_id", String(input.visit_id));
 
@@ -40,6 +42,20 @@ export function useRecordCareNote(serviceUserId: number) {
         formData,
         { headers: { "Content-Type": "multipart/form-data" } },
       );
+      return data.data;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["service-users", serviceUserId, "care-notes"] });
+    },
+  });
+}
+
+/** A typed entry, no recording. */
+export function useWriteCareNote(serviceUserId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { body: string; category?: CareNoteCategory; visit_id?: number }) => {
+      const { data } = await apiClient.post<{ data: CareNote }>(`/service-users/${serviceUserId}/care-notes`, input);
       return data.data;
     },
     onSuccess: () => {

@@ -4,23 +4,23 @@ namespace App\Modules\Visits\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Identity\Support\RoleAccess;
-use App\Modules\Organization\Models\Tenant;
 use App\Modules\Tracking\Models\DutyPeriod;
 use App\Modules\Visits\Http\Requests\CheckInRequest;
 use App\Modules\Visits\Http\Resources\VisitResource;
 use App\Modules\Visits\Models\Visit;
+use App\Modules\Visits\Models\VisitOverrideCode;
+use App\Modules\Visits\Support\CheckInZone;
 use App\Support\Geo\Haversine;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class VisitCheckInController extends Controller
 {
-    protected const DEFAULT_GEOFENCE_RADIUS_METERS = 100;
-
     public function checkIn(CheckInRequest $request, Visit $visit)
     {
         VisitController::assertCanWorkOn($request->user(), $visit);
         $this->assertOnDuty($request);
-        $this->assertWithinGeofence($request, $visit);
+        $override = $this->verifyLocation($request, $visit, 'in');
 
         $visit->update([
             'check_in_lat' => $request->validated('latitude'),
@@ -28,8 +28,8 @@ class VisitCheckInController extends Controller
             'check_in_accuracy' => $request->validated('accuracy'),
             'check_in_at' => now(),
             'status' => 'in_progress',
-            'override_reason' => $request->validated('override_reason'),
-            'overridden_by' => $request->validated('override_reason') ? $request->user()->id : null,
+            'override_reason' => $override['reason'] ?? null,
+            'overridden_by' => $override['by'] ?? null,
         ]);
 
         return new VisitResource($visit->fresh()->load(['serviceUser', 'carer']));
@@ -38,7 +38,7 @@ class VisitCheckInController extends Controller
     public function checkOut(CheckInRequest $request, Visit $visit)
     {
         VisitController::assertCanWorkOn($request->user(), $visit);
-        $this->assertWithinGeofence($request, $visit);
+        $override = $this->verifyLocation($request, $visit, 'out');
 
         $visit->update([
             'check_out_lat' => $request->validated('latitude'),
@@ -46,6 +46,8 @@ class VisitCheckInController extends Controller
             'check_out_accuracy' => $request->validated('accuracy'),
             'check_out_at' => now(),
             'status' => 'completed',
+            'check_out_override_reason' => $override['reason'] ?? null,
+            'check_out_overridden_by' => $override['by'] ?? null,
         ]);
 
         return new VisitResource($visit->fresh()->load(['serviceUser', 'carer']));
@@ -76,45 +78,110 @@ class VisitCheckInController extends Controller
         ]);
     }
 
-    protected function assertWithinGeofence(CheckInRequest $request, Visit $visit): void
+    /**
+     * Carers check in and out only inside the client's check-in zone. Outside
+     * it — or with no location at all — a carer needs an override code from
+     * the office. Office staff recording a check-in or out on a carer's behalf
+     * give a reason instead. Returns the override to record, or null when the
+     * carer was inside the zone (or the client has no pin to check against).
+     *
+     * @return array{reason: string, by: int|null}|null
+     */
+    protected function verifyLocation(CheckInRequest $request, Visit $visit, string $end): ?array
     {
         $serviceUser = $visit->serviceUser()->withoutTenantScope()->first();
 
         if (! $serviceUser?->latitude || ! $serviceUser?->longitude) {
-            // No known location for this service user — nothing to verify against.
-            return;
+            // No pin for this client — nothing to verify against.
+            return null;
         }
 
-        $distance = Haversine::distanceInMeters(
-            (float) $serviceUser->latitude,
-            (float) $serviceUser->longitude,
-            (float) $request->validated('latitude'),
-            (float) $request->validated('longitude'),
-        );
+        $radius = CheckInZone::radiusFor($serviceUser);
+        $latitude = $request->validated('latitude');
+        $distance = $latitude !== null
+            ? Haversine::distanceInMeters(
+                (float) $serviceUser->latitude,
+                (float) $serviceUser->longitude,
+                (float) $latitude,
+                (float) $request->validated('longitude'),
+            )
+            : null;
 
-        $radius = $this->geofenceRadiusFor($visit);
-
-        if ($distance <= $radius) {
-            return;
+        if ($distance !== null && $distance <= $radius) {
+            return null;
         }
 
-        if ($request->validated('override_reason')) {
-            return;
+        $user = $request->user();
+
+        // Someone other than the visit's carer — the office, acting for them.
+        if ($visit->carer_id !== $user->id) {
+            $reason = trim((string) $request->validated('override_reason'));
+            if ($reason === '') {
+                throw ValidationException::withMessages([
+                    'override_reason' => ["Give a reason for recording this check-{$end} away from the client's home."],
+                ]);
+            }
+
+            return ['reason' => "Recorded by {$user->name} on the carer's behalf: {$reason}", 'by' => $user->id];
         }
 
-        throw ValidationException::withMessages([
-            'latitude' => [sprintf(
-                'You are %dm away from the service user\'s address (must be within %dm). Provide an override reason to proceed anyway.',
-                round($distance),
-                $radius,
-            )],
-        ]);
+        $code = (string) $request->validated('override_code');
+        if ($code === '') {
+            throw ValidationException::withMessages([
+                'latitude' => [$distance === null
+                    ? "We couldn't get your location. If you're at the client's home, call the office for an override code."
+                    : sprintf(
+                        "You're %dm from the client's home and need to be within %dm to check %s. If you're there, call the office for an override code.",
+                        round($distance),
+                        $radius,
+                        $end,
+                    )],
+            ]);
+        }
+
+        return $this->redeemCode($visit, $code, $end);
     }
 
-    protected function geofenceRadiusFor(Visit $visit): int
+    /** @return array{reason: string, by: int|null} */
+    protected function redeemCode(Visit $visit, string $code, string $end): array
     {
-        $tenant = Tenant::find($visit->tenant_id);
+        $usedColumn = $end === 'in' ? 'check_in_used_at' : 'check_out_used_at';
 
-        return (int) ($tenant?->setting('geofence_radius_meters') ?? self::DEFAULT_GEOFENCE_RADIUS_METERS);
+        // The wrong-guess count has to survive the refusal, so the
+        // transaction returns null rather than throwing (which would roll the
+        // count back with it).
+        $override = DB::transaction(function () use ($visit, $code, $usedColumn) {
+            $candidates = VisitOverrideCode::with('issuer')
+                ->where('visit_id', $visit->id)
+                ->usable()
+                ->whereNull($usedColumn)
+                ->lockForUpdate()
+                ->get();
+
+            $match = $candidates->first(fn (VisitOverrideCode $candidate) => $candidate->matches($code));
+
+            if (! $match) {
+                if ($candidates->isNotEmpty()) {
+                    VisitOverrideCode::whereKey($candidates->modelKeys())->increment('failed_attempts');
+                }
+
+                return null;
+            }
+
+            $match->update([$usedColumn => now()]);
+
+            return [
+                'reason' => sprintf('Override code from %s: %s', $match->issuer?->name ?? 'the office', $match->reason),
+                'by' => $match->issued_by,
+            ];
+        });
+
+        if ($override === null) {
+            throw ValidationException::withMessages([
+                'override_code' => ["That override code isn't valid for this visit, has expired, or was already used to check {$end}. Call the office for a new one."],
+            ]);
+        }
+
+        return $override;
     }
 }

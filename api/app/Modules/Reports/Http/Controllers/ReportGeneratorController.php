@@ -25,6 +25,7 @@ use App\Modules\Organization\Support\TenantSettings;
 use App\Modules\Payroll\Models\Payslip;
 use App\Modules\Reports\Support\ClientRecordReports;
 use App\Modules\Reports\Support\OperationalReports;
+use App\Modules\Reports\Support\ReportClientFilter;
 use App\Modules\Reports\Support\ReportRoles;
 use App\Modules\Reports\Support\StaffRecordReports;
 use App\Modules\Rostering\Models\Shift;
@@ -33,6 +34,7 @@ use App\Modules\ServiceUsers\Models\ServiceUser;
 use App\Modules\Staff\Models\StaffProfile;
 use App\Modules\Training\Models\TrainingRecord;
 use App\Modules\Visits\Models\Visit;
+use App\Modules\Visits\Support\CheckInZone;
 use App\Support\Geo\Haversine;
 use App\Support\Scheduling\WorkedHours;
 use App\Support\Time\TenantClock;
@@ -66,8 +68,7 @@ class ReportGeneratorController extends Controller
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date'],
             'branch_id' => ['nullable', 'integer'],
-            // One client — only the reports built from a client's record
-            // (ClientRecordReports) read it; the rest ignore it.
+            // One client: every report can be narrowed to them.
             'service_user_id' => ['nullable', 'integer'],
         ]);
 
@@ -81,8 +82,16 @@ class ReportGeneratorController extends Controller
             'service_user_id' => isset($validated['service_user_id']) ? (int) $validated['service_user_id'] : null,
         ];
 
+        // Any report can be narrowed to one client (see ReportClientFilter).
+        abort_if($filters['service_user_id'] && ! ServiceUser::whereKey($filters['service_user_id'])->exists(), 404, 'That client was not found.');
+
         try {
-            $report = $this->dispatch($validated['key'], $filters);
+            $report = app(ReportClientFilter::class)->run(
+                $filters['service_user_id'],
+                $filters['from'],
+                $filters['to'],
+                fn () => $this->dispatch($validated['key'], $filters),
+            );
         } catch (InvalidArgumentException $e) {
             abort(422, $e->getMessage());
         }
@@ -649,9 +658,12 @@ class ReportGeneratorController extends Controller
                     $distance = (int) round(Haversine::distanceInMeters(
                         (float) $v->serviceUser->latitude, (float) $v->serviceUser->longitude, (float) $lat, (float) $lng,
                     ));
-                    if ($distance > $radius) {
-                        $override = $end === 'in' && $v->override_reason ? " Override reason: {$v->override_reason}" : '';
-                        $add($v, 'Location', "{$distance} m from the client's address at {$label} (limit {$radius} m).{$override}");
+                    // The client's own check-in zone where one is set.
+                    $limit = CheckInZone::radiusFor($v->serviceUser, $radius);
+                    if ($distance > $limit) {
+                        $overrideReason = $end === 'in' ? $v->override_reason : $v->check_out_override_reason;
+                        $override = $overrideReason ? " Override reason: {$overrideReason}" : '';
+                        $add($v, 'Location', "{$distance} m from the client's address at {$label} (limit {$limit} m).{$override}");
                     }
                 }
 
@@ -724,8 +736,8 @@ class ReportGeneratorController extends Controller
                 'client' => $this->clientName($n->serviceUser),
                 'carer' => $n->author->name ?? '—',
                 'visit' => $n->visit ? $n->visit->visit_date->toDateString().' '.$this->hhmm($n->visit->start_time).'–'.$this->hhmm($n->visit->end_time) : '—',
-                'source' => $n->audio_path ? 'Voice note' : 'Care note',
-                'note' => $n->caption ?: ($n->audio_path ? '(voice recording)' : '—'),
+                'source' => $n->kindLabel(),
+                'note' => $n->summaryText() ?? '—',
             ]);
 
         return [
@@ -2039,7 +2051,7 @@ class ReportGeneratorController extends Controller
                 ! $v->check_in_at => 'No check-in',
                 (bool) $v->override_reason => 'Overridden',
                 $checkInDistance === null => 'Unverifiable — no client address on file',
-                $checkInDistance <= $geofenceRadius($v->tenant_id) => 'Verified',
+                $checkInDistance <= CheckInZone::radiusFor($v->serviceUser, $geofenceRadius($v->tenant_id)) => 'Verified',
                 default => 'Out of range',
             };
 
@@ -2098,16 +2110,27 @@ class ReportGeneratorController extends Controller
             return [$v, $distance];
         });
 
+        // A check-in or a check-out made outside the zone, with the override
+        // that allowed it.
+        $overrides = function (Visit $v): ?string {
+            $parts = array_filter([
+                $v->override_reason ? "Check-in: {$v->override_reason}" : null,
+                $v->check_out_override_reason ? "Check-out: {$v->check_out_override_reason}" : null,
+            ]);
+
+            return $parts ? implode('; ', $parts) : null;
+        };
+
         $filtered = match ($mode) {
-            'verified' => $rows->filter(fn ($p) => ! $p[0]->override_reason),
-            'overrides' => $rows->filter(fn ($p) => $p[0]->override_reason),
-            'suspicious' => $rows->filter(fn ($p) => $p[0]->override_reason || ($p[1] !== null && $p[1] > $suspiciousDistanceMeters)),
+            'verified' => $rows->filter(fn ($p) => ! $overrides($p[0])),
+            'overrides' => $rows->filter(fn ($p) => $overrides($p[0])),
+            'suspicious' => $rows->filter(fn ($p) => $overrides($p[0]) || ($p[1] !== null && $p[1] > $suspiciousDistanceMeters)),
             default => $rows->sortByDesc(fn ($p) => $p[1] ?? 0),
         };
 
         $titles = [
             'verified' => 'Verified Check-Ins',
-            'overrides' => 'Manual Check-In Overrides',
+            'overrides' => 'Manual Check-In / Check-Out Overrides',
             'suspicious' => 'Suspicious Check-Ins',
             'distance' => 'Check-In Distance from Client',
         ];
@@ -2126,7 +2149,7 @@ class ReportGeneratorController extends Controller
                 'client' => $this->clientName($p[0]->serviceUser),
                 'carer' => $p[0]->carer->name ?? 'Unassigned',
                 'distance_m' => $p[1] !== null ? round($p[1]) : '—',
-                'override_reason' => $p[0]->override_reason ?? '—',
+                'override_reason' => $overrides($p[0]) ?? '—',
             ])->values(),
         ];
     }

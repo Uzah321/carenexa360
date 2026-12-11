@@ -6,6 +6,7 @@ use App\Mail\Transport\MicrosoftGraphTransport;
 use App\Modules\Compliance\Models\ComplianceRequirement;
 use App\Modules\Organization\Models\Tenant;
 use App\Modules\Organization\Observers\TenantObserver;
+use App\Modules\Reports\Support\ReportClientFilter;
 use App\Modules\Safeguarding\Models\SafeguardingCase;
 use App\Modules\ServiceUsers\Models\ServiceUser;
 use App\Modules\Staff\Models\StaffProfile;
@@ -23,6 +24,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(TenantContext::class);
+        $this->app->singleton(ReportClientFilter::class);
     }
 
     /**
@@ -31,6 +33,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Tenant::observe(TenantObserver::class);
+
+        // Lets any report be narrowed to one client; see the class.
+        ReportClientFilter::register();
 
         Mail::extend('msgraph', fn () => new MicrosoftGraphTransport(
             tenantId: (string) config('services.msgraph.tenant_id'),

@@ -261,7 +261,7 @@ class OperationalReports
                 'when' => $this->local($n->created_at)->format('Y-m-d H:i'),
                 'client' => $this->clientName($n->serviceUser),
                 'author' => $n->author->name ?? '—',
-                'note' => $n->caption ?: '—',
+                'note' => $n->summaryText() ?? '—',
                 'audio' => $n->audio_path ? ($n->duration_seconds ? gmdate('i:s', (int) $n->duration_seconds) : 'Yes') : 'No',
             ]),
         ];

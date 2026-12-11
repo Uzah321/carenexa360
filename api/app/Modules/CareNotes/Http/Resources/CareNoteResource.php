@@ -11,7 +11,10 @@ class CareNoteResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'category' => $this->category,
             'caption' => $this->caption,
+            'body' => $this->body,
+            'has_audio' => (bool) $this->audio_path,
             'mime_type' => $this->mime_type,
             'size' => $this->size,
             'duration_seconds' => $this->duration_seconds,

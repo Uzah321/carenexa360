@@ -8,11 +8,13 @@ import {
   CardHeader,
   Checkbox,
   FormField,
+  Input,
   PageHeader,
   StatusBadge,
   Textarea,
 } from "../../../design-system";
-import { useCheckIn, useCheckOut, useUpdateVisit, useVisit } from "../api";
+import { useCheckIn, useCheckOut, useUpdateVisit, useVisit, type CheckInInput } from "../api";
+import { IssueOverrideCodeCard } from "../components/IssueOverrideCodeCard";
 import { CancelVisitModal } from "../components/CancelVisitModal";
 import { ClientAlertsPanel } from "../components/ClientAlerts";
 import { FlagConcernModal } from "../components/FlagConcernModal";
@@ -53,6 +55,9 @@ export function VisitDetailPage() {
   const [isConcernOpen, setIsConcernOpen] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
+  // Outside the client's zone, the visit's own carer needs the office's
+  // override code; office staff recording it for them give a reason.
+  const [overrideCode, setOverrideCode] = useState("");
   const [overrideReason, setOverrideReason] = useState("");
   const [needsOverride, setNeedsOverride] = useState(false);
   const [noteDraft, setNoteDraft] = useState("");
@@ -93,47 +98,33 @@ export function VisitDetailPage() {
     updateVisit.mutate({ notes: noteDraft });
   }
 
-  async function handleCheckIn() {
-    setError(null);
+  const isOwnVisit = Boolean(user && visit?.carer_id === user.id);
+
+  async function locate(): Promise<Pick<CheckInInput, "latitude" | "longitude" | "accuracy">> {
     try {
       const position = await getCurrentPosition();
-      await checkIn.mutateAsync({
-        latitude: position.coords.latitude,
-        longitude: position.coords.longitude,
-        accuracy: position.coords.accuracy,
-        override_reason: needsOverride ? overrideReason : undefined,
-      });
-      setNeedsOverride(false);
-      setOverrideReason("");
-    } catch (err) {
-      if (isAxiosGeofenceError(err)) {
-        setNeedsOverride(true);
-        setError(getAxiosMessage(err));
-      } else {
-        setError(err instanceof Error ? err.message : "Could not determine your location.");
-      }
+      return { latitude: position.coords.latitude, longitude: position.coords.longitude, accuracy: position.coords.accuracy };
+    } catch {
+      // No fix at all: send without one; the API asks for an override code.
+      return {};
     }
   }
 
-  async function handleCheckOut() {
+  async function recordEnd(end: "in" | "out") {
     setError(null);
+    const location = await locate();
     try {
-      const position = await getCurrentPosition();
-      await checkOut.mutateAsync({
-        latitude: position.coords.latitude,
-        longitude: position.coords.longitude,
-        accuracy: position.coords.accuracy,
-        override_reason: needsOverride ? overrideReason : undefined,
+      await (end === "in" ? checkIn : checkOut).mutateAsync({
+        ...location,
+        override_code: needsOverride && isOwnVisit ? overrideCode : undefined,
+        override_reason: needsOverride && !isOwnVisit ? overrideReason : undefined,
       });
       setNeedsOverride(false);
+      setOverrideCode("");
       setOverrideReason("");
     } catch (err) {
-      if (isAxiosGeofenceError(err)) {
-        setNeedsOverride(true);
-        setError(getAxiosMessage(err));
-      } else {
-        setError(err instanceof Error ? err.message : "Could not determine your location.");
-      }
+      if (isGeofenceError(err)) setNeedsOverride(true);
+      setError(getAxiosMessage(err, `Could not check ${end}.`));
     }
   }
 
@@ -289,14 +280,31 @@ export function VisitDetailPage() {
           )}
 
           {needsOverride && (
-            <div className="mt-4">
-              <FormField label="Override reason (required to proceed outside the geofence)" htmlFor="override-reason">
-                <Textarea
-                  id="override-reason"
-                  value={overrideReason}
-                  onChange={(e) => setOverrideReason(e.target.value)}
-                />
-              </FormField>
+            <div className="mt-4 rounded-lg border border-amber/50 bg-ambertint/50 p-3">
+              {isOwnVisit ? (
+                <>
+                  <FormField label="Override code from the office" htmlFor="override-code">
+                    <Input
+                      id="override-code"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      placeholder="6-digit code"
+                      maxLength={9}
+                      className="max-w-40 font-mono tracking-widest"
+                      value={overrideCode}
+                      onChange={(e) => setOverrideCode(e.target.value)}
+                    />
+                  </FormField>
+                  <p className="text-xs text-inksoft">
+                    At the client's home but can't check {visit.status === "scheduled" ? "in" : "out"} here? Call the office: they'll read you a
+                    code for this visit. Enter it, then tap {visit.status === "scheduled" ? "Check In" : "Check Out"} again.
+                  </p>
+                </>
+              ) : (
+                <FormField label="Reason for recording this away from the client's home" htmlFor="override-reason">
+                  <Textarea id="override-reason" value={overrideReason} onChange={(e) => setOverrideReason(e.target.value)} />
+                </FormField>
+              )}
             </div>
           )}
 
@@ -310,12 +318,20 @@ export function VisitDetailPage() {
 
           <div className="mt-4 flex gap-2">
             {visit.status === "scheduled" && (
-              <Button onClick={handleCheckIn} isLoading={checkIn.isPending} disabled={!canStartVisit}>
+              <Button
+                onClick={() => recordEnd("in")}
+                isLoading={checkIn.isPending}
+                disabled={!canStartVisit || (needsOverride && (isOwnVisit ? overrideCode.trim() === "" : overrideReason.trim() === ""))}
+              >
                 Check In
               </Button>
             )}
             {visit.status === "in_progress" && (
-              <Button onClick={handleCheckOut} isLoading={checkOut.isPending}>
+              <Button
+                onClick={() => recordEnd("out")}
+                isLoading={checkOut.isPending}
+                disabled={needsOverride && (isOwnVisit ? overrideCode.trim() === "" : overrideReason.trim() === "")}
+              >
                 Check Out
               </Button>
             )}
@@ -331,8 +347,16 @@ export function VisitDetailPage() {
               Checked out at {formatDateTime(visit.check_out_at)}
             </p>
           )}
+          {visit.override_reason && <p className="mt-1 text-xs text-inksoft">Check-in override — {visit.override_reason}</p>}
+          {visit.check_out_override_reason && (
+            <p className="mt-1 text-xs text-inksoft">Check-out override — {visit.check_out_override_reason}</p>
+          )}
         </CardBody>
       </Card>
+
+      {canCancel && !isOwnVisit && ["scheduled", "in_progress"].includes(visit.status) && (
+        <IssueOverrideCodeCard visitId={visit.id} carerName={visit.carer_name ?? null} />
+      )}
 
       <FlagConcernModal visit={visit} isOpen={isConcernOpen} onClose={() => setIsConcernOpen(false)} />
       <CancelVisitModal visit={isCancelOpen ? visit : null} onClose={() => setIsCancelOpen(false)} />
@@ -340,17 +364,17 @@ export function VisitDetailPage() {
   );
 }
 
-function isAxiosGeofenceError(err: unknown): boolean {
-  return (
-    typeof err === "object" &&
-    err !== null &&
-    "response" in err &&
-    (err as { response?: { status?: number } }).response?.status === 422
-  );
+/** A refusal about where the carer is, which an override can get past. */
+function isGeofenceError(err: unknown): boolean {
+  const response = (err as { response?: { status?: number; data?: { errors?: Record<string, string[]> } } }).response;
+  if (response?.status !== 422) return false;
+  const fields = Object.keys(response.data?.errors ?? {});
+  return fields.some((field) => ["latitude", "override_code", "override_reason"].includes(field));
 }
 
-function getAxiosMessage(err: unknown): string {
-  const response = (err as { response?: { data?: { errors?: Record<string, string[]> } } }).response;
+function getAxiosMessage(err: unknown, fallback: string): string {
+  const response = (err as { response?: { data?: { errors?: Record<string, string[]>; message?: string } } }).response;
   const errors = response?.data?.errors;
-  return errors ? Object.values(errors).flat().join(" ") : "Unable to check in.";
+  if (errors) return Object.values(errors).flat().join(" ");
+  return response?.data?.message ?? (err instanceof Error ? err.message : fallback);
 }

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ACTUAL_MEDICINAL_PRODUCTS>
+  <AMPS>
+    <AMP>
+      <APID>3428911000001106</APID>
+      <VPID>42109611000001109</VPID>
+      <NM>Panadol 500mg tablets</NM>
+      <DESC>Panadol 500mg tablets (Haleon UK Trading Ltd)</DESC>
+      <SUPPCD>2070501000001104</SUPPCD>
+    </AMP>
+    <AMP>
+      <APID>22222222000001106</APID>
+      <INVALID>1</INVALID>
+      <VPID>42109611000001109</VPID>
+      <NM>Old brand 500mg tablets</NM>
+      <DESC>Old brand 500mg tablets (Gone Ltd)</DESC>
+    </AMP>
+  </AMPS>
+</ACTUAL_MEDICINAL_PRODUCTS>

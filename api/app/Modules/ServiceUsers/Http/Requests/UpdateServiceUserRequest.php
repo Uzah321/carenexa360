@@ -9,6 +9,8 @@ use Illuminate\Validation\Validator;
 
 class UpdateServiceUserRequest extends FormRequest
 {
+    use EssentialInformationRules;
+
     public function authorize(): bool
     {
         /** @var ServiceUser $serviceUser */
@@ -78,6 +80,7 @@ class UpdateServiceUserRequest extends FormRequest
             'hospital_record_number' => ['nullable', 'string', 'max:255'],
             'discharge_date' => ['nullable', 'date'],
             'discharge_summary' => ['nullable', 'string'],
+            ...$this->essentialInformationRules(),
         ];
     }
 

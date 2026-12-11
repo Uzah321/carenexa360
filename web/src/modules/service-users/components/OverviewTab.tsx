@@ -1,222 +1,623 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent } from "react";
 import {
-  Alert,
   Button,
   Card,
   CardBody,
   CardHeader,
   Checkbox,
-  DataTable,
-  EmptyState,
-  FileUpload,
   FormField,
   Input,
-  Modal,
-  RowActionsMenu,
   Select,
   StatusBadge,
+  TagInput,
   Textarea,
-  type Column,
-  type RowAction,
 } from "../../../design-system";
 import { apiErrorMessage } from "../../../lib/api-error";
-import { downloadDocument, useServiceUserDocuments, useUploadDocument } from "../../documents/api";
-import {
-  useCreateServiceUserContact,
-  useDeleteServiceUserContact,
-  useGrantPortalAccess,
-  useServiceUserContacts,
-  useUpdateServiceUser,
-  type CreateContactInput,
-} from "../api";
-import { SERVICE_USER_CONTACT_TYPES, type ServiceUser, type ServiceUserContact } from "../../../lib/types";
+import { formatDate } from "../../../lib/preferences";
+import type { ServiceUser } from "../../../lib/types";
+import { useMedications } from "../../medications/api";
 import { useStaff } from "../../staff/api";
-import { CarePathwayCard } from "./CarePathwayCard";
+import { useServiceUserContacts, useUpdateServiceUser, type ServiceUserInput } from "../api";
+import {
+  ageFrom,
+  carersPerVisitText,
+  conditionsOf,
+  contactNumbers,
+  contactsOfType,
+  DNAR_LABEL,
+  dnarState,
+  fullName,
+  IMMEDIATE_RISK_SUGGESTIONS,
+  REFER_TO_EMAR,
+} from "../essentialInfo";
+import { EditableCard, InfoRow, TextBlock } from "./ProfileCards";
+import { LocationZoneCard } from "./LocationZoneCard";
 
-const HOSPITAL_RECORD_CATEGORY = "Hospital Record";
+export type ProfileTabKey = "medical-history" | "medications" | "contacts" | "consent";
 
-function InfoRow({ label, value }: { label: string; value: string | null | undefined }) {
+/**
+ * The client's "My Essential Information", laid out as the printed profile
+ * is: personal details and medical summary, then care needs and medication
+ * support, then visits and care notes. Everything but Care Notes, Care Team
+ * and Location goes on the printable profile.
+ */
+export function OverviewTab({ serviceUser, onOpenTab }: { serviceUser: ServiceUser; onOpenTab: (tab: ProfileTabKey) => void }) {
   return (
-    <div className="flex justify-between border-b border-line py-2 text-sm last:border-0">
-      <dt className="text-inksoft">{label}</dt>
-      <dd className="text-right font-medium text-ink">{value || "—"}</dd>
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <PersonalInformationCard serviceUser={serviceUser} />
+      <MedicalSummaryCard serviceUser={serviceUser} onOpenTab={onOpenTab} />
+      <CarePathwayCard serviceUser={serviceUser} />
+      <MyMedicationCard serviceUser={serviceUser} onOpenTab={onOpenTab} />
+      <AboutMyVisitsCard serviceUser={serviceUser} />
+      <CareNotesCard serviceUser={serviceUser} />
+      <CareTeamCard serviceUser={serviceUser} />
+      <LocationZoneCard serviceUser={serviceUser} />
     </div>
   );
 }
 
-function TagList({
-  label,
-  items,
-  tone = "warning",
-  empty,
-}: {
-  label: string;
-  items: string[] | undefined;
-  tone?: "warning" | "danger";
-  empty?: ReactNode;
-}) {
-  const safeItems = items ?? [];
-  return (
-    <div className="border-b border-line py-2 last:border-0">
-      <div className="mb-1 text-sm text-inksoft">{label}</div>
-      {safeItems.length === 0 ? (
-        (empty ?? <span className="text-sm text-inksoft">None recorded</span>)
-      ) : (
-        <div className="flex flex-wrap gap-1.5">
-          {safeItems.map((item) => (
-            <StatusBadge key={item} label={item} tone={tone} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function HospitalDocuments({ serviceUserId }: { serviceUserId: number }) {
-  const { data: documents, isLoading } = useServiceUserDocuments(serviceUserId);
-  const upload = useUploadDocument(serviceUserId);
-  const [pendingFile, setPendingFile] = useState<File | null>(null);
+/** Opens a section's form with a fresh copy of what's saved, and saves it back. */
+function useSectionForm<T extends Record<string, unknown>>(serviceUser: ServiceUser, fromRecord: () => T, toInput: (draft: T) => Partial<ServiceUserInput>, failure: string) {
+  const [isOpen, setIsOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [draft, setDraft] = useState<T>(fromRecord);
+  const update = useUpdateServiceUser(serviceUser.id);
 
-  const hospitalDocuments = (documents ?? []).filter((doc) => doc.category === HOSPITAL_RECORD_CATEGORY);
+  function onOpenChange(open: boolean) {
+    if (open) {
+      setDraft(fromRecord());
+      setError(null);
+    }
+    setIsOpen(open);
+  }
 
-  async function handleUpload() {
-    if (!pendingFile) return;
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
     setError(null);
     try {
-      await upload.mutateAsync({ file: pendingFile, category: HOSPITAL_RECORD_CATEGORY });
-      setPendingFile(null);
+      await update.mutateAsync(toInput(draft));
+      setIsOpen(false);
     } catch (err) {
-      setError(apiErrorMessage(err, "Could not upload this file. Please try again."));
+      setError(apiErrorMessage(err, failure));
     }
   }
 
+  return { isOpen, onOpenChange, error, draft, setDraft, onSubmit, isSaving: update.isPending };
+}
+
+const nullIfBlank = (value: string) => (value.trim() === "" ? null : value);
+
+function PersonalInformationCard({ serviceUser }: { serviceUser: ServiceUser }) {
+  const section = useSectionForm(
+    serviceUser,
+    () => ({
+      first_name: serviceUser.first_name,
+      last_name: serviceUser.last_name,
+      preferred_name: serviceUser.preferred_name ?? "",
+      date_of_birth: serviceUser.date_of_birth ?? "",
+      gender: serviceUser.gender ?? "",
+      pronouns: serviceUser.pronouns ?? "",
+      nhs_number: serviceUser.nhs_number ?? "",
+      ethnicity: serviceUser.ethnicity ?? "",
+      language: serviceUser.language ?? "",
+      interpreter_needs: serviceUser.interpreter_needs ?? "",
+      religious_background: serviceUser.religious_background ?? "",
+      address: serviceUser.address ?? "",
+      phone: serviceUser.phone ?? "",
+      email: serviceUser.email ?? "",
+      living_arrangements: serviceUser.living_arrangements ?? "",
+      funding_source: serviceUser.funding_source ?? "",
+    }),
+    (d) => ({
+      first_name: d.first_name.trim(),
+      last_name: d.last_name.trim(),
+      preferred_name: nullIfBlank(d.preferred_name),
+      date_of_birth: nullIfBlank(d.date_of_birth),
+      gender: nullIfBlank(d.gender),
+      pronouns: nullIfBlank(d.pronouns),
+      nhs_number: nullIfBlank(d.nhs_number),
+      ethnicity: nullIfBlank(d.ethnicity),
+      language: nullIfBlank(d.language),
+      interpreter_needs: nullIfBlank(d.interpreter_needs),
+      religious_background: nullIfBlank(d.religious_background),
+      address: nullIfBlank(d.address),
+      phone: nullIfBlank(d.phone),
+      email: nullIfBlank(d.email),
+      living_arrangements: nullIfBlank(d.living_arrangements),
+      funding_source: nullIfBlank(d.funding_source),
+    }),
+    "Could not save these details. Please try again.",
+  );
+  const { draft, setDraft } = section;
+  const set = (field: keyof typeof draft) => (e: { target: { value: string } }) => setDraft({ ...draft, [field]: e.target.value });
+  const age = ageFrom(serviceUser.date_of_birth);
+
   return (
-    <div className="border-t border-line pt-3">
-      <div className="mb-1 text-sm text-inksoft">Discharge letters &amp; scans</div>
-      {error && (
-        <div className="mb-2">
-          <Alert tone="danger">{error}</Alert>
-        </div>
-      )}
-      {!isLoading && hospitalDocuments.length > 0 && (
-        <ul className="mb-3 space-y-1">
-          {hospitalDocuments.map((doc) => (
-            <li key={doc.id} className="flex items-center justify-between text-sm">
-              <span className="truncate text-ink">{doc.original_filename}</span>
-              <button
-                type="button"
-                className="ml-2 shrink-0 font-medium text-teal hover:text-teal/90"
-                onClick={() => downloadDocument(doc.id, doc.original_filename)}
-              >
-                Download
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex-1">
-          <FileUpload accept="application/pdf,image/*" onSelect={setPendingFile} />
-        </div>
-        <Button variant="secondary" onClick={handleUpload} disabled={!pendingFile} isLoading={upload.isPending}>
-          Upload
-        </Button>
-      </div>
-    </div>
+    <EditableCard
+      title="Personal Information"
+      formId="edit-personal-information-form"
+      isOpen={section.isOpen}
+      onOpenChange={section.onOpenChange}
+      isSaving={section.isSaving}
+      error={section.error}
+      onSubmit={section.onSubmit}
+      form={
+        <>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <FormField label="First name" htmlFor="pi-first-name">
+              <Input id="pi-first-name" required value={draft.first_name} onChange={set("first_name")} />
+            </FormField>
+            <FormField label="Last name" htmlFor="pi-last-name">
+              <Input id="pi-last-name" required value={draft.last_name} onChange={set("last_name")} />
+            </FormField>
+            <FormField label="Preferred name" htmlFor="pi-preferred-name">
+              <Input id="pi-preferred-name" value={draft.preferred_name} onChange={set("preferred_name")} />
+            </FormField>
+            <FormField label="Date of birth" htmlFor="pi-dob">
+              <Input id="pi-dob" type="date" value={draft.date_of_birth} onChange={set("date_of_birth")} />
+            </FormField>
+            <FormField label="Gender" htmlFor="pi-gender">
+              <Input id="pi-gender" value={draft.gender} onChange={set("gender")} />
+            </FormField>
+            <FormField label="Pronouns" htmlFor="pi-pronouns">
+              <Input id="pi-pronouns" list="pi-pronoun-options" placeholder="e.g. She/Her" value={draft.pronouns} onChange={set("pronouns")} />
+              <datalist id="pi-pronoun-options">
+                <option value="He/Him" />
+                <option value="She/Her" />
+                <option value="They/Them" />
+              </datalist>
+            </FormField>
+            <FormField label="NHS number" htmlFor="pi-nhs">
+              <Input id="pi-nhs" placeholder="e.g. 462 423 5614" value={draft.nhs_number} onChange={set("nhs_number")} />
+            </FormField>
+            <FormField label="Ethnicity" htmlFor="pi-ethnicity">
+              <Input id="pi-ethnicity" value={draft.ethnicity} onChange={set("ethnicity")} />
+            </FormField>
+            <FormField label="Language" htmlFor="pi-language">
+              <Input id="pi-language" value={draft.language} onChange={set("language")} />
+            </FormField>
+            <FormField label="Interpreter requirements" htmlFor="pi-interpreter">
+              <Input id="pi-interpreter" placeholder="e.g. None, or BSL interpreter" value={draft.interpreter_needs} onChange={set("interpreter_needs")} />
+            </FormField>
+            <FormField label="Religious background" htmlFor="pi-religion">
+              <Input id="pi-religion" value={draft.religious_background} onChange={set("religious_background")} />
+            </FormField>
+            <FormField label="Funding source" htmlFor="pi-funding">
+              <Input id="pi-funding" value={draft.funding_source} onChange={set("funding_source")} />
+            </FormField>
+            <FormField label="Phone" htmlFor="pi-phone">
+              <Input id="pi-phone" value={draft.phone} onChange={set("phone")} />
+            </FormField>
+            <FormField label="Email" htmlFor="pi-email">
+              <Input id="pi-email" type="email" value={draft.email} onChange={set("email")} />
+            </FormField>
+          </div>
+          <FormField label="Address" htmlFor="pi-address">
+            <Textarea id="pi-address" value={draft.address} onChange={set("address")} />
+          </FormField>
+          <FormField label="Living arrangements" htmlFor="pi-living">
+            <Textarea id="pi-living" placeholder="e.g. I live alone" value={draft.living_arrangements} onChange={set("living_arrangements")} />
+          </FormField>
+        </>
+      }
+    >
+      <dl>
+        <InfoRow label="Full name" value={fullName(serviceUser)} />
+        <InfoRow label="Preferred name" value={serviceUser.preferred_name} />
+        <InfoRow
+          label="Date of birth"
+          value={serviceUser.date_of_birth ? `${formatDate(serviceUser.date_of_birth)}${age !== null ? ` (${age})` : ""}` : null}
+        />
+        <InfoRow label="Gender" value={serviceUser.gender} />
+        <InfoRow label="Pronouns" value={serviceUser.pronouns} />
+        <InfoRow label="NHS number" value={serviceUser.nhs_number} />
+        <InfoRow label="Ethnicity" value={serviceUser.ethnicity} />
+        <InfoRow label="Language" value={serviceUser.language} />
+        <InfoRow label="Interpreter requirements" value={serviceUser.interpreter_needs} />
+        <InfoRow label="Religious background" value={serviceUser.religious_background} />
+        <InfoRow label="Phone" value={serviceUser.phone} />
+        <InfoRow label="Email" value={serviceUser.email} />
+        <TextBlock label="Address" value={serviceUser.address} />
+        <TextBlock label="Living arrangements" value={serviceUser.living_arrangements} />
+        <InfoRow label="Funding source" value={serviceUser.funding_source} />
+      </dl>
+    </EditableCard>
   );
 }
 
-export function OverviewTab({
-  serviceUser,
-  onOpenMedicalHistory,
-}: {
-  serviceUser: ServiceUser;
-  onOpenMedicalHistory: () => void;
-}) {
-  return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <PersonalDetailsCard serviceUser={serviceUser} />
-
-      <CareTeamCard serviceUser={serviceUser} />
-
-      <CarePathwayCard serviceUserId={serviceUser.id} />
-
-      <MedicalSummaryCard serviceUser={serviceUser} onOpenMedicalHistory={onOpenMedicalHistory} />
-
-      <HospitalRecordsCard serviceUser={serviceUser} />
-
-      <CareNotesCard serviceUser={serviceUser} />
-
-      <LocationCard serviceUser={serviceUser} />
-
-      <ContactsCard serviceUserId={serviceUser.id} />
-    </div>
-  );
-}
-
-/** A Card with an "Edit" button in its header that opens a Modal form —
- * shared shape for the Overview panels below and LocationCard, so a
- * field save always follows the same pattern: local draft state, PATCH via
- * useUpdateServiceUser, close on success. */
-function EditableCard({
-  title,
-  formId,
-  isOpen,
-  onOpenChange,
-  isSaving,
-  error,
-  onSubmit,
-  children,
-  form,
-}: {
-  title: string;
-  formId: string;
-  isOpen: boolean;
-  onOpenChange: (open: boolean) => void;
-  isSaving: boolean;
-  error: string | null;
-  onSubmit: (event: FormEvent) => void;
-  children: ReactNode;
-  form: ReactNode;
-}) {
-  const actions: RowAction[] = [{ label: "Edit", onClick: () => onOpenChange(true) }];
+/**
+ * Read-only here: conditions, allergies and DNAR are recorded in Medical
+ * History, and the GP in Contacts, so each is only ever entered once.
+ */
+function MedicalSummaryCard({ serviceUser, onOpenTab }: { serviceUser: ServiceUser; onOpenTab: (tab: ProfileTabKey) => void }) {
+  const { data: contacts } = useServiceUserContacts(serviceUser.id);
+  const gps = contactsOfType(contacts ?? [], "gp");
+  const conditions = conditionsOf(serviceUser);
+  const dnar = dnarState(serviceUser);
 
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <span>{title}</span>
-          <RowActionsMenu actions={actions} label={`${title} actions`} />
+        <div className="flex items-center justify-between gap-3">
+          <span>Medical Summary</span>
+          <Button variant="secondary" className="px-3 py-1.5" onClick={() => onOpenTab("medical-history")}>
+            Medical History
+          </Button>
         </div>
       </CardHeader>
-      <CardBody>{children}</CardBody>
-
-      <Modal
-        isOpen={isOpen}
-        onClose={() => onOpenChange(false)}
-        title={`Edit ${title}`}
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => onOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button form={formId} type="submit" isLoading={isSaving}>
-              Save
-            </Button>
-          </>
-        }
-      >
-        <form id={formId} onSubmit={onSubmit}>
-          {error && (
-            <div className="mb-4">
-              <Alert tone="danger">{error}</Alert>
-            </div>
-          )}
-          {form}
-        </form>
-      </Modal>
+      <CardBody>
+        <dl>
+          <div className="border-b border-line py-2.5">
+            <dt className="mb-1 text-sm text-inksoft">Medical conditions</dt>
+            <dd>
+              {conditions.length === 0 ? (
+                <span className="text-sm text-inksoft italic">None recorded</span>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {conditions.map((name) => (
+                    <span key={name} className="rounded-lg bg-white px-2.5 py-0.5 text-xs font-medium text-ink ring-1 ring-line ring-inset">
+                      {name}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </dd>
+          </div>
+          <div className="border-b border-line py-2.5">
+            <dt className="mb-1 text-sm text-inksoft">Allergies</dt>
+            <dd>
+              {serviceUser.allergies.length > 0 ? (
+                <div className="flex flex-wrap gap-1.5">
+                  {serviceUser.allergies.map((name) => (
+                    <StatusBadge key={name} label={name} tone="danger" />
+                  ))}
+                </div>
+              ) : serviceUser.no_known_allergies ? (
+                <StatusBadge label="No known allergies" tone="success" />
+              ) : (
+                <StatusBadge label="Not recorded" tone="warning" />
+              )}
+            </dd>
+          </div>
+          <div className="border-b border-line py-2.5">
+            <dt className="mb-1 text-sm text-inksoft">DNAR</dt>
+            <dd>
+              <StatusBadge
+                label={DNAR_LABEL[dnar]}
+                tone={dnar === "in_place" ? "danger" : dnar === "not_in_place" ? "neutral" : "warning"}
+              />
+              {serviceUser.resuscitation_notes && (
+                <p className="mt-1.5 text-sm whitespace-pre-line text-ink">{serviceUser.resuscitation_notes}</p>
+              )}
+            </dd>
+          </div>
+          <div className="py-2.5">
+            <dt className="mb-1 flex items-center justify-between text-sm text-inksoft">
+              <span>GP</span>
+              <button type="button" className="text-xs font-medium text-teal hover:text-teal/80" onClick={() => onOpenTab("contacts")}>
+                {gps.length > 0 ? "Edit in Contacts" : "Add in Contacts"}
+              </button>
+            </dt>
+            <dd className="space-y-1.5">
+              {gps.length === 0 ? (
+                <span className="text-sm text-inksoft italic">No GP recorded</span>
+              ) : (
+                gps.map((gp) => (
+                  <div key={gp.id} className="text-sm text-ink">
+                    <span className="font-medium">{[gp.name, gp.organisation].filter(Boolean).join(", ")}</span>
+                    {contactNumbers(gp) && <span className="text-inksoft"> · {contactNumbers(gp)}</span>}
+                    {gp.address && <div className="text-xs text-inksoft">{gp.address}</div>}
+                  </div>
+                ))
+              )}
+            </dd>
+          </div>
+        </dl>
+      </CardBody>
     </Card>
+  );
+}
+
+const CARE_PATHWAY_FIELDS = [
+  { field: "communication_needs", label: "Communication", placeholder: "e.g. I can communicate my needs." },
+  { field: "sensory_cognition_needs", label: "Sensory needs and cognition", placeholder: "Sight, hearing, memory, alertness…" },
+  { field: "personal_care_needs", label: "Toileting and personal hygiene", placeholder: "Continence aids, support with washing…" },
+  { field: "dietary_needs", label: "Nutrition and hydration", placeholder: "What help is needed to eat and drink, diet…" },
+  { field: "mobility_notes", label: "Mobility and transfers", placeholder: "Aids used, transfers, falls history…" },
+] as const;
+
+type CarePathwayField = (typeof CARE_PATHWAY_FIELDS)[number]["field"];
+
+function CarePathwayCard({ serviceUser }: { serviceUser: ServiceUser }) {
+  const section = useSectionForm(
+    serviceUser,
+    () => Object.fromEntries(CARE_PATHWAY_FIELDS.map(({ field }) => [field, serviceUser[field] ?? ""])) as Record<CarePathwayField, string>,
+    (d) => Object.fromEntries(CARE_PATHWAY_FIELDS.map(({ field }) => [field, nullIfBlank(d[field])])),
+    "Could not save the care pathway. Please try again.",
+  );
+
+  return (
+    <EditableCard
+      title="Care Pathway"
+      subtitle="Care and support needs"
+      formId="edit-care-pathway-form"
+      isOpen={section.isOpen}
+      onOpenChange={section.onOpenChange}
+      isSaving={section.isSaving}
+      error={section.error}
+      onSubmit={section.onSubmit}
+      form={CARE_PATHWAY_FIELDS.map(({ field, label, placeholder }) => (
+        <FormField key={field} label={label} htmlFor={`cp-${field}`}>
+          <Textarea
+            id={`cp-${field}`}
+            placeholder={placeholder}
+            value={section.draft[field]}
+            onChange={(e) => section.setDraft({ ...section.draft, [field]: e.target.value })}
+          />
+        </FormField>
+      ))}
+    >
+      <dl>
+        {CARE_PATHWAY_FIELDS.map(({ field, label }) => (
+          <TextBlock key={field} label={label} value={serviceUser[field]} />
+        ))}
+      </dl>
+    </EditableCard>
+  );
+}
+
+function MyMedicationCard({ serviceUser, onOpenTab }: { serviceUser: ServiceUser; onOpenTab: (tab: ProfileTabKey) => void }) {
+  const { data: medications } = useMedications(serviceUser.id);
+  const { data: contacts } = useServiceUserContacts(serviceUser.id);
+  const pharmacies = contactsOfType(contacts ?? [], "pharmacy");
+  const activeCount = (medications ?? []).filter((m) => m.status === "active" && !m.archived_at).length;
+
+  const section = useSectionForm(
+    serviceUser,
+    () => ({
+      medication_storage: serviceUser.medication_storage ?? "",
+      medication_how_taken: serviceUser.medication_how_taken ?? "",
+      medication_support: serviceUser.medication_support ?? "",
+      medication_frequency: serviceUser.medication_frequency ?? "",
+    }),
+    (d) => ({
+      medication_storage: nullIfBlank(d.medication_storage),
+      medication_how_taken: nullIfBlank(d.medication_how_taken),
+      medication_support: nullIfBlank(d.medication_support),
+      medication_frequency: nullIfBlank(d.medication_frequency),
+    }),
+    "Could not save the medication support. Please try again.",
+  );
+  const { draft, setDraft } = section;
+
+  return (
+    <EditableCard
+      title="My Medication"
+      subtitle="How medication is supported. Medicines and every dose are in the Medications tab."
+      formId="edit-my-medication-form"
+      isOpen={section.isOpen}
+      onOpenChange={section.onOpenChange}
+      isSaving={section.isSaving}
+      error={section.error}
+      onSubmit={section.onSubmit}
+      headerExtra={
+        <Button variant="secondary" className="px-3 py-1.5" onClick={() => onOpenTab("medications")}>
+          Medications
+        </Button>
+      }
+      form={
+        <>
+          <FormField label="Where my medication is stored" htmlFor="mm-storage">
+            <Textarea
+              id="mm-storage"
+              placeholder="e.g. Controlled drugs in a locked box; everything else in the kitchen cupboard."
+              value={draft.medication_storage}
+              onChange={(e) => setDraft({ ...draft, medication_storage: e.target.value })}
+            />
+          </FormField>
+          <FormField label="How I take my medication" htmlFor="mm-how">
+            <Textarea
+              id="mm-how"
+              placeholder="e.g. Tablets with water; I can't swallow large capsules."
+              value={draft.medication_how_taken}
+              onChange={(e) => setDraft({ ...draft, medication_how_taken: e.target.value })}
+            />
+          </FormField>
+          <FormField label="Support carers must provide" htmlFor="mm-support">
+            <Textarea
+              id="mm-support"
+              placeholder="e.g. Carers must administer all my medication."
+              value={draft.medication_support}
+              onChange={(e) => setDraft({ ...draft, medication_support: e.target.value })}
+            />
+          </FormField>
+          <FormField label="Frequency of my medication" htmlFor="mm-frequency">
+            <Textarea
+              id="mm-frequency"
+              placeholder="e.g. Four times a day at roughly 4-hour intervals"
+              value={draft.medication_frequency}
+              onChange={(e) => setDraft({ ...draft, medication_frequency: e.target.value })}
+            />
+          </FormField>
+          <button
+            type="button"
+            className="-mt-2 text-sm font-medium text-teal hover:text-teal/80"
+            onClick={() => setDraft({ ...draft, medication_frequency: REFER_TO_EMAR })}
+          >
+            Use “{REFER_TO_EMAR}”
+          </button>
+        </>
+      }
+    >
+      <dl>
+        <TextBlock label="Where my medication is stored" value={serviceUser.medication_storage} />
+        <TextBlock label="How I take my medication" value={serviceUser.medication_how_taken} />
+        <TextBlock label="Support carers must provide" value={serviceUser.medication_support} />
+        <TextBlock label="Frequency of my medication" value={serviceUser.medication_frequency} />
+        <InfoRow
+          label="Pharmacy"
+          value={pharmacies.length > 0 ? pharmacies.map((p) => [p.organisation || p.name, contactNumbers(p)].filter(Boolean).join(" · ")).join("; ") : null}
+        />
+        <InfoRow label="Active medicines" value={medications ? `${activeCount}` : null} />
+      </dl>
+    </EditableCard>
+  );
+}
+
+function AboutMyVisitsCard({ serviceUser }: { serviceUser: ServiceUser }) {
+  const section = useSectionForm(
+    serviceUser,
+    () => ({
+      carer_preferences: serviceUser.carer_preferences ?? "",
+      visit_pattern: serviceUser.visit_pattern ?? "",
+      carers_per_visit: serviceUser.carers_per_visit ? String(serviceUser.carers_per_visit) : "",
+      carers_per_visit_notes: serviceUser.carers_per_visit_notes ?? "",
+      immediate_risks: serviceUser.immediate_risks ?? [],
+    }),
+    (d) => ({
+      carer_preferences: nullIfBlank(d.carer_preferences),
+      visit_pattern: nullIfBlank(d.visit_pattern),
+      carers_per_visit: d.carers_per_visit ? Number(d.carers_per_visit) : null,
+      carers_per_visit_notes: nullIfBlank(d.carers_per_visit_notes),
+      immediate_risks: d.immediate_risks,
+    }),
+    "Could not save the visit information. Please try again.",
+  );
+  const { draft, setDraft } = section;
+  const risks = serviceUser.immediate_risks ?? [];
+
+  return (
+    <EditableCard
+      title="About My Visits"
+      formId="edit-about-my-visits-form"
+      isOpen={section.isOpen}
+      onOpenChange={section.onOpenChange}
+      isSaving={section.isSaving}
+      error={section.error}
+      onSubmit={section.onSubmit}
+      form={
+        <>
+          <FormField label="Carer preferences" htmlFor="av-preferences">
+            <Textarea
+              id="av-preferences"
+              placeholder="e.g. Male carers only"
+              value={draft.carer_preferences}
+              onChange={(e) => setDraft({ ...draft, carer_preferences: e.target.value })}
+            />
+          </FormField>
+          <FormField label="Number and pattern of visits" htmlFor="av-pattern">
+            <Textarea
+              id="av-pattern"
+              placeholder="e.g. 4 visits a day: morning, lunch, teatime and bedtime"
+              value={draft.visit_pattern}
+              onChange={(e) => setDraft({ ...draft, visit_pattern: e.target.value })}
+            />
+          </FormField>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <FormField label="Carers per visit" htmlFor="av-carers">
+              <Select
+                id="av-carers"
+                value={draft.carers_per_visit}
+                onChange={(e) => setDraft({ ...draft, carers_per_visit: e.target.value })}
+              >
+                <option value="">Not set</option>
+                {[1, 2, 3, 4].map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+            <div className="sm:col-span-2">
+              <FormField label="About the carers per visit" htmlFor="av-carers-notes">
+                <Input
+                  id="av-carers-notes"
+                  placeholder="e.g. Not to enter by themselves"
+                  value={draft.carers_per_visit_notes}
+                  onChange={(e) => setDraft({ ...draft, carers_per_visit_notes: e.target.value })}
+                />
+              </FormField>
+            </div>
+          </div>
+          <FormField label="Immediate risks" htmlFor="av-risks">
+            <TagInput
+              id="av-risks"
+              value={draft.immediate_risks}
+              onChange={(immediate_risks) => setDraft({ ...draft, immediate_risks })}
+              suggestions={IMMEDIATE_RISK_SUGGESTIONS}
+              suggestionNoun="common risk"
+              placeholder="Type any other risk and press Enter"
+            />
+          </FormField>
+        </>
+      }
+    >
+      <dl>
+        <TextBlock label="Carer preferences" value={serviceUser.carer_preferences} />
+        <TextBlock label="Number and pattern of visits" value={serviceUser.visit_pattern} />
+        <TextBlock label="Carers per visit" value={carersPerVisitText(serviceUser)} />
+        <div className="py-2.5">
+          <dt className="mb-1 text-sm text-inksoft">Immediate risks</dt>
+          <dd>
+            {risks.length === 0 ? (
+              <span className="text-sm text-inksoft italic">None recorded</span>
+            ) : (
+              <div className="flex flex-wrap gap-1.5">
+                {risks.map((risk) => (
+                  <StatusBadge key={risk} label={risk} tone="danger" />
+                ))}
+              </div>
+            )}
+          </dd>
+        </div>
+      </dl>
+    </EditableCard>
+  );
+}
+
+const CARE_NOTE_FIELDS = [
+  { field: "preferred_routines", label: "Preferred routines" },
+  { field: "behavioural_considerations", label: "Behavioural considerations" },
+  { field: "cultural_preferences", label: "Cultural preferences" },
+  { field: "religious_requirements", label: "Religious requirements" },
+] as const;
+
+type CareNoteField = (typeof CARE_NOTE_FIELDS)[number]["field"];
+
+function CareNotesCard({ serviceUser }: { serviceUser: ServiceUser }) {
+  const section = useSectionForm(
+    serviceUser,
+    () => Object.fromEntries(CARE_NOTE_FIELDS.map(({ field }) => [field, serviceUser[field] ?? ""])) as Record<CareNoteField, string>,
+    (d) => Object.fromEntries(CARE_NOTE_FIELDS.map(({ field }) => [field, nullIfBlank(d[field])])),
+    "Could not save these care notes. Please try again.",
+  );
+
+  return (
+    <EditableCard
+      title="Care Notes"
+      subtitle="For staff — not included in the printable profile"
+      formId="edit-care-notes-form"
+      isOpen={section.isOpen}
+      onOpenChange={section.onOpenChange}
+      isSaving={section.isSaving}
+      error={section.error}
+      onSubmit={section.onSubmit}
+      form={CARE_NOTE_FIELDS.map(({ field, label }) => (
+        <FormField key={field} label={label} htmlFor={`cn-${field}`}>
+          <Textarea
+            id={`cn-${field}`}
+            value={section.draft[field]}
+            onChange={(e) => section.setDraft({ ...section.draft, [field]: e.target.value })}
+          />
+        </FormField>
+      ))}
+    >
+      <dl>
+        {CARE_NOTE_FIELDS.map(({ field, label }) => (
+          <TextBlock key={field} label={label} value={serviceUser[field]} />
+        ))}
+      </dl>
+    </EditableCard>
   );
 }
 
@@ -237,11 +638,13 @@ function CareTeamCard({ serviceUser }: { serviceUser: ServiceUser }) {
   );
   const managerName = staffMembers.find((s) => s.user_id === serviceUser.care_manager_id)?.name;
 
-  function openModal() {
-    setManagerId(serviceUser.care_manager_id ?? "");
-    setCarerIds(currentCarerIds);
-    setError(null);
-    setIsOpen(true);
+  function onOpenChange(open: boolean) {
+    if (open) {
+      setManagerId(serviceUser.care_manager_id ?? "");
+      setCarerIds(currentCarerIds);
+      setError(null);
+    }
+    setIsOpen(open);
   }
 
   function toggleCarer(userId: number, checked: boolean) {
@@ -264,7 +667,7 @@ function CareTeamCard({ serviceUser }: { serviceUser: ServiceUser }) {
       title="Care Team"
       formId="edit-care-team-form"
       isOpen={isOpen}
-      onOpenChange={(open) => (open ? openModal() : setIsOpen(false))}
+      onOpenChange={onOpenChange}
       isSaving={updateServiceUser.isPending}
       error={error}
       onSubmit={handleSave}
@@ -273,37 +676,37 @@ function CareTeamCard({ serviceUser }: { serviceUser: ServiceUser }) {
           // Until staff load, the dropdown would show "Unassigned" for a client who has a manager.
           <p className="text-sm text-inksoft">Loading staff…</p>
         ) : (
-        <>
-          <FormField label="Care manager" htmlFor="ct-manager">
-            <Select id="ct-manager" value={managerId} onChange={(e) => setManagerId(e.target.value ? Number(e.target.value) : "")}>
-              <option value="">Unassigned</option>
-              {selectable.map((s) => (
-                <option key={s.id} value={s.user_id}>
-                  {s.name}
-                </option>
-              ))}
-            </Select>
-          </FormField>
-          <fieldset className="mb-2">
-            <legend className="mb-2 text-sm font-medium text-ink">Carers</legend>
-            {selectable.length === 0 ? (
-              <p className="text-sm text-inksoft">No staff found.</p>
-            ) : (
-              <div className="grid max-h-64 grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
+          <>
+            <FormField label="Care manager" htmlFor="ct-manager">
+              <Select id="ct-manager" value={managerId} onChange={(e) => setManagerId(e.target.value ? Number(e.target.value) : "")}>
+                <option value="">Unassigned</option>
                 {selectable.map((s) => (
-                  <Checkbox
-                    key={s.id}
-                    id={`ct-carer-${s.user_id}`}
-                    label={s.job_title ? `${s.name} — ${s.job_title}` : s.name}
-                    checked={carerIds.includes(s.user_id)}
-                    onChange={(e) => toggleCarer(s.user_id, e.target.checked)}
-                  />
+                  <option key={s.id} value={s.user_id}>
+                    {s.name}
+                  </option>
                 ))}
-              </div>
-            )}
-          </fieldset>
-          <p className="text-xs text-inksoft">Anyone newly added is emailed to let them know.</p>
-        </>
+              </Select>
+            </FormField>
+            <fieldset className="mb-2">
+              <legend className="mb-2 text-sm font-medium text-ink">Carers</legend>
+              {selectable.length === 0 ? (
+                <p className="text-sm text-inksoft">No staff found.</p>
+              ) : (
+                <div className="grid max-h-64 grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
+                  {selectable.map((s) => (
+                    <Checkbox
+                      key={s.id}
+                      id={`ct-carer-${s.user_id}`}
+                      label={s.job_title ? `${s.name} — ${s.job_title}` : s.name}
+                      checked={carerIds.includes(s.user_id)}
+                      onChange={(e) => toggleCarer(s.user_id, e.target.checked)}
+                    />
+                  ))}
+                </div>
+              )}
+            </fieldset>
+            <p className="text-xs text-inksoft">Anyone newly added is emailed to let them know.</p>
+          </>
         )
       }
     >
@@ -317,745 +720,5 @@ function CareTeamCard({ serviceUser }: { serviceUser: ServiceUser }) {
         </div>
       </dl>
     </EditableCard>
-  );
-}
-
-function PersonalDetailsCard({ serviceUser }: { serviceUser: ServiceUser }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const updateServiceUser = useUpdateServiceUser(serviceUser.id);
-  const [draft, setDraft] = useState({
-    preferred_name: serviceUser.preferred_name ?? "",
-    date_of_birth: serviceUser.date_of_birth ?? "",
-    nhs_number: serviceUser.nhs_number ?? "",
-    gender: serviceUser.gender ?? "",
-    language: serviceUser.language ?? "",
-    phone: serviceUser.phone ?? "",
-    email: serviceUser.email ?? "",
-    address: serviceUser.address ?? "",
-    funding_source: serviceUser.funding_source ?? "",
-  });
-
-  function openModal() {
-    setDraft({
-      preferred_name: serviceUser.preferred_name ?? "",
-      date_of_birth: serviceUser.date_of_birth ?? "",
-      nhs_number: serviceUser.nhs_number ?? "",
-      gender: serviceUser.gender ?? "",
-      language: serviceUser.language ?? "",
-      phone: serviceUser.phone ?? "",
-      email: serviceUser.email ?? "",
-      address: serviceUser.address ?? "",
-      funding_source: serviceUser.funding_source ?? "",
-    });
-    setError(null);
-    setIsOpen(true);
-  }
-
-  async function handleSave(event: FormEvent) {
-    event.preventDefault();
-    setError(null);
-    try {
-      await updateServiceUser.mutateAsync({
-        preferred_name: draft.preferred_name || null,
-        date_of_birth: draft.date_of_birth || null,
-        nhs_number: draft.nhs_number || null,
-        gender: draft.gender || null,
-        language: draft.language || null,
-        phone: draft.phone || null,
-        email: draft.email || null,
-        address: draft.address || null,
-        funding_source: draft.funding_source || null,
-      });
-      setIsOpen(false);
-    } catch (err) {
-      setError(apiErrorMessage(err, "Could not save these details. Please try again."));
-    }
-  }
-
-  return (
-    <EditableCard
-      title="Personal Details"
-      formId="edit-personal-details-form"
-      isOpen={isOpen}
-      onOpenChange={(open) => (open ? openModal() : setIsOpen(false))}
-      isSaving={updateServiceUser.isPending}
-      error={error}
-      onSubmit={handleSave}
-      form={
-        <>
-          <FormField label="Preferred name" htmlFor="pd-preferred-name">
-            <Input
-              id="pd-preferred-name"
-              value={draft.preferred_name}
-              onChange={(e) => setDraft({ ...draft, preferred_name: e.target.value })}
-            />
-          </FormField>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <FormField label="Date of birth" htmlFor="pd-dob">
-              <Input
-                id="pd-dob"
-                type="date"
-                value={draft.date_of_birth}
-                onChange={(e) => setDraft({ ...draft, date_of_birth: e.target.value })}
-              />
-            </FormField>
-            <FormField label="NHS number" htmlFor="pd-nhs">
-              <Input
-                id="pd-nhs"
-                placeholder="e.g. 462 423 5614"
-                value={draft.nhs_number}
-                onChange={(e) => setDraft({ ...draft, nhs_number: e.target.value })}
-              />
-            </FormField>
-          </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <FormField label="Gender" htmlFor="pd-gender">
-              <Input id="pd-gender" value={draft.gender} onChange={(e) => setDraft({ ...draft, gender: e.target.value })} />
-            </FormField>
-            <FormField label="Language" htmlFor="pd-language">
-              <Input
-                id="pd-language"
-                value={draft.language}
-                onChange={(e) => setDraft({ ...draft, language: e.target.value })}
-              />
-            </FormField>
-          </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <FormField label="Phone" htmlFor="pd-phone">
-              <Input id="pd-phone" value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} />
-            </FormField>
-            <FormField label="Email" htmlFor="pd-email">
-              <Input
-                id="pd-email"
-                type="email"
-                value={draft.email}
-                onChange={(e) => setDraft({ ...draft, email: e.target.value })}
-              />
-            </FormField>
-          </div>
-          <FormField label="Address" htmlFor="pd-address">
-            <Textarea id="pd-address" value={draft.address} onChange={(e) => setDraft({ ...draft, address: e.target.value })} />
-          </FormField>
-          <FormField label="Funding source" htmlFor="pd-funding">
-            <Input
-              id="pd-funding"
-              value={draft.funding_source}
-              onChange={(e) => setDraft({ ...draft, funding_source: e.target.value })}
-            />
-          </FormField>
-        </>
-      }
-    >
-      <dl>
-        <InfoRow label="Preferred name" value={serviceUser.preferred_name} />
-        <InfoRow label="Date of birth" value={serviceUser.date_of_birth} />
-        <InfoRow label="NHS number" value={serviceUser.nhs_number} />
-        <InfoRow label="Gender" value={serviceUser.gender} />
-        <InfoRow label="Language" value={serviceUser.language} />
-        <InfoRow label="Phone" value={serviceUser.phone} />
-        <InfoRow label="Email" value={serviceUser.email} />
-        <InfoRow label="Address" value={serviceUser.address} />
-        <InfoRow label="Funding source" value={serviceUser.funding_source} />
-      </dl>
-    </EditableCard>
-  );
-}
-
-/**
- * At a glance only — built from the Medical History tab, which is where
- * allergies, conditions and disabilities are recorded and edited.
- */
-function MedicalSummaryCard({
-  serviceUser,
-  onOpenMedicalHistory,
-}: {
-  serviceUser: ServiceUser;
-  onOpenMedicalHistory: () => void;
-}) {
-  return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <span>Medical Summary</span>
-          <Button variant="secondary" onClick={onOpenMedicalHistory}>
-            Full History
-          </Button>
-        </div>
-      </CardHeader>
-      <CardBody>
-        {serviceUser.resuscitation_status === "dnacpr" && (
-          <div className="mb-2">
-            <Alert tone="danger">DNACPR in place — see the Medical History tab for details.</Alert>
-          </div>
-        )}
-        <TagList
-          label="Allergies"
-          items={serviceUser.allergies}
-          tone="danger"
-          empty={
-            serviceUser.no_known_allergies ? (
-              <StatusBadge label="No known allergies" tone="success" />
-            ) : (
-              <StatusBadge label="Not recorded" tone="warning" />
-            )
-          }
-        />
-        <TagList label="Conditions & diagnoses" items={serviceUser.medical_conditions} />
-        <TagList label="Disabilities" items={serviceUser.disabilities} />
-      </CardBody>
-    </Card>
-  );
-}
-
-function HospitalRecordsCard({ serviceUser }: { serviceUser: ServiceUser }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const updateServiceUser = useUpdateServiceUser(serviceUser.id);
-  const [draft, setDraft] = useState({
-    referring_hospital: serviceUser.referring_hospital ?? "",
-    hospital_record_number: serviceUser.hospital_record_number ?? "",
-    discharge_date: serviceUser.discharge_date ?? "",
-    discharge_summary: serviceUser.discharge_summary ?? "",
-  });
-
-  function openModal() {
-    setDraft({
-      referring_hospital: serviceUser.referring_hospital ?? "",
-      hospital_record_number: serviceUser.hospital_record_number ?? "",
-      discharge_date: serviceUser.discharge_date ?? "",
-      discharge_summary: serviceUser.discharge_summary ?? "",
-    });
-    setError(null);
-    setIsOpen(true);
-  }
-
-  async function handleSave(event: FormEvent) {
-    event.preventDefault();
-    setError(null);
-    try {
-      await updateServiceUser.mutateAsync({
-        referring_hospital: draft.referring_hospital || null,
-        hospital_record_number: draft.hospital_record_number || null,
-        discharge_date: draft.discharge_date || null,
-        discharge_summary: draft.discharge_summary || null,
-      });
-      setIsOpen(false);
-    } catch (err) {
-      setError(apiErrorMessage(err, "Could not save the hospital records. Please try again."));
-    }
-  }
-
-  return (
-    <EditableCard
-      title="Hospital Records"
-      formId="edit-hospital-records-form"
-      isOpen={isOpen}
-      onOpenChange={(open) => (open ? openModal() : setIsOpen(false))}
-      isSaving={updateServiceUser.isPending}
-      error={error}
-      onSubmit={handleSave}
-      form={
-        <>
-          <FormField label="Referring hospital" htmlFor="hr-referring">
-            <Input
-              id="hr-referring"
-              value={draft.referring_hospital}
-              onChange={(e) => setDraft({ ...draft, referring_hospital: e.target.value })}
-            />
-          </FormField>
-          <FormField label="Hospital record number" htmlFor="hr-record-number">
-            <Input
-              id="hr-record-number"
-              value={draft.hospital_record_number}
-              onChange={(e) => setDraft({ ...draft, hospital_record_number: e.target.value })}
-            />
-          </FormField>
-          <FormField label="Discharge date" htmlFor="hr-discharge-date">
-            <Input
-              id="hr-discharge-date"
-              type="date"
-              value={draft.discharge_date}
-              onChange={(e) => setDraft({ ...draft, discharge_date: e.target.value })}
-            />
-          </FormField>
-          <FormField label="Discharge summary" htmlFor="hr-discharge-summary">
-            <Textarea
-              id="hr-discharge-summary"
-              value={draft.discharge_summary}
-              onChange={(e) => setDraft({ ...draft, discharge_summary: e.target.value })}
-            />
-          </FormField>
-        </>
-      }
-    >
-      <dl>
-        <InfoRow label="Referring hospital" value={serviceUser.referring_hospital} />
-        <InfoRow label="Hospital record number" value={serviceUser.hospital_record_number} />
-        <InfoRow label="Discharge date" value={serviceUser.discharge_date} />
-      </dl>
-      <div className="border-b border-line py-2">
-        <div className="mb-1 text-sm text-inksoft">Discharge summary</div>
-        <p className="text-sm text-ink">{serviceUser.discharge_summary || "None recorded"}</p>
-      </div>
-      <HospitalDocuments serviceUserId={serviceUser.id} />
-    </EditableCard>
-  );
-}
-
-function CareNotesCard({ serviceUser }: { serviceUser: ServiceUser }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const updateServiceUser = useUpdateServiceUser(serviceUser.id);
-  const [draft, setDraft] = useState({
-    mobility_notes: serviceUser.mobility_notes ?? "",
-    communication_needs: serviceUser.communication_needs ?? "",
-    dietary_needs: serviceUser.dietary_needs ?? "",
-    cultural_preferences: serviceUser.cultural_preferences ?? "",
-    religious_requirements: serviceUser.religious_requirements ?? "",
-    behavioural_considerations: serviceUser.behavioural_considerations ?? "",
-    preferred_routines: serviceUser.preferred_routines ?? "",
-    capacity_consent_notes: serviceUser.capacity_consent_notes ?? "",
-  });
-
-  function openModal() {
-    setDraft({
-      mobility_notes: serviceUser.mobility_notes ?? "",
-      communication_needs: serviceUser.communication_needs ?? "",
-      dietary_needs: serviceUser.dietary_needs ?? "",
-      cultural_preferences: serviceUser.cultural_preferences ?? "",
-      religious_requirements: serviceUser.religious_requirements ?? "",
-      behavioural_considerations: serviceUser.behavioural_considerations ?? "",
-      preferred_routines: serviceUser.preferred_routines ?? "",
-      capacity_consent_notes: serviceUser.capacity_consent_notes ?? "",
-    });
-    setError(null);
-    setIsOpen(true);
-  }
-
-  async function handleSave(event: FormEvent) {
-    event.preventDefault();
-    setError(null);
-    try {
-      await updateServiceUser.mutateAsync({
-        mobility_notes: draft.mobility_notes || null,
-        communication_needs: draft.communication_needs || null,
-        dietary_needs: draft.dietary_needs || null,
-        cultural_preferences: draft.cultural_preferences || null,
-        religious_requirements: draft.religious_requirements || null,
-        behavioural_considerations: draft.behavioural_considerations || null,
-        preferred_routines: draft.preferred_routines || null,
-        capacity_consent_notes: draft.capacity_consent_notes || null,
-      });
-      setIsOpen(false);
-    } catch (err) {
-      setError(apiErrorMessage(err, "Could not save these care notes. Please try again."));
-    }
-  }
-
-  return (
-    <EditableCard
-      title="Care Notes"
-      formId="edit-care-notes-form"
-      isOpen={isOpen}
-      onOpenChange={(open) => (open ? openModal() : setIsOpen(false))}
-      isSaving={updateServiceUser.isPending}
-      error={error}
-      onSubmit={handleSave}
-      form={
-        <>
-          <FormField label="Mobility" htmlFor="cn-mobility">
-            <Textarea id="cn-mobility" value={draft.mobility_notes} onChange={(e) => setDraft({ ...draft, mobility_notes: e.target.value })} />
-          </FormField>
-          <FormField label="Communication needs" htmlFor="cn-communication">
-            <Textarea
-              id="cn-communication"
-              value={draft.communication_needs}
-              onChange={(e) => setDraft({ ...draft, communication_needs: e.target.value })}
-            />
-          </FormField>
-          <FormField label="Dietary needs" htmlFor="cn-dietary">
-            <Textarea id="cn-dietary" value={draft.dietary_needs} onChange={(e) => setDraft({ ...draft, dietary_needs: e.target.value })} />
-          </FormField>
-          <FormField label="Cultural preferences" htmlFor="cn-cultural">
-            <Textarea
-              id="cn-cultural"
-              value={draft.cultural_preferences}
-              onChange={(e) => setDraft({ ...draft, cultural_preferences: e.target.value })}
-            />
-          </FormField>
-          <FormField label="Religious requirements" htmlFor="cn-religious">
-            <Textarea
-              id="cn-religious"
-              value={draft.religious_requirements}
-              onChange={(e) => setDraft({ ...draft, religious_requirements: e.target.value })}
-            />
-          </FormField>
-          <FormField label="Behavioural considerations" htmlFor="cn-behavioural">
-            <Textarea
-              id="cn-behavioural"
-              value={draft.behavioural_considerations}
-              onChange={(e) => setDraft({ ...draft, behavioural_considerations: e.target.value })}
-            />
-          </FormField>
-          <FormField label="Preferred routines" htmlFor="cn-routines">
-            <Textarea
-              id="cn-routines"
-              value={draft.preferred_routines}
-              onChange={(e) => setDraft({ ...draft, preferred_routines: e.target.value })}
-            />
-          </FormField>
-          <FormField label="Capacity / consent notes" htmlFor="cn-capacity">
-            <Textarea
-              id="cn-capacity"
-              value={draft.capacity_consent_notes}
-              onChange={(e) => setDraft({ ...draft, capacity_consent_notes: e.target.value })}
-            />
-          </FormField>
-        </>
-      }
-    >
-      <dl>
-        <InfoRow label="Mobility" value={serviceUser.mobility_notes} />
-        <InfoRow label="Communication needs" value={serviceUser.communication_needs} />
-        <InfoRow label="Dietary needs" value={serviceUser.dietary_needs} />
-        <InfoRow label="Cultural preferences" value={serviceUser.cultural_preferences} />
-        <InfoRow label="Religious requirements" value={serviceUser.religious_requirements} />
-        <InfoRow label="Behavioural considerations" value={serviceUser.behavioural_considerations} />
-        <InfoRow label="Preferred routines" value={serviceUser.preferred_routines} />
-        <InfoRow label="Capacity / consent notes" value={serviceUser.capacity_consent_notes} />
-      </dl>
-    </EditableCard>
-  );
-}
-
-function LocationCard({ serviceUser }: { serviceUser: ServiceUser }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [latitude, setLatitude] = useState(serviceUser.latitude?.toString() ?? "");
-  const [longitude, setLongitude] = useState(serviceUser.longitude?.toString() ?? "");
-  const [error, setError] = useState<string | null>(null);
-  const updateServiceUser = useUpdateServiceUser(serviceUser.id);
-
-  async function handleSave(event: FormEvent) {
-    event.preventDefault();
-    setError(null);
-    try {
-      await updateServiceUser.mutateAsync({
-        latitude: latitude ? Number(latitude) : null,
-        longitude: longitude ? Number(longitude) : null,
-      });
-      setIsOpen(false);
-    } catch (err) {
-      setError(apiErrorMessage(err, "Could not save the location. Please try again."));
-    }
-  }
-
-  return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <span>Location</span>
-          <Button variant="secondary" onClick={() => setIsOpen(true)}>
-            Edit
-          </Button>
-        </div>
-      </CardHeader>
-      <CardBody>
-        <dl>
-          <InfoRow label="Latitude" value={serviceUser.latitude?.toString()} />
-          <InfoRow label="Longitude" value={serviceUser.longitude?.toString()} />
-        </dl>
-        <p className="mt-2 text-xs text-inksoft">
-          Used to verify a carer's GPS check-in is within range of this address. Copy coordinates from Google Maps.
-        </p>
-      </CardBody>
-
-      <Modal
-        isOpen={isOpen}
-        onClose={() => {
-          setIsOpen(false);
-          setError(null);
-        }}
-        title="Edit Location"
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setIsOpen(false)}>
-              Cancel
-            </Button>
-            <Button form="edit-location-form" type="submit" isLoading={updateServiceUser.isPending}>
-              Save
-            </Button>
-          </>
-        }
-      >
-        <form id="edit-location-form" onSubmit={handleSave}>
-          {error && (
-            <div className="mb-4">
-              <Alert tone="danger">{error}</Alert>
-            </div>
-          )}
-          <FormField label="Latitude" htmlFor="location-lat">
-            <Input
-              id="location-lat"
-              type="number"
-              step="any"
-              value={latitude}
-              onChange={(e) => setLatitude(e.target.value)}
-            />
-          </FormField>
-          <FormField label="Longitude" htmlFor="location-lng">
-            <Input
-              id="location-lng"
-              type="number"
-              step="any"
-              value={longitude}
-              onChange={(e) => setLongitude(e.target.value)}
-            />
-          </FormField>
-        </form>
-      </Modal>
-    </Card>
-  );
-}
-
-const EMPTY_CONTACT: CreateContactInput = {
-  type: "next_of_kin",
-  name: "",
-};
-
-function GrantPortalAccessModal({
-  serviceUserId,
-  contact,
-  onClose,
-}: {
-  serviceUserId: number;
-  contact: ServiceUserContact;
-  onClose: () => void;
-}) {
-  const grantPortalAccess = useGrantPortalAccess(serviceUserId);
-  const [email, setEmail] = useState(contact.email ?? "");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-
-  async function handleSubmit(event: FormEvent) {
-    event.preventDefault();
-    setError(null);
-    try {
-      await grantPortalAccess.mutateAsync({ contactId: contact.id, email, password });
-      onClose();
-    } catch (err) {
-      const response = (err as { response?: { data?: { errors?: Record<string, string[]> } } }).response;
-      const errors = response?.data?.errors;
-      setError(errors ? Object.values(errors).flat().join(" ") : "Something went wrong.");
-    }
-  }
-
-  return (
-    <Modal
-      isOpen
-      onClose={onClose}
-      title={`Grant Portal Access — ${contact.name}`}
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button form="grant-portal-access-form" type="submit" isLoading={grantPortalAccess.isPending}>
-            Grant Access
-          </Button>
-        </>
-      }
-    >
-      <form id="grant-portal-access-form" onSubmit={handleSubmit}>
-        {error && <p className="mb-3 text-sm text-red-600">{error}</p>}
-        <FormField label="Email" htmlFor="portal-access-email">
-          <Input
-            id="portal-access-email"
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </FormField>
-        <FormField label="Temporary password" htmlFor="portal-access-password">
-          <Input
-            id="portal-access-password"
-            type="password"
-            required
-            minLength={8}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </FormField>
-      </form>
-    </Modal>
-  );
-}
-
-function ContactsCard({ serviceUserId }: { serviceUserId: number }) {
-  const { data: contacts, isLoading } = useServiceUserContacts(serviceUserId);
-  const createContact = useCreateServiceUserContact(serviceUserId);
-  const deleteContact = useDeleteServiceUserContact(serviceUserId);
-  const [isOpen, setIsOpen] = useState(false);
-  const [form, setForm] = useState<CreateContactInput>(EMPTY_CONTACT);
-  const [portalAccessContact, setPortalAccessContact] = useState<ServiceUserContact | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  async function handleCreate(event: FormEvent) {
-    event.preventDefault();
-    setError(null);
-    try {
-      await createContact.mutateAsync(form);
-      setIsOpen(false);
-      setForm(EMPTY_CONTACT);
-    } catch (err) {
-      setError(apiErrorMessage(err, "Could not add this contact. Please try again."));
-    }
-  }
-
-  const columns: Column<ServiceUserContact>[] = [
-    { key: "type", header: "Type", render: (row) => row.type.replaceAll("_", " ") },
-    { key: "name", header: "Name", render: (row) => row.name },
-    { key: "phone", header: "Phone", render: (row) => row.phone ?? "—" },
-    {
-      key: "portal_access",
-      header: "Portal Access",
-      render: (row) =>
-        row.has_portal_access ? (
-          <StatusBadge label="Granted" tone="success" />
-        ) : (
-          <button
-            type="button"
-            className="text-sm font-medium text-teal hover:text-teal/90"
-            onClick={() => setPortalAccessContact(row)}
-          >
-            Grant Access
-          </button>
-        ),
-    },
-    {
-      key: "actions",
-      header: "",
-      render: (row) => (
-        <button
-          type="button"
-          className="text-sm text-red-600 hover:text-red-500"
-          onClick={() => deleteContact.mutate(row.id)}
-        >
-          Remove
-        </button>
-      ),
-    },
-  ];
-
-  return (
-    <Card className="lg:col-span-2">
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <span>Contacts</span>
-          <Button variant="secondary" onClick={() => setIsOpen(true)}>
-            Add Contact
-          </Button>
-        </div>
-      </CardHeader>
-      <CardBody>
-        {!isLoading && (contacts ?? []).length === 0 ? (
-          <EmptyState message="No contacts recorded yet." />
-        ) : (
-          <DataTable
-            columns={columns}
-            rows={contacts ?? []}
-            rowKey={(row) => row.id}
-            isLoading={isLoading}
-          />
-        )}
-      </CardBody>
-
-      <Modal
-        isOpen={isOpen}
-        onClose={() => {
-          setIsOpen(false);
-          setError(null);
-        }}
-        title="Add Contact"
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setIsOpen(false)}>
-              Cancel
-            </Button>
-            <Button form="create-contact-form" type="submit" isLoading={createContact.isPending}>
-              Add
-            </Button>
-          </>
-        }
-      >
-        <form id="create-contact-form" onSubmit={handleCreate}>
-          {error && (
-            <div className="mb-4">
-              <Alert tone="danger">{error}</Alert>
-            </div>
-          )}
-          <FormField label="Type" htmlFor="contact-type">
-            <Select
-              id="contact-type"
-              required
-              value={form.type}
-              onChange={(e) => setForm({ ...form, type: e.target.value as CreateContactInput["type"] })}
-            >
-              {SERVICE_USER_CONTACT_TYPES.map((type) => (
-                <option key={type} value={type}>
-                  {type.replaceAll("_", " ")}
-                </option>
-              ))}
-            </Select>
-          </FormField>
-          <FormField label="Name" htmlFor="contact-name">
-            <Input
-              id="contact-name"
-              required
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-            />
-          </FormField>
-          <FormField label="Relationship" htmlFor="contact-relationship">
-            <Input
-              id="contact-relationship"
-              value={form.relationship ?? ""}
-              onChange={(e) => setForm({ ...form, relationship: e.target.value })}
-            />
-          </FormField>
-          <FormField label="Phone" htmlFor="contact-phone">
-            <Input
-              id="contact-phone"
-              value={form.phone ?? ""}
-              onChange={(e) => setForm({ ...form, phone: e.target.value })}
-            />
-          </FormField>
-          <FormField label="Email" htmlFor="contact-email">
-            <Input
-              id="contact-email"
-              type="email"
-              value={form.email ?? ""}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-            />
-          </FormField>
-          <FormField label="Notes" htmlFor="contact-notes">
-            <Textarea
-              id="contact-notes"
-              value={form.notes ?? ""}
-              onChange={(e) => setForm({ ...form, notes: e.target.value })}
-            />
-          </FormField>
-        </form>
-      </Modal>
-
-      {portalAccessContact && (
-        <GrantPortalAccessModal
-          serviceUserId={serviceUserId}
-          contact={portalAccessContact}
-          onClose={() => setPortalAccessContact(null)}
-        />
-      )}
-    </Card>
   );
 }

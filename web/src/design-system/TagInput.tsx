@@ -11,9 +11,11 @@ interface TagInputProps {
    * it straight away. Free typing below still works exactly the same, so
    * anything not on the list is never blocked. */
   suggestions?: string[];
+  /** What the suggestions are, for the dropdown's prompt — "common task", "common risk"… */
+  suggestionNoun?: string;
 }
 
-export function TagInput({ id, value, onChange, placeholder, suggestions }: TagInputProps) {
+export function TagInput({ id, value, onChange, placeholder, suggestions, suggestionNoun = "common task" }: TagInputProps) {
   const [draft, setDraft] = useState("");
 
   function addTag(tag: string) {
@@ -48,7 +50,7 @@ export function TagInput({ id, value, onChange, placeholder, suggestions }: TagI
           disabled={remainingSuggestions.length === 0}
         >
           <option value="">
-            {remainingSuggestions.length > 0 ? "+ Add a common task…" : "All common tasks added"}
+            {remainingSuggestions.length > 0 ? `+ Add a ${suggestionNoun}…` : `All ${suggestionNoun}s added`}
           </option>
           {remainingSuggestions.map((s) => (
             <option key={s} value={s}>

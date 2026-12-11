@@ -16,11 +16,18 @@ class ServiceUserContact extends Model
     public const TYPES = [
         'emergency_contact',
         'next_of_kin',
+        'family',
+        'friend',
         'gp',
         'pharmacy',
+        'social_worker',
+        'district_nurse',
+        'healthcare_professional',
         'legal_representative',
-        'family',
+        'other',
     ];
+
+    public const LASTING_POWERS_OF_ATTORNEY = ['health_and_welfare', 'property_and_financial', 'both'];
 
     protected $fillable = [
         'tenant_id',
@@ -29,11 +36,32 @@ class ServiceUserContact extends Model
         'type',
         'name',
         'relationship',
+        'organisation',
         'phone',
+        'mobile',
         'email',
         'address',
         'notes',
+        'is_emergency_contact',
+        'is_key_holder',
+        'lasting_power_of_attorney',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'is_emergency_contact' => 'boolean',
+            'is_key_holder' => 'boolean',
+        ];
+    }
+
+    /** Whoever should be called in an emergency: marked as such, or by type. */
+    public function scopeEmergency($query)
+    {
+        return $query->where(fn ($q) => $q
+            ->where('is_emergency_contact', true)
+            ->orWhereIn('type', ['emergency_contact', 'next_of_kin']));
+    }
 
     public function serviceUser(): BelongsTo
     {

@@ -13,6 +13,7 @@ class MedicationResource extends JsonResource
             'id' => $this->id,
             'service_user_id' => $this->service_user_id,
             'name' => $this->name,
+            'dmd_code' => $this->dmd_code,
             'strength' => $this->strength,
             'form' => $this->form,
             'dose' => $this->dose,

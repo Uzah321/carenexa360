@@ -20,15 +20,19 @@ function StageIcon({ status }: { status: CarePathwayStage["status"] }) {
   return <Circle className={`${className} text-inksoft`} aria-hidden />;
 }
 
-/** The client's progress through referral → assessment → care plan → reviews, against the organisation's timescales. */
-export function CarePathwayCard({ serviceUserId }: { serviceUserId: number }) {
+/**
+ * The client's progress through referral → assessment → care plan →
+ * reviews, against the organisation's timescales. (The Overview's "Care
+ * Pathway" is the client's care and support needs — a different thing.)
+ */
+export function ReviewTimelineCard({ serviceUserId }: { serviceUserId: number }) {
   const { data, isLoading } = useCarePathway(serviceUserId);
 
   return (
     <Card>
       <CardHeader>
         <div className="flex items-center justify-between">
-          <span>Care Pathway</span>
+          <span>Assessment and Review Timeline</span>
           {data && data.overdue > 0 && <StatusBadge label={`${data.overdue} overdue`} tone="danger" />}
         </div>
       </CardHeader>

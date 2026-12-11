@@ -312,7 +312,7 @@ class ReportGeneratorControllerTest extends TestCase
         $verified->assertOk()->assertJsonCount(1, 'rows')->assertJsonPath('rows.0.override_reason', '—');
 
         $overrides = $this->actingAs($manager)->getJson('/api/v1/reports/generate?key=manual_overrides&from=2026-06-01&to=2026-06-30');
-        $overrides->assertOk()->assertJsonCount(1, 'rows')->assertJsonPath('rows.0.override_reason', 'GPS signal was weak indoors');
+        $overrides->assertOk()->assertJsonCount(1, 'rows')->assertJsonPath('rows.0.override_reason', 'Check-in: GPS signal was weak indoors');
     }
 
     public function test_trips_activity_report_verdicts_each_visit_on_its_own_gps_evidence(): void

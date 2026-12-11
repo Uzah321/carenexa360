@@ -22,7 +22,7 @@ class ServiceUserContactController extends Controller
             403
         );
 
-        return ServiceUserContactResource::collection($serviceUser->contacts()->get());
+        return ServiceUserContactResource::collection($serviceUser->contacts()->orderBy('type')->orderBy('name')->get());
     }
 
     public function store(StoreServiceUserContactRequest $request, ServiceUser $serviceUser)
@@ -33,6 +33,15 @@ class ServiceUserContactController extends Controller
         ]);
 
         return new ServiceUserContactResource($contact);
+    }
+
+    /** Same rules as adding one — every field may change, the type included. */
+    public function update(StoreServiceUserContactRequest $request, ServiceUser $serviceUser, int $contact)
+    {
+        $record = $serviceUser->contacts()->where('id', $contact)->firstOrFail();
+        $record->update($request->validated());
+
+        return new ServiceUserContactResource($record->fresh());
     }
 
     public function destroy(Request $request, ServiceUser $serviceUser, int $contact)

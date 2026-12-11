@@ -1,24 +1,21 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
-import { Card, CardBody, PageHeader, StatusBadge, Tabs } from "../../../design-system";
+import { Card, CardBody, Tabs } from "../../../design-system";
 import { ACCESS } from "../../../lib/access";
 import { useAuth } from "../../../lib/auth-context";
 import { useServiceUser } from "../api";
-import { OverviewTab } from "../components/OverviewTab";
+import { ClientProfileHeader } from "../components/ClientProfileHeader";
+import { OverviewTab, type ProfileTabKey } from "../components/OverviewTab";
+import { ContactsTab } from "../components/ContactsTab";
 import { MedicalHistoryTab } from "../components/MedicalHistoryTab";
 import { CarePlanTab } from "../components/CarePlanTab";
 import { AssessmentsTab } from "../components/AssessmentsTab";
 import { DocumentsTab } from "../components/DocumentsTab";
-import { CareNotesTab } from "../components/CareNotesTab";
+import { CommunicationTab } from "../components/CommunicationTab";
+import { ConsentTab } from "../components/ConsentTab";
 import { MedicationsTab } from "../components/MedicationsTab";
 import { ObservationsTab } from "../components/ObservationsTab";
 import { IncidentsTab } from "../components/IncidentsTab";
-
-const STATUS_TONE = {
-  active: "success",
-  inactive: "neutral",
-  discharged: "warning",
-} as const;
 
 export function ServiceUserDetailPage() {
   const { serviceUserId } = useParams<{ serviceUserId: string }>();
@@ -40,31 +37,27 @@ export function ServiceUserDetailPage() {
 
   return (
     <div>
-      <PageHeader
-        title={`${serviceUser.first_name} ${serviceUser.last_name}`}
-        breadcrumbs={[
-          { label: "Service Users", to: "/service-users" },
-          { label: `${serviceUser.first_name} ${serviceUser.last_name}` },
-        ]}
-        actions={<StatusBadge label={serviceUser.status} tone={STATUS_TONE[serviceUser.status]} />}
-      />
+      <ClientProfileHeader serviceUser={serviceUser} />
       <Tabs
         items={[
           { key: "overview", label: "Overview" },
+          { key: "contacts", label: "Contacts" },
           { key: "medical-history", label: "Medical History" },
           { key: "care-plan", label: "Care Plan" },
           { key: "assessments", label: "Assessments" },
           { key: "medications", label: "Medications" },
           { key: "observations", label: "Observations" },
+          { key: "consent", label: "Consent & MCA" },
           ...(canSeeIncidents ? [{ key: "incidents", label: "Incidents" }] : []),
           { key: "documents", label: "Documents" },
-          { key: "notes", label: "Notes" },
+          { key: "communication", label: "Communication" },
         ]}
         activeKey={tab}
         onChange={setTab}
       />
       <div className="mt-4">
-        {tab === "overview" && <OverviewTab serviceUser={serviceUser} onOpenMedicalHistory={() => setTab("medical-history")} />}
+        {tab === "overview" && <OverviewTab serviceUser={serviceUser} onOpenTab={(key: ProfileTabKey) => setTab(key)} />}
+        {tab === "contacts" && <ContactsTab serviceUserId={id} />}
         {tab === "medical-history" && <MedicalHistoryTab serviceUser={serviceUser} />}
         {tab === "care-plan" && <CarePlanTab serviceUserId={id} serviceUser={serviceUser} />}
         {tab === "assessments" && <AssessmentsTab serviceUserId={id} />}
@@ -72,7 +65,8 @@ export function ServiceUserDetailPage() {
         {tab === "observations" && <ObservationsTab serviceUserId={id} />}
         {tab === "incidents" && canSeeIncidents && <IncidentsTab serviceUserId={id} />}
         {tab === "documents" && <DocumentsTab serviceUserId={id} />}
-        {tab === "notes" && <CareNotesTab serviceUserId={id} />}
+        {tab === "communication" && <CommunicationTab serviceUserId={id} />}
+        {tab === "consent" && <ConsentTab serviceUser={serviceUser} />}
       </div>
     </div>
   );

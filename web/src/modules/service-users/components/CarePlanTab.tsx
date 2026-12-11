@@ -18,6 +18,7 @@ import {
   Textarea,
   type TabItem,
 } from "../../../design-system";
+import { ReviewTimelineCard } from "./ReviewTimelineCard";
 import {
   useCarePlans,
   useCreateCarePlan,
@@ -647,19 +648,22 @@ export function CarePlanTab({ serviceUserId, serviceUser }: { serviceUserId: num
 
   if (!activePlan) {
     return (
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <span>No Active Care Plan</span>
-            <Button variant="secondary" onClick={openNewVersionDrawer}>
-              New Version
-            </Button>
-          </div>
-        </CardHeader>
-        <CardBody>
-          <EmptyState message="No care plan has been created for this service user yet." />
-        </CardBody>
-      </Card>
+      <div className="space-y-4">
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <span>No Active Care Plan</span>
+              <Button variant="secondary" onClick={openNewVersionDrawer}>
+                New Version
+              </Button>
+            </div>
+          </CardHeader>
+          <CardBody>
+            <EmptyState message="No care plan has been created for this service user yet." />
+          </CardBody>
+        </Card>
+        <ReviewTimelineCard serviceUserId={serviceUserId} />
+      </div>
     );
   }
 
@@ -695,6 +699,8 @@ export function CarePlanTab({ serviceUserId, serviceUser }: { serviceUserId: num
           </Button>
         </div>
       </div>
+
+      <ReviewTimelineCard serviceUserId={serviceUserId} />
 
       <Tabs items={tabItems} activeKey={activeTab} onChange={setActiveTab} />
 

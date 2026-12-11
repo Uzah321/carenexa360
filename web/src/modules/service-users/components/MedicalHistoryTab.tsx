@@ -61,6 +61,7 @@ import {
 } from "../../medical-history/categories";
 import { downloadMedicalHistoryWord, printMedicalHistory } from "../../medical-history/medicalHistoryExport";
 import { useServiceUserContacts, useUpdateServiceUser } from "../api";
+import { HospitalRecordsCard } from "./HospitalRecordsCard";
 
 function InfoRow({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -146,6 +147,8 @@ export function MedicalHistoryTab({ serviceUser }: { serviceUser: ServiceUser })
           canDelete={(entry) => isLead || entry.recorded_by === user?.id}
         />
       ))}
+
+      <HospitalRecordsCard serviceUser={serviceUser} />
 
       {editing && (
         <EntryModal

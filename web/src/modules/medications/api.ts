@@ -22,6 +22,8 @@ export function useMedications(serviceUserId: number) {
 
 export interface CreateMedicationInput {
   name: string;
+  /** Set when the medicine was picked from the NHS dm+d list. */
+  dmd_code?: string | null;
   strength?: string;
   form?: string;
   dose: string;
@@ -130,8 +132,78 @@ export function useRecordAdministration(medicationId: number | null, serviceUser
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["medications", medicationId, "administrations"] });
+      void queryClient.invalidateQueries({ queryKey: ["service-users", serviceUserId, "medication-events"] });
       // The medication list carries today's records, which drive the round.
       void queryClient.invalidateQueries({ queryKey: ["service-users", serviceUserId, "medications"] });
     },
+  });
+}
+
+export type MedicationEventStatus =
+  | MedicationAdministrationStatus
+  | "due"
+  | "overdue"
+  | "upcoming"
+  | "not_recorded";
+
+export interface MedicationEvent {
+  key: string;
+  time: string;
+  /** False for a PRN dose, or one recorded outside the schedule. */
+  scheduled: boolean;
+  medication: {
+    id: number;
+    name: string;
+    strength: string | null;
+    dose: string;
+    route: string;
+    is_prn: boolean;
+    is_controlled_drug: boolean;
+  };
+  status: MedicationEventStatus;
+  not_given_reason: MedicationNotGivenReason | null;
+  administration_id: number | null;
+  recorded_at: string | null;
+  recorded_by: string | null;
+  witness: string | null;
+  stock_checked: boolean;
+  notes: string | null;
+}
+
+export interface MedicationDay {
+  date: string;
+  events: MedicationEvent[];
+  summary: { given: number; not_given: number; missed: number; outstanding: number; upcoming: number };
+}
+
+/** One day of the client's eMAR: every scheduled dose and what was recorded for it. */
+export function useMedicationEvents(serviceUserId: number, date: string) {
+  return useQuery({
+    queryKey: ["service-users", serviceUserId, "medication-events", date],
+    queryFn: async () => {
+      const { data } = await apiClient.get<MedicationDay>(`/service-users/${serviceUserId}/medication-events`, { params: { date } });
+      return data;
+    },
+    enabled: Boolean(serviceUserId && date),
+  });
+}
+
+export interface DmdProduct {
+  dmd_id: string;
+  type: "vmp" | "amp";
+  name: string;
+  description: string | null;
+}
+
+/** The NHS dm+d lookup; `available` is false until dm+d has been imported. */
+export function useMedicineSearch(term: string) {
+  const query = term.trim();
+  return useQuery({
+    queryKey: ["medicines", "search", query],
+    queryFn: async () => {
+      const { data } = await apiClient.get<{ available: boolean; data: DmdProduct[] }>("/medicines/search", { params: { q: query } });
+      return data;
+    },
+    staleTime: 5 * 60 * 1000,
   });
 }

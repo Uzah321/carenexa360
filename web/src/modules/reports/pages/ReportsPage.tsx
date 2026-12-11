@@ -36,6 +36,9 @@ function downloadCsv(report: GeneratedReport) {
   URL.revokeObjectURL(url);
 }
 
+/** Categories whose reports are about staff: a client narrows them to that client's carers. */
+const STAFF_CATEGORIES = ["staff_workforce", "training_compliance", "rostering"];
+
 export function ReportsPage() {
   const { user, hasAnyRole } = useAuth();
   const catalog = useMemo(() => visibleReportCatalog(hasAnyRole), [hasAnyRole]);
@@ -61,8 +64,8 @@ export function ReportsPage() {
     [clientsData],
   );
 
-  // The client filter only goes to reports built from a client's record,
-  // and a one-client report waits until a client is picked.
+  // Every report can be narrowed to one client; a one-client report waits
+  // until a client is picked.
   const activeReport = catalog.flatMap((c) => c.reports).find((r) => r.key === activeKey) ?? null;
   const waitingForClient = activeReport?.client === "required" && !clientId;
   const { data: report, isLoading, isFetching, isError } = useGenerateReport(
@@ -70,9 +73,11 @@ export function ReportsPage() {
     from,
     to,
     branchId,
-    activeReport?.client ? clientId : null,
+    clientId,
   );
   const needsClientPicked = selectedReport?.client === "required" && !clientId;
+  // Staff reports narrow to the carers who look after the client, not to records about them.
+  const isStaffCategory = STAFF_CATEGORIES.includes(categoryKey);
 
   // Switching category resets to that category's first real report and
   // clears whatever was previously generated — a stale report from a
@@ -117,7 +122,7 @@ export function ReportsPage() {
         <Card className="mb-4">
           <CardBody>
             <div
-              className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${selectedReport?.client ? "lg:grid-cols-6" : "lg:grid-cols-5"}`}
+              className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6"
             >
               <div>
                 <label className="mb-1 block text-xs font-semibold text-inksoft">Category</label>
@@ -172,7 +177,7 @@ export function ReportsPage() {
                   ))}
                 </Select>
               </div>
-              {selectedReport?.client && (
+              {selectedReport && (
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-inksoft">Client</label>
                   <Select
@@ -187,6 +192,9 @@ export function ReportsPage() {
                       </option>
                     ))}
                   </Select>
+                  {clientId && isStaffCategory && (
+                    <p className="mt-1 text-xs text-inksoft">Shows the carers who look after this client.</p>
+                  )}
                 </div>
               )}
             </div>
