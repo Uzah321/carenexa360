@@ -1,4 +1,4 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Plus } from "lucide-react";
 import { lazy, Suspense, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
   Alert,
@@ -44,7 +44,7 @@ const asPrintable = (assessment: RiskAssessment): PrintableRiskAssessment => ({
 });
 
 /**
- * The client's risk assessments: a name, triggers and management for each,
+ * The client's risk assessments, as many as they need: a name, triggers and management for each,
  * and a written report. Separate from the Assessments tab (filled-in
  * templates) and from the risks inside their care plan.
  */
@@ -73,6 +73,7 @@ export function RiskAssessmentsTab({ serviceUser, onDirtyChange }: { serviceUser
           onEdit={() => setView({ kind: "edit", id: view.id })}
           onRead={() => setView({ kind: "open", id: view.id })}
           onBack={() => setView({ kind: "list" })}
+          onNew={() => setView({ kind: "new" })}
           onDirtyChange={onDirtyChange}
         />
       );
@@ -200,12 +201,17 @@ function RiskAssessmentsList({
     <Card>
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <span>Risk Assessment</span>
+          <span>
+            Risk Assessments
+            {all.length > archivedCount && <span className="ml-2 text-sm text-inksoft">{all.length - archivedCount}</span>}
+          </span>
           <div className="flex items-center gap-4">
             {archivedCount > 0 && (
               <Checkbox id="show-archived-risks" label={`Show archived (${archivedCount})`} checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
             )}
-            <Button onClick={onNew}>New Risk Assessment</Button>
+            <Button onClick={onNew}>
+              <Plus className="size-4" aria-hidden /> New Risk Assessment
+            </Button>
           </div>
         </div>
       </CardHeader>
@@ -215,7 +221,7 @@ function RiskAssessmentsList({
             <Alert tone="danger">{error}</Alert>
           </div>
         )}
-        <DataTable columns={columns} rows={rows} rowKey={(row) => row.id} isLoading={isLoading} emptyMessage="No risk assessments written for this client yet." />
+        <DataTable columns={columns} rows={rows} rowKey={(row) => row.id} isLoading={isLoading} emptyMessage="No risk assessments yet. Add one for each risk this client has." />
       </CardBody>
 
       <ConfirmDialog
@@ -241,6 +247,7 @@ function OpenRiskAssessment({
   onEdit,
   onRead,
   onBack,
+  onNew,
   onDirtyChange,
 }: {
   id: number;
@@ -249,8 +256,10 @@ function OpenRiskAssessment({
   onEdit: () => void;
   onRead: () => void;
   onBack: () => void;
+  onNew: () => void;
   onDirtyChange: (isDirty: boolean) => void;
 }) {
+  const { data: all } = useRiskAssessments(serviceUser.id);
   const { data: assessment, isLoading, isFetchedAfterMount, error: loadError } = useRiskAssessment(id);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -268,12 +277,33 @@ function OpenRiskAssessment({
     }
   }
 
+  // One of several: the way to the others, and to adding another, is always in view.
+  const count = (all ?? []).filter((item) => !item.archived_at).length;
+  const siblings = (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <button
+        type="button"
+        onClick={onBack}
+        className="inline-flex items-center gap-1.5 rounded-lg text-sm font-medium text-teal hover:text-teal/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
+      >
+        <ArrowLeft className="size-4" aria-hidden />
+        All risk assessments{count > 0 ? ` (${count})` : ""}
+      </button>
+      <Button variant="secondary" onClick={onNew}>
+        <Plus className="size-4" aria-hidden /> New Risk Assessment
+      </Button>
+    </div>
+  );
+
   // Editing waits for the latest copy, so it can't start from an old one.
   if (isLoading || !assessment || (isEditing && !isFetchedAfterMount)) {
     return (
-      <Card>
-        <CardBody>{loadError ? <Alert tone="danger">{apiErrorMessage(loadError, "Could not open this risk assessment.")}</Alert> : "Loading…"}</CardBody>
-      </Card>
+      <div className="space-y-3">
+        {siblings}
+        <Card>
+          <CardBody>{loadError ? <Alert tone="danger">{apiErrorMessage(loadError, "Could not open this risk assessment.")}</Alert> : "Loading…"}</CardBody>
+        </Card>
+      </div>
     );
   }
 
@@ -282,11 +312,11 @@ function OpenRiskAssessment({
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <BackButton onClick={onBack} label="Back to risk assessments" />
+    <div className="space-y-3">
+      {siblings}
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
               <h2 className="flex flex-wrap items-center gap-2 font-display text-base font-bold text-ink">
                 {assessment.risk_name}
@@ -298,31 +328,31 @@ function OpenRiskAssessment({
                 {assessment.created_by_name ? ` by ${assessment.created_by_name}` : ""}.
               </p>
             </div>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" onClick={() => setIsHistoryOpen(true)}>
+                Version history
+              </Button>
+              <Button variant="secondary" onClick={() => printRiskAssessment(asPrintable(assessment), serviceUser)}>
+                Print
+              </Button>
+              <Button variant="secondary" onClick={() => void download()} isLoading={isDownloading}>
+                Download PDF
+              </Button>
+              {!assessment.archived_at && <Button onClick={onEdit}>Edit</Button>}
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" onClick={() => setIsHistoryOpen(true)}>
-              Version history
-            </Button>
-            <Button variant="secondary" onClick={() => printRiskAssessment(asPrintable(assessment), serviceUser)}>
-              Print
-            </Button>
-            <Button variant="secondary" onClick={() => void download()} isLoading={isDownloading}>
-              Download PDF
-            </Button>
-            {!assessment.archived_at && <Button onClick={onEdit}>Edit</Button>}
-          </div>
-        </div>
-      </CardHeader>
-      <CardBody>
-        {error && (
-          <div className="mb-4">
-            <Alert tone="danger">{error}</Alert>
-          </div>
-        )}
-        <Content assessment={assessment} />
-      </CardBody>
-      {isHistoryOpen && <VersionsDrawer assessment={assessment} serviceUser={serviceUser} onClose={() => setIsHistoryOpen(false)} />}
-    </Card>
+        </CardHeader>
+        <CardBody>
+          {error && (
+            <div className="mb-4">
+              <Alert tone="danger">{error}</Alert>
+            </div>
+          )}
+          <Content assessment={assessment} />
+        </CardBody>
+        {isHistoryOpen && <VersionsDrawer assessment={assessment} serviceUser={serviceUser} onClose={() => setIsHistoryOpen(false)} />}
+      </Card>
+    </div>
   );
 }
 
