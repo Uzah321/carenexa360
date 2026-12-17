@@ -21,6 +21,8 @@ class CarePlanResource extends JsonResource
             'home_care_plan' => $this->home_care_plan,
             'sections' => CarePlanSectionResource::collection($this->whenLoaded('sections')),
             'risk_assessments' => CarePlanRiskAssessmentResource::collection($this->whenLoaded('riskAssessments')),
+            // Only worked out for the list, where the version before is to hand.
+            'changes' => $this->when(isset($this->changes_from_previous), fn () => $this->changes_from_previous),
             'created_at' => $this->created_at,
         ];
     }

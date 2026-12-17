@@ -23,7 +23,8 @@ export interface CategoryConfig {
   emptyMessage: string;
   nameLabel: string;
   /** Reference Data list offered as suggestions for the name. */
-  suggestions?: "medical_conditions" | "allergens" | "vaccines";
+  suggestions?: "medical_conditions" | "disabilities" | "allergens";
+  /** Has a status field. An allergy doesn't: it's on the list, or marked as no longer current. */
   statuses?: readonly MedicalHistoryStatus[];
   /** Allergy type, severity and reaction. */
   isAllergy?: boolean;
@@ -43,9 +44,7 @@ export const CATEGORY_CONFIG: Record<MedicalHistoryCategory, CategoryConfig> = {
     emptyMessage: "No allergies recorded.",
     nameLabel: "Allergen",
     suggestions: "allergens",
-    statuses: ["active", "resolved"],
     isAllergy: true,
-    startedLabel: "Identified",
     notesLabel: "Notes",
   },
   condition: {
@@ -79,6 +78,7 @@ export const CATEGORY_CONFIG: Record<MedicalHistoryCategory, CategoryConfig> = {
     noun: "Disability",
     emptyMessage: "No disabilities or impairments recorded.",
     nameLabel: "Disability or impairment",
+    suggestions: "disabilities",
     startedLabel: "Since",
     notesLabel: "Support needed",
   },
@@ -106,7 +106,6 @@ export const CATEGORY_CONFIG: Record<MedicalHistoryCategory, CategoryConfig> = {
     noun: "Immunisation",
     emptyMessage: "No immunisations recorded.",
     nameLabel: "Vaccine",
-    suggestions: "vaccines",
     startedLabel: "Date given",
     providerLabel: "Given by / where",
     notesLabel: "Notes",
@@ -122,17 +121,14 @@ export const CATEGORY_CONFIG: Record<MedicalHistoryCategory, CategoryConfig> = {
   },
 };
 
-/** Top to bottom on the Medical History tab and in the printout. */
-export const CATEGORY_ORDER: MedicalHistoryCategory[] = [
-  "allergy",
-  "condition",
-  "mental_health",
-  "disability",
-  "procedure",
-  "admission",
-  "immunisation",
-  "family_history",
-];
+/**
+ * Top to bottom on the Medical History tab and in the printout.
+ *
+ * Operations, procedures and immunisations aren't recorded here any more.
+ * Entries already made are kept, and the vaccination report and the family
+ * portal still read them, so their categories stay above.
+ */
+export const CATEGORY_ORDER: MedicalHistoryCategory[] = ["allergy", "condition", "disability", "mental_health", "admission", "family_history"];
 
 export const STATUS_LABELS: Record<MedicalHistoryStatus, string> = {
   active: "Active",
@@ -176,6 +172,7 @@ export const SMOKING_LABELS: Record<SmokingStatus, string> = {
 export const RESUSCITATION_LABELS: Record<ResuscitationStatus, string> = {
   for_resuscitation: "For resuscitation (CPR)",
   dnacpr: "DNACPR in place",
+  not_confirmed: "Not yet confirmed",
 };
 
 export const FAMILY_RELATIONSHIPS = ["Mother", "Father", "Sister", "Brother", "Grandparent", "Son", "Daughter"] as const;
@@ -199,11 +196,16 @@ export interface EntryColumn {
   text: (entry: MedicalHistoryEntry) => string;
 }
 
+/** How an allergy that has been ruled out or outgrown is marked. */
+export const NO_LONGER_CURRENT = "No longer current";
+
 const orDash = (value: string | null | undefined) => (value && value.trim() ? value : "—");
 
 /** The columns a category's table shows, on screen and in the printout. */
 export function entryColumns(config: CategoryConfig): EntryColumn[] {
-  const columns: EntryColumn[] = [{ key: "name", label: config.nameLabel, text: (e) => e.name }];
+  const columns: EntryColumn[] = [
+    { key: "name", label: config.nameLabel, text: (e) => (config.isAllergy && e.status === "resolved" ? `${e.name} (${NO_LONGER_CURRENT.toLowerCase()})` : e.name) },
+  ];
 
   if (config.isAllergy) {
     columns.push(

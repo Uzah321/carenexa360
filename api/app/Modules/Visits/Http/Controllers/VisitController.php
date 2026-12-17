@@ -117,6 +117,16 @@ class VisitController extends Controller
             ? $this->expandRecurrence($request->validated('visit_date'), $recurrence)
             : [$request->validated('visit_date')];
 
+        if ($dates === []) {
+            throw ValidationException::withMessages([
+                'recurrence.weekdays' => ['None of the chosen days fall between the start and end dates.'],
+            ]);
+        }
+
+        if ($request->boolean('prevent_duplicates')) {
+            $this->refuseDuplicates($request, $dates);
+        }
+
         foreach (array_filter($slotCarers) as $slotCarerId) {
             foreach ($dates as $date) {
                 if (ScheduleOverlap::conflictExists(
@@ -142,7 +152,7 @@ class VisitController extends Controller
             ->all();
 
         $visits = DB::transaction(function () use ($request, $tenantId, $dates, $slotCarers, $carersRequired) {
-            $attributes = $request->safe()->except(['recurrence', 'visit_date', 'carer_id', 'carers_required', 'additional_carer_ids']);
+            $attributes = $request->safe()->except(['recurrence', 'visit_date', 'carer_id', 'carers_required', 'additional_carer_ids', 'prevent_duplicates']);
 
             $created = collect($dates)->flatMap(function ($date) use ($attributes, $tenantId, $slotCarers, $carersRequired) {
                 $groupKey = $carersRequired > 1 ? (string) Str::uuid() : null;
@@ -298,6 +308,29 @@ class VisitController extends Controller
             'data' => (new VisitResource($fresh))->resolve($request),
             'warnings' => $warnings,
         ]);
+    }
+
+    /** The client already has a call at exactly these times on one of the dates. */
+    protected function refuseDuplicates(StoreVisitRequest $request, array $dates): void
+    {
+        $taken = Visit::query()
+            ->where('service_user_id', $request->validated('service_user_id'))
+            ->whereIn('visit_date', $dates)
+            ->where('start_time', $request->validated('start_time'))
+            ->where('end_time', $request->validated('end_time'))
+            ->where('status', '!=', 'cancelled')
+            ->orderBy('visit_date')
+            ->pluck('visit_date')
+            ->map(fn ($date) => $date->format('j M Y'))
+            ->unique();
+
+        if ($taken->isNotEmpty()) {
+            $more = $taken->count() > 3 ? ' and '.($taken->count() - 3).' more' : '';
+
+            throw ValidationException::withMessages([
+                'start_time' => ["There's already a visit at this time on {$taken->take(3)->implode(', ')}{$more}."],
+            ]);
+        }
     }
 
     protected function expandRecurrence(string $startDate, array $recurrence): array

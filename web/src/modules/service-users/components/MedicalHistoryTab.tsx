@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent } from "react";
 import {
   Alert,
   Button,
@@ -25,17 +25,13 @@ import { formatDate, tenantSettings } from "../../../lib/preferences";
 import {
   ALLERGY_SEVERITIES,
   ALLERGY_TYPES,
-  RESUSCITATION_STATUSES,
-  SMOKING_STATUSES,
   type AllergySeverity,
   type AllergyType,
   type MedicalHistoryCategory,
   type MedicalHistoryEntry,
   type MedicalHistoryStatus,
-  type ResuscitationStatus,
   type ServiceUser,
   type ServiceUserContact,
-  type SmokingStatus,
 } from "../../../lib/types";
 import {
   useCreateMedicalHistoryEntry,
@@ -50,10 +46,9 @@ import {
   CATEGORY_CONFIG,
   CATEGORY_ORDER,
   FAMILY_RELATIONSHIPS,
-  RESUSCITATION_LABELS,
+  NO_LONGER_CURRENT,
   SEVERITY_LABELS,
   SEVERITY_TONE,
-  SMOKING_LABELS,
   STATUS_LABELS,
   STATUS_TONE,
   entryColumns,
@@ -61,16 +56,9 @@ import {
 } from "../../medical-history/categories";
 import { downloadMedicalHistoryWord, printMedicalHistory } from "../../medical-history/medicalHistoryExport";
 import { useServiceUserContacts, useUpdateServiceUser } from "../api";
+import { ConditionsAndDisabilitiesCard } from "./ConditionsAndDisabilitiesCard";
+import { HealthBackgroundCard } from "./HealthBackgroundCard";
 import { HospitalRecordsCard } from "./HospitalRecordsCard";
-
-function InfoRow({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex justify-between gap-4 border-b border-line py-2 text-sm last:border-0">
-      <dt className="text-inksoft">{label}</dt>
-      <dd className="text-right font-medium text-ink">{children}</dd>
-    </div>
-  );
-}
 
 /** Whether the history's last sign-off is older than the care plan review interval. */
 function isReviewDue(reviewedAt: string | null): boolean {
@@ -107,15 +95,15 @@ export function MedicalHistoryTab({ serviceUser }: { serviceUser: ServiceUser })
     }
   }
 
-  async function markResolved(entry: MedicalHistoryEntry) {
+  async function setStatus(entry: MedicalHistoryEntry, status: "active" | "resolved") {
     setActionError(null);
     try {
       await updateEntry.mutateAsync({
         id: entry.id,
         category: entry.category,
         name: entry.name,
-        status: "resolved",
-        ...(CATEGORY_CONFIG[entry.category].endedLabel ? { ended_on: entry.ended_on ?? todayIso() } : {}),
+        status,
+        ...(status === "resolved" && CATEGORY_CONFIG[entry.category].endedLabel ? { ended_on: entry.ended_on ?? todayIso() } : {}),
       });
     } catch (err) {
       setActionError(apiErrorMessage(err, "Could not update this entry. Please try again."));
@@ -130,23 +118,34 @@ export function MedicalHistoryTab({ serviceUser }: { serviceUser: ServiceUser })
 
       {actionError && <Alert tone="danger">{actionError}</Alert>}
 
-      {CATEGORY_ORDER.map((category) => (
-        <HistorySection
-          key={category}
-          category={category}
-          serviceUser={serviceUser}
-          entries={allEntries.filter((e) => e.category === category)}
-          isLoading={isLoading}
-          onAdd={() => setEditing({ category, entry: null })}
-          onEdit={(entry) => setEditing({ category, entry })}
-          onResolve={markResolved}
-          onDelete={(entry) => {
+      {CATEGORY_ORDER.map((category) => {
+        const handlers = {
+          onEdit: (entry: MedicalHistoryEntry) => setEditing({ category: entry.category, entry }),
+          onResolve: (entry: MedicalHistoryEntry) => setStatus(entry, "resolved"),
+          onDelete: (entry: MedicalHistoryEntry) => {
             setDeleteError(null);
             setDeleting(entry);
-          }}
-          canDelete={(entry) => isLead || entry.recorded_by === user?.id}
-        />
-      ))}
+          },
+          canDelete: (entry: MedicalHistoryEntry) => isLead || entry.recorded_by === user?.id,
+        };
+        // Conditions and disabilities share a card, side by side.
+        if (category === "disability") return null;
+        if (category === "condition") {
+          return <ConditionsAndDisabilitiesCard key={category} serviceUserId={serviceUser.id} entries={allEntries} isLoading={isLoading} {...handlers} />;
+        }
+        return (
+          <HistorySection
+            key={category}
+            category={category}
+            serviceUser={serviceUser}
+            entries={allEntries.filter((e) => e.category === category)}
+            isLoading={isLoading}
+            onAdd={() => setEditing({ category, entry: null })}
+            onReopen={(entry) => setStatus(entry, "active")}
+            {...handlers}
+          />
+        );
+      })}
 
       <HospitalRecordsCard serviceUser={serviceUser} />
 
@@ -162,7 +161,7 @@ export function MedicalHistoryTab({ serviceUser }: { serviceUser: ServiceUser })
       <ConfirmDialog
         isOpen={deleting !== null}
         title="Remove from Medical History"
-        message={`Remove "${deleting?.name ?? ""}" from the medical history? Use this for something recorded in error. If it's simply no longer current, mark it resolved instead so it stays part of their history.`}
+        message={`Remove "${deleting?.name ?? ""}" from the medical history? Use this for something recorded in error. If it's simply no longer current, mark it as that instead so it stays part of their history.`}
         confirmLabel="Remove"
         tone="danger"
         isLoading={deleteEntry.isPending}
@@ -249,181 +248,6 @@ function ReviewCard({
   );
 }
 
-const RESUSCITATION_TONE: Record<ResuscitationStatus, "danger" | "success"> = {
-  dnacpr: "danger",
-  for_resuscitation: "success",
-};
-
-/** Resuscitation decision, GP, lifestyle and a narrative summary. */
-function HealthBackgroundCard({ serviceUser, gps }: { serviceUser: ServiceUser; gps: ServiceUserContact[] }) {
-  const updateServiceUser = useUpdateServiceUser(serviceUser.id);
-  const [isOpen, setIsOpen] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [draft, setDraft] = useState(() => draftFrom(serviceUser));
-
-  function draftFrom(su: ServiceUser) {
-    return {
-      resuscitation_status: su.resuscitation_status ?? "",
-      resuscitation_notes: su.resuscitation_notes ?? "",
-      smoking_status: su.smoking_status ?? "",
-      alcohol_intake: su.alcohol_intake ?? "",
-      medical_history_summary: su.medical_history_summary ?? "",
-    };
-  }
-
-  function openModal() {
-    setDraft(draftFrom(serviceUser));
-    setError(null);
-    setIsOpen(true);
-  }
-
-  async function handleSave(event: FormEvent) {
-    event.preventDefault();
-    setError(null);
-    try {
-      await updateServiceUser.mutateAsync({
-        resuscitation_status: (draft.resuscitation_status || null) as ResuscitationStatus | null,
-        resuscitation_notes: draft.resuscitation_notes || null,
-        smoking_status: (draft.smoking_status || null) as SmokingStatus | null,
-        alcohol_intake: draft.alcohol_intake || null,
-        medical_history_summary: draft.medical_history_summary || null,
-      });
-      setIsOpen(false);
-    } catch (err) {
-      setError(apiErrorMessage(err, "Could not save the health background. Please try again."));
-    }
-  }
-
-  return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <span>Health Background</span>
-          <Button variant="secondary" onClick={openModal}>
-            Edit
-          </Button>
-        </div>
-      </CardHeader>
-      <CardBody>
-        <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
-          <dl>
-            <InfoRow label="Resuscitation">
-              {serviceUser.resuscitation_status ? (
-                <StatusBadge
-                  label={RESUSCITATION_LABELS[serviceUser.resuscitation_status]}
-                  tone={RESUSCITATION_TONE[serviceUser.resuscitation_status]}
-                />
-              ) : (
-                <span className="text-inksoft">Not recorded</span>
-              )}
-            </InfoRow>
-            {serviceUser.resuscitation_notes && (
-              <p className="whitespace-pre-line border-b border-line py-2 text-sm text-ink">{serviceUser.resuscitation_notes}</p>
-            )}
-            <InfoRow label="Registered GP">
-              {gps.length > 0 ? (
-                gps.map((gp) => (
-                  <div key={gp.id}>
-                    {gp.name}
-                    {gp.phone && <span className="font-normal text-inksoft"> — {gp.phone}</span>}
-                  </div>
-                ))
-              ) : (
-                <span className="font-normal text-inksoft">Add a GP on the Overview tab's Contacts</span>
-              )}
-            </InfoRow>
-          </dl>
-          <dl>
-            <InfoRow label="Smoking">{serviceUser.smoking_status ? SMOKING_LABELS[serviceUser.smoking_status] : "—"}</InfoRow>
-            <InfoRow label="Alcohol">{serviceUser.alcohol_intake || "—"}</InfoRow>
-          </dl>
-        </div>
-        <div className="mt-2">
-          <div className="mb-1 text-sm text-inksoft">Summary</div>
-          <p className="whitespace-pre-line text-sm text-ink">
-            {serviceUser.medical_history_summary || "No summary written yet — a few lines on their health story helps anyone new to their care."}
-          </p>
-        </div>
-      </CardBody>
-
-      <Modal
-        isOpen={isOpen}
-        onClose={() => setIsOpen(false)}
-        title="Edit Health Background"
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setIsOpen(false)}>
-              Cancel
-            </Button>
-            <Button form="edit-health-background-form" type="submit" isLoading={updateServiceUser.isPending}>
-              Save
-            </Button>
-          </>
-        }
-      >
-        <form id="edit-health-background-form" onSubmit={handleSave}>
-          {error && (
-            <div className="mb-4">
-              <Alert tone="danger">{error}</Alert>
-            </div>
-          )}
-          <FormField label="Resuscitation" htmlFor="hb-resus">
-            <Select
-              id="hb-resus"
-              value={draft.resuscitation_status}
-              onChange={(e) => setDraft({ ...draft, resuscitation_status: e.target.value })}
-            >
-              <option value="">Not recorded</option>
-              {RESUSCITATION_STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {RESUSCITATION_LABELS[s]}
-                </option>
-              ))}
-            </Select>
-          </FormField>
-          <FormField label="DNACPR, ReSPECT and advance decisions" htmlFor="hb-resus-notes">
-            <Textarea
-              id="hb-resus-notes"
-              placeholder="Who agreed it and when, and where the signed form is kept"
-              value={draft.resuscitation_notes}
-              onChange={(e) => setDraft({ ...draft, resuscitation_notes: e.target.value })}
-            />
-          </FormField>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <FormField label="Smoking" htmlFor="hb-smoking">
-              <Select id="hb-smoking" value={draft.smoking_status} onChange={(e) => setDraft({ ...draft, smoking_status: e.target.value })}>
-                <option value="">Not recorded</option>
-                {SMOKING_STATUSES.map((s) => (
-                  <option key={s} value={s}>
-                    {SMOKING_LABELS[s]}
-                  </option>
-                ))}
-              </Select>
-            </FormField>
-            <FormField label="Alcohol" htmlFor="hb-alcohol">
-              <Input
-                id="hb-alcohol"
-                placeholder="e.g. Occasional — 2 units a week"
-                value={draft.alcohol_intake}
-                onChange={(e) => setDraft({ ...draft, alcohol_intake: e.target.value })}
-              />
-            </FormField>
-          </div>
-          <FormField label="Summary" htmlFor="hb-summary">
-            <Textarea
-              id="hb-summary"
-              rows={5}
-              placeholder="Their health story in a few lines — main conditions, what's changed recently, what matters for their care"
-              value={draft.medical_history_summary}
-              onChange={(e) => setDraft({ ...draft, medical_history_summary: e.target.value })}
-            />
-          </FormField>
-        </form>
-      </Modal>
-    </Card>
-  );
-}
-
 /**
  * "None recorded" and "none" aren't the same thing for allergies — this
  * shows which it is, and lets staff confirm (or undo) no known allergies.
@@ -482,6 +306,7 @@ function HistorySection({
   onAdd,
   onEdit,
   onResolve,
+  onReopen,
   onDelete,
   canDelete,
 }: {
@@ -492,6 +317,7 @@ function HistorySection({
   onAdd: () => void;
   onEdit: (entry: MedicalHistoryEntry) => void;
   onResolve: (entry: MedicalHistoryEntry) => void;
+  onReopen: (entry: MedicalHistoryEntry) => void;
   onDelete: (entry: MedicalHistoryEntry) => void;
   canDelete: (entry: MedicalHistoryEntry) => boolean;
 }) {
@@ -503,7 +329,15 @@ function HistorySection({
       key: column.key,
       header: column.label,
       render: (entry: MedicalHistoryEntry) => {
-        if (column.key === "name") return <span className="font-medium text-ink">{entry.name}</span>;
+        if (column.key === "name") {
+          const isPast = config.isAllergy && entry.status === "resolved";
+          return (
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className={`font-medium ${isPast ? "text-inksoft" : "text-ink"}`}>{entry.name}</span>
+              {isPast && <StatusBadge label={NO_LONGER_CURRENT} tone="neutral" />}
+            </span>
+          );
+        }
         if (column.key === "status" && entry.status) {
           return <StatusBadge label={STATUS_LABELS[entry.status]} tone={STATUS_TONE[entry.status]} />;
         }
@@ -525,10 +359,11 @@ function HistorySection({
           actions={[
             { label: "Edit", onClick: () => onEdit(entry) },
             {
-              label: "Mark resolved",
+              label: config.isAllergy ? "No longer current" : "Mark resolved",
               onClick: () => onResolve(entry),
-              hidden: !config.statuses || entry.status === "resolved",
+              hidden: !(config.statuses || config.isAllergy) || entry.status === "resolved",
             },
+            { label: "Mark as current", onClick: () => onReopen(entry), hidden: !config.isAllergy || entry.status !== "resolved" },
             { label: "Remove", tone: "danger", onClick: () => onDelete(entry), hidden: !canDelete(entry) },
           ]}
         />
@@ -619,12 +454,14 @@ function EntryModal({
     const input: MedicalHistoryEntryInput = {
       category,
       name: draft.name.trim(),
-      status: config.statuses ? draft.status : null,
+      // Left out, not blanked, where there's no field for it: editing an
+      // allergy mustn't bring back one that's no longer current.
+      ...(config.statuses ? { status: draft.status } : {}),
+      ...(config.startedLabel ? { started_on: draft.started_on || null } : {}),
       severity: config.isAllergy ? draft.severity || null : null,
       allergy_type: config.isAllergy ? draft.allergy_type || null : null,
       reaction: config.isAllergy ? draft.reaction || null : null,
       relationship: config.relationshipLabel ? draft.relationship || null : null,
-      started_on: config.startedLabel ? draft.started_on || null : null,
       ended_on: showEnded ? draft.ended_on || null : null,
       provider: config.providerLabel ? draft.provider || null : null,
       notes: draft.notes || null,
@@ -712,6 +549,7 @@ function EntryModal({
           <FormField label="Reaction" htmlFor="mh-reaction">
             <Textarea
               id="mh-reaction"
+              rows={2}
               placeholder="What happens — e.g. rash, swelling, difficulty breathing"
               value={draft.reaction}
               onChange={(e) => setDraft({ ...draft, reaction: e.target.value })}
@@ -786,7 +624,7 @@ function EntryModal({
         )}
 
         <FormField label={config.notesLabel} htmlFor="mh-notes">
-          <Textarea id="mh-notes" value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} />
+          <Textarea id="mh-notes" rows={2} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} />
         </FormField>
 
         {entry && (

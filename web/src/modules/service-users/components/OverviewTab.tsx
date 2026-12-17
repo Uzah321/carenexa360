@@ -12,9 +12,11 @@ import {
   TagInput,
   Textarea,
 } from "../../../design-system";
-import { apiErrorMessage } from "../../../lib/api-error";
+import { apiErrorMessage, apiFieldErrors } from "../../../lib/api-error";
 import { formatDate } from "../../../lib/preferences";
 import type { ServiceUser } from "../../../lib/types";
+import { addressFrom, addressInput } from "../../addresses/address";
+import { AddressFields } from "../../addresses/components/AddressFields";
 import { useMedications } from "../../medications/api";
 import { useStaff } from "../../staff/api";
 import { useServiceUserContacts, useUpdateServiceUser, type ServiceUserInput } from "../api";
@@ -30,6 +32,10 @@ import {
   IMMEDIATE_RISK_SUGGESTIONS,
   REFER_TO_EMAR,
 } from "../essentialInfo";
+import { CARE_PATHWAY_FIELDS, carePathwayErrors, carePathwayFrom, carePathwaySummary, isCarePathwayComplete } from "../carePathway";
+import { personalDetailsFrom, personalDetailsInput } from "../personalDetails";
+import { CarePathwayFields } from "./CarePathwayFields";
+import { PersonalDetailsFields } from "./PersonalDetailsFields";
 import { EditableCard, InfoRow, TextBlock } from "./ProfileCards";
 import { LocationZoneCard } from "./LocationZoneCard";
 
@@ -56,10 +62,20 @@ export function OverviewTab({ serviceUser, onOpenTab }: { serviceUser: ServiceUs
   );
 }
 
-/** Opens a section's form with a fresh copy of what's saved, and saves it back. */
-function useSectionForm<T extends Record<string, unknown>>(serviceUser: ServiceUser, fromRecord: () => T, toInput: (draft: T) => Partial<ServiceUserInput>, failure: string) {
+/**
+ * Opens a section's form with a fresh copy of what's saved, and saves it
+ * back. `check` returns a message per field that isn't ready to save.
+ */
+function useSectionForm<T extends Record<string, unknown>>(
+  serviceUser: ServiceUser,
+  fromRecord: () => T,
+  toInput: (draft: T) => Partial<ServiceUserInput>,
+  failure: string,
+  check?: (draft: T) => Record<string, string>,
+) {
   const [isOpen, setIsOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [draft, setDraft] = useState<T>(fromRecord);
   const update = useUpdateServiceUser(serviceUser.id);
 
@@ -67,69 +83,43 @@ function useSectionForm<T extends Record<string, unknown>>(serviceUser: ServiceU
     if (open) {
       setDraft(fromRecord());
       setError(null);
+      setFieldErrors({});
     }
     setIsOpen(open);
   }
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    setError(null);
+    const problems = check?.(draft) ?? {};
+    setFieldErrors(problems);
+    setError(carePathwaySummary(problems));
+    if (Object.keys(problems).length > 0) return;
     try {
       await update.mutateAsync(toInput(draft));
       setIsOpen(false);
     } catch (err) {
+      setFieldErrors(apiFieldErrors(err));
       setError(apiErrorMessage(err, failure));
     }
   }
 
-  return { isOpen, onOpenChange, error, draft, setDraft, onSubmit, isSaving: update.isPending };
+  return { isOpen, onOpenChange, error, fieldErrors, draft, setDraft, onSubmit, isSaving: update.isPending };
 }
 
 const nullIfBlank = (value: string) => (value.trim() === "" ? null : value);
 
+/** Saving someone's details needs a complete Care Pathway, so it's asked for here when it isn't. */
 function PersonalInformationCard({ serviceUser }: { serviceUser: ServiceUser }) {
+  const savedAddress = addressFrom(serviceUser);
+  const needsPathway = !isCarePathwayComplete(serviceUser);
   const section = useSectionForm(
     serviceUser,
-    () => ({
-      first_name: serviceUser.first_name,
-      last_name: serviceUser.last_name,
-      preferred_name: serviceUser.preferred_name ?? "",
-      date_of_birth: serviceUser.date_of_birth ?? "",
-      gender: serviceUser.gender ?? "",
-      pronouns: serviceUser.pronouns ?? "",
-      nhs_number: serviceUser.nhs_number ?? "",
-      ethnicity: serviceUser.ethnicity ?? "",
-      language: serviceUser.language ?? "",
-      interpreter_needs: serviceUser.interpreter_needs ?? "",
-      religious_background: serviceUser.religious_background ?? "",
-      address: serviceUser.address ?? "",
-      phone: serviceUser.phone ?? "",
-      email: serviceUser.email ?? "",
-      living_arrangements: serviceUser.living_arrangements ?? "",
-      funding_source: serviceUser.funding_source ?? "",
-    }),
-    (d) => ({
-      first_name: d.first_name.trim(),
-      last_name: d.last_name.trim(),
-      preferred_name: nullIfBlank(d.preferred_name),
-      date_of_birth: nullIfBlank(d.date_of_birth),
-      gender: nullIfBlank(d.gender),
-      pronouns: nullIfBlank(d.pronouns),
-      nhs_number: nullIfBlank(d.nhs_number),
-      ethnicity: nullIfBlank(d.ethnicity),
-      language: nullIfBlank(d.language),
-      interpreter_needs: nullIfBlank(d.interpreter_needs),
-      religious_background: nullIfBlank(d.religious_background),
-      address: nullIfBlank(d.address),
-      phone: nullIfBlank(d.phone),
-      email: nullIfBlank(d.email),
-      living_arrangements: nullIfBlank(d.living_arrangements),
-      funding_source: nullIfBlank(d.funding_source),
-    }),
+    () => ({ details: personalDetailsFrom(serviceUser), address: savedAddress, pathway: carePathwayFrom(serviceUser) }),
+    (d) => ({ ...personalDetailsInput(d.details), ...addressInput(d.address, savedAddress), ...(needsPathway ? d.pathway : {}) }),
     "Could not save these details. Please try again.",
+    (d) => (needsPathway ? carePathwayErrors(d.pathway) : {}),
   );
   const { draft, setDraft } = section;
-  const set = (field: keyof typeof draft) => (e: { target: { value: string } }) => setDraft({ ...draft, [field]: e.target.value });
   const age = ageFrom(serviceUser.date_of_birth);
 
   return (
@@ -141,63 +131,19 @@ function PersonalInformationCard({ serviceUser }: { serviceUser: ServiceUser }) 
       isSaving={section.isSaving}
       error={section.error}
       onSubmit={section.onSubmit}
+      size="wide"
       form={
         <>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <FormField label="First name" htmlFor="pi-first-name">
-              <Input id="pi-first-name" required value={draft.first_name} onChange={set("first_name")} />
-            </FormField>
-            <FormField label="Last name" htmlFor="pi-last-name">
-              <Input id="pi-last-name" required value={draft.last_name} onChange={set("last_name")} />
-            </FormField>
-            <FormField label="Preferred name" htmlFor="pi-preferred-name">
-              <Input id="pi-preferred-name" value={draft.preferred_name} onChange={set("preferred_name")} />
-            </FormField>
-            <FormField label="Date of birth" htmlFor="pi-dob">
-              <Input id="pi-dob" type="date" value={draft.date_of_birth} onChange={set("date_of_birth")} />
-            </FormField>
-            <FormField label="Gender" htmlFor="pi-gender">
-              <Input id="pi-gender" value={draft.gender} onChange={set("gender")} />
-            </FormField>
-            <FormField label="Pronouns" htmlFor="pi-pronouns">
-              <Input id="pi-pronouns" list="pi-pronoun-options" placeholder="e.g. She/Her" value={draft.pronouns} onChange={set("pronouns")} />
-              <datalist id="pi-pronoun-options">
-                <option value="He/Him" />
-                <option value="She/Her" />
-                <option value="They/Them" />
-              </datalist>
-            </FormField>
-            <FormField label="NHS number" htmlFor="pi-nhs">
-              <Input id="pi-nhs" placeholder="e.g. 462 423 5614" value={draft.nhs_number} onChange={set("nhs_number")} />
-            </FormField>
-            <FormField label="Ethnicity" htmlFor="pi-ethnicity">
-              <Input id="pi-ethnicity" value={draft.ethnicity} onChange={set("ethnicity")} />
-            </FormField>
-            <FormField label="Language" htmlFor="pi-language">
-              <Input id="pi-language" value={draft.language} onChange={set("language")} />
-            </FormField>
-            <FormField label="Interpreter requirements" htmlFor="pi-interpreter">
-              <Input id="pi-interpreter" placeholder="e.g. None, or BSL interpreter" value={draft.interpreter_needs} onChange={set("interpreter_needs")} />
-            </FormField>
-            <FormField label="Religious background" htmlFor="pi-religion">
-              <Input id="pi-religion" value={draft.religious_background} onChange={set("religious_background")} />
-            </FormField>
-            <FormField label="Funding source" htmlFor="pi-funding">
-              <Input id="pi-funding" value={draft.funding_source} onChange={set("funding_source")} />
-            </FormField>
-            <FormField label="Phone" htmlFor="pi-phone">
-              <Input id="pi-phone" value={draft.phone} onChange={set("phone")} />
-            </FormField>
-            <FormField label="Email" htmlFor="pi-email">
-              <Input id="pi-email" type="email" value={draft.email} onChange={set("email")} />
-            </FormField>
-          </div>
-          <FormField label="Address" htmlFor="pi-address">
-            <Textarea id="pi-address" value={draft.address} onChange={set("address")} />
-          </FormField>
-          <FormField label="Living arrangements" htmlFor="pi-living">
-            <Textarea id="pi-living" placeholder="e.g. I live alone" value={draft.living_arrangements} onChange={set("living_arrangements")} />
-          </FormField>
+          <PersonalDetailsFields idPrefix="pi" value={draft.details} onChange={(details) => setDraft({ ...draft, details })} errors={section.fieldErrors} />
+          <h3 className="mt-2 mb-3 border-t border-line pt-4 font-display text-sm font-semibold text-ink">Home address</h3>
+          <AddressFields idPrefix="pi-address" value={draft.address} onChange={(address) => setDraft({ ...draft, address })} errors={section.fieldErrors} />
+          {needsPathway && (
+            <>
+              <h3 className="mt-2 border-t border-line pt-4 font-display text-sm font-semibold text-ink">Care Pathway</h3>
+              <p className="mt-0.5 mb-3 text-xs text-inksoft">This client's Care Pathway isn't complete. It has to be before their record can be saved.</p>
+              <CarePathwayFields idPrefix="pi-pathway" value={draft.pathway} onChange={(pathway) => setDraft({ ...draft, pathway })} errors={section.fieldErrors} />
+            </>
+          )}
         </>
       }
     >
@@ -214,7 +160,7 @@ function PersonalInformationCard({ serviceUser }: { serviceUser: ServiceUser }) 
         <InfoRow label="Ethnicity" value={serviceUser.ethnicity} />
         <InfoRow label="Language" value={serviceUser.language} />
         <InfoRow label="Interpreter requirements" value={serviceUser.interpreter_needs} />
-        <InfoRow label="Religious background" value={serviceUser.religious_background} />
+        <InfoRow label="Religion" value={serviceUser.religious_background} />
         <InfoRow label="Phone" value={serviceUser.phone} />
         <InfoRow label="Email" value={serviceUser.email} />
         <TextBlock label="Address" value={serviceUser.address} />
@@ -318,44 +264,27 @@ function MedicalSummaryCard({ serviceUser, onOpenTab }: { serviceUser: ServiceUs
   );
 }
 
-const CARE_PATHWAY_FIELDS = [
-  { field: "communication_needs", label: "Communication", placeholder: "e.g. I can communicate my needs." },
-  { field: "sensory_cognition_needs", label: "Sensory needs and cognition", placeholder: "Sight, hearing, memory, alertness…" },
-  { field: "personal_care_needs", label: "Toileting and personal hygiene", placeholder: "Continence aids, support with washing…" },
-  { field: "dietary_needs", label: "Nutrition and hydration", placeholder: "What help is needed to eat and drink, diet…" },
-  { field: "mobility_notes", label: "Mobility and transfers", placeholder: "Aids used, transfers, falls history…" },
-] as const;
-
-type CarePathwayField = (typeof CARE_PATHWAY_FIELDS)[number]["field"];
-
 function CarePathwayCard({ serviceUser }: { serviceUser: ServiceUser }) {
   const section = useSectionForm(
     serviceUser,
-    () => Object.fromEntries(CARE_PATHWAY_FIELDS.map(({ field }) => [field, serviceUser[field] ?? ""])) as Record<CarePathwayField, string>,
-    (d) => Object.fromEntries(CARE_PATHWAY_FIELDS.map(({ field }) => [field, nullIfBlank(d[field])])),
+    () => carePathwayFrom(serviceUser),
+    (d) => d,
     "Could not save the care pathway. Please try again.",
+    carePathwayErrors,
   );
 
   return (
     <EditableCard
       title="Care Pathway"
-      subtitle="Care and support needs"
+      subtitle="Care and support needs. Every part is required."
       formId="edit-care-pathway-form"
       isOpen={section.isOpen}
       onOpenChange={section.onOpenChange}
       isSaving={section.isSaving}
       error={section.error}
       onSubmit={section.onSubmit}
-      form={CARE_PATHWAY_FIELDS.map(({ field, label, placeholder }) => (
-        <FormField key={field} label={label} htmlFor={`cp-${field}`}>
-          <Textarea
-            id={`cp-${field}`}
-            placeholder={placeholder}
-            value={section.draft[field]}
-            onChange={(e) => section.setDraft({ ...section.draft, [field]: e.target.value })}
-          />
-        </FormField>
-      ))}
+      headerExtra={!isCarePathwayComplete(serviceUser) && <StatusBadge label="Incomplete" tone="warning" />}
+      form={<CarePathwayFields idPrefix="cp" value={section.draft} onChange={section.setDraft} errors={section.fieldErrors} />}
     >
       <dl>
         {CARE_PATHWAY_FIELDS.map(({ field, label }) => (

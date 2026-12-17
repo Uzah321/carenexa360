@@ -18,6 +18,8 @@ import {
   Textarea,
   type TabItem,
 } from "../../../design-system";
+import { areaLabel, CarePlanSectionDetail, daysUntil, RiskBadge, sectionActions } from "./CarePlanSectionDetail";
+import { CarePlanHistory } from "./CarePlanHistory";
 import { ReviewTimelineCard } from "./ReviewTimelineCard";
 import {
   useCarePlans,
@@ -45,7 +47,7 @@ import {
   type StaffMember,
 } from "../../../lib/types";
 import { addDays, addMonths, todayIso } from "../../../lib/dates";
-import { tenantSettings } from "../../../lib/preferences";
+import { formatDate, tenantSettings } from "../../../lib/preferences";
 
 const EMPTY_SECTION: CarePlanSectionInput = {
   area: "personal_care",
@@ -61,12 +63,6 @@ const EMPTY_SECTION: CarePlanSectionInput = {
   status: "ongoing",
 };
 
-const RISK_TONE: Record<CarePlanRiskLevel, "danger" | "warning" | "success"> = {
-  high: "danger",
-  medium: "warning",
-  low: "success",
-};
-
 /**
  * A blank section, due for review on the care pathway's schedule (System
  * Settings → Care Pathway): a client's first plan by the first-review
@@ -80,22 +76,6 @@ function newSection(isFirstPlan: boolean): CarePlanSectionInput {
       ? addDays(todayIso(), pathway.first_review_within_weeks * 7)
       : addMonths(todayIso(), pathway.review_interval_months),
   };
-}
-
-function RiskBadge({ risk }: { risk: string | null }) {
-  if (!risk || !(CARE_PLAN_RISK_LEVELS as readonly string[]).includes(risk)) {
-    return <StatusBadge label="Not assessed" tone="neutral" />;
-  }
-  return <StatusBadge label={risk.toUpperCase()} tone={RISK_TONE[risk as CarePlanRiskLevel]} />;
-}
-
-function areaLabel(area: string) {
-  return area.replaceAll("_", " ");
-}
-
-function daysUntil(dateIso: string): number {
-  const ms = new Date(`${dateIso}T00:00:00`).getTime() - new Date(`${todayIso()}T00:00:00`).getTime();
-  return Math.round(ms / (1000 * 60 * 60 * 24));
 }
 
 function toCarePlanSectionInput(section: CarePlanSection): CarePlanSectionInput {
@@ -232,91 +212,6 @@ function SectionFormFields({
   );
 }
 
-interface SectionActionsProps {
-  canManage: boolean;
-  canRemove: boolean;
-  onEdit: () => void;
-  onRemove: () => void;
-}
-
-function sectionActions({ canManage, canRemove, onEdit, onRemove }: SectionActionsProps) {
-  if (!canManage) return [];
-  return [
-    { label: "Edit section", onClick: onEdit },
-    { label: "Remove section", onClick: onRemove, tone: "danger" as const, disabled: !canRemove },
-  ];
-}
-
-function SectionDetail({ section, actions }: { section: CarePlanSection; actions: SectionActionsProps }) {
-  const interventionLines = section.intervention.split("\n").map((l) => l.trim()).filter(Boolean);
-
-  return (
-    <Card className="print-avoid-break">
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <span className="font-display text-base font-bold text-ink">{areaLabel(section.area)}</span>
-          <div className="flex items-center gap-2">
-            <RiskBadge risk={section.risk} />
-            <RowActionsMenu actions={sectionActions(actions)} label={`${areaLabel(section.area)} actions`} />
-          </div>
-        </div>
-      </CardHeader>
-      <CardBody>
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          <div>
-            <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-inksoft">Identified Need</h4>
-            <p className="text-sm text-ink">{section.identified_need}</p>
-          </div>
-          <div>
-            <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-inksoft">Desired Outcome</h4>
-            <p className="text-sm text-ink">{section.goal}</p>
-          </div>
-        </div>
-
-        <div className="mt-5">
-          <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-inksoft">Interventions</h4>
-          <ul className="space-y-1.5">
-            {interventionLines.map((line, i) => (
-              <li key={i} className="flex items-start gap-2 text-sm text-ink">
-                <span className="mt-0.5 text-lime">✓</span>
-                <span>{line}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {section.equipment && (
-          <div className="mt-5">
-            <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-inksoft">Equipment</h4>
-            <p className="text-sm text-ink">{section.equipment}</p>
-          </div>
-        )}
-
-        <div className="mt-5 grid grid-cols-2 gap-4 border-t border-line pt-4 sm:grid-cols-4">
-          <div>
-            <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-inksoft">Frequency</h4>
-            <p className="text-sm text-ink">{section.frequency ?? "—"}</p>
-          </div>
-          <div>
-            <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-inksoft">Responsible</h4>
-            <p className="text-sm text-ink">{section.responsible_staff_name ?? "—"}</p>
-          </div>
-          <div>
-            <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-inksoft">Effective From</h4>
-            <p className="text-sm text-ink">{section.start_date ?? "—"}</p>
-          </div>
-          <div>
-            <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-inksoft">Next Review</h4>
-            <p className={`text-sm ${section.review_date && daysUntil(section.review_date) < 0 ? "font-semibold text-coral" : "text-ink"}`}>
-              {section.review_date ?? "—"}
-            </p>
-          </div>
-        </div>
-      </CardBody>
-    </Card>
-  );
-}
-
 function OverviewTab({
   sections,
   onSelectArea,
@@ -442,8 +337,8 @@ export function CarePlanTab({ serviceUserId, serviceUser }: { serviceUserId: num
   // at once.
   const [versionError, setVersionError] = useState<string | null>(null);
 
-  // Always the current plan. Saving a change still keeps the previous
-  // version on the server; it just isn't browsed here.
+  // Always the current plan. Every save keeps the one before it, which the
+  // Version History tab shows.
   const activePlan = plans?.find((p) => p.status === "active") ?? null;
 
   const areaTabs: TabItem[] = useMemo(() => {
@@ -457,14 +352,16 @@ export function CarePlanTab({ serviceUserId, serviceUser }: { serviceUserId: num
     { key: "medical-history", label: "Medical History" },
     { key: "home-care-plan", label: "Home Care Plan" },
     ...areaTabs,
-    { key: "risks", label: "Risk Assessment" },
+    // "Care Plan Risks", so it isn't mistaken for the client's separate Risk Assessment tab.
+    { key: "risks", label: "Care Plan Risks" },
     { key: "medication-risk", label: "Medication Risk" },
     { key: "goals", label: "Goals" },
+    { key: "history", label: "Version History" },
   ];
 
-  // Print / Download cover the tab that's open — the Risk Assessment tab
-  // exports the risk assessment, not the whole care plan. Overview is the
-  // one tab that exports everything. Medical History has its own buttons.
+  // Print / Download cover the tab that's open — the Care Plan Risks tab
+  // exports the risks, not the whole care plan. Overview is the one tab that
+  // exports everything. Medical History and Version History have their own.
   const exportScope: CarePlanExportScope = (() => {
     switch (activeTab) {
       case "home-care-plan":
@@ -486,6 +383,7 @@ export function CarePlanTab({ serviceUserId, serviceUser }: { serviceUserId: num
     setSections(activePlan && activePlan.sections.length > 0 ? activePlan.sections.map(toCarePlanSectionInput) : [newSection(!activePlan)]);
     setEffectiveFrom(todayIso());
     setNotes(activePlan?.notes ?? "");
+    setVersionError(null);
     setIsOpen(true);
   }
 
@@ -534,7 +432,7 @@ export function CarePlanTab({ serviceUserId, serviceUser }: { serviceUserId: num
       setIsOpen(false);
       setActiveTab("overview");
     } catch (err) {
-      setVersionError(apiErrorMessage(err, "Could not save this version. Please try again."));
+      setVersionError(apiErrorMessage(err, `Could not save this ${activePlan ? "version" : "care plan"}. Please try again.`));
     }
   }
 
@@ -646,23 +544,103 @@ export function CarePlanTab({ serviceUserId, serviceUser }: { serviceUserId: num
     );
   }
 
+  // Opened by "New Care Plan" when there's no plan yet and by "New Version"
+  // when there is, so it has to be on the page either way.
+  const newVersionDrawer = (
+    <Drawer
+      isOpen={isOpen}
+      onClose={() => {
+        setIsOpen(false);
+        setVersionError(null);
+      }}
+      title={activePlan ? "New Care Plan Version" : "New Care Plan"}
+      size="wide"
+    >
+      <form onSubmit={handleCreate}>
+        {versionError && (
+          <div className="mb-4">
+            <Alert tone="danger">{versionError}</Alert>
+          </div>
+        )}
+        <FormField label="Effective from" htmlFor="effective_from">
+          <Input
+            id="effective_from"
+            type="date"
+            required
+            value={effectiveFrom}
+            onChange={(e) => setEffectiveFrom(e.target.value)}
+          />
+        </FormField>
+        <FormField label="Notes" htmlFor="plan-notes">
+          <Textarea id="plan-notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
+        </FormField>
+
+        <div className="mb-2 mt-6 text-sm font-semibold text-ink">
+          Sections {activePlan && "(pre-filled from the current active plan — edit what's changed)"}
+        </div>
+        {(activePlan?.risk_assessments?.length ?? 0) > 0 && (
+          <p className="mb-3 text-xs text-inksoft">
+            The current plan's {activePlan?.risk_assessments?.length} risk assessment(s) carry over to this version — manage them from the
+            Care Plan Risks and Medication Risk tabs.
+          </p>
+        )}
+        {sections.map((section, index) => (
+          <div key={index} className="mb-4 rounded-lg border border-line p-3">
+            <SectionFormFields
+              value={section}
+              onChange={(patch) => updateSection(index, patch)}
+              idPrefix={`section-${index}`}
+              staff={staff?.data}
+            />
+            {sections.length > 1 && (
+              <button
+                type="button"
+                className="text-sm text-red-600 hover:text-red-500"
+                onClick={() => setSections((prev) => prev.filter((_, i) => i !== index))}
+              >
+                Remove section
+              </button>
+            )}
+          </div>
+        ))}
+        <Button
+          type="button"
+          variant="secondary"
+          className="mb-6"
+          onClick={() => setSections((prev) => [...prev, newSection(!activePlan)])}
+        >
+          Add another section
+        </Button>
+
+        <div className="flex justify-end gap-2 border-t border-line pt-4">
+          <Button type="button" variant="secondary" onClick={() => setIsOpen(false)}>
+            Cancel
+          </Button>
+          <Button type="submit" isLoading={createCarePlan.isPending}>
+            {activePlan ? "Save Version" : "Save Care Plan"}
+          </Button>
+        </div>
+      </form>
+    </Drawer>
+  );
+
   if (!activePlan) {
     return (
       <div className="space-y-4">
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between">
-              <span>No Active Care Plan</span>
-              <Button variant="secondary" onClick={openNewVersionDrawer}>
-                New Version
-              </Button>
+              <span>Care Plan</span>
+              <Button onClick={openNewVersionDrawer}>New Care Plan</Button>
             </div>
           </CardHeader>
           <CardBody>
             <EmptyState message="No care plan has been created for this service user yet." />
           </CardBody>
         </Card>
+        {(plans ?? []).length > 0 && <CarePlanHistory plans={plans ?? []} serviceUser={serviceUser} />}
         <ReviewTimelineCard serviceUserId={serviceUserId} />
+        {newVersionDrawer}
       </div>
     );
   }
@@ -672,9 +650,13 @@ export function CarePlanTab({ serviceUserId, serviceUser }: { serviceUserId: num
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-white px-4 py-3">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <StatusBadge label="Active" tone="success" />
           <span className="text-sm font-medium text-ink">Version {activePlan.version}</span>
+          <span className="text-sm text-inksoft">
+            Saved {formatDate(activePlan.created_at)}
+            {activePlan.created_by_name ? ` by ${activePlan.created_by_name}` : ""}
+          </span>
           {nextReviewDate && (
             <span className={`text-sm ${daysUntil(nextReviewDate) < 0 ? "font-semibold text-coral" : "text-inksoft"}`}>
               {daysUntil(nextReviewDate) < 0
@@ -684,7 +666,7 @@ export function CarePlanTab({ serviceUserId, serviceUser }: { serviceUserId: num
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {activeTab !== "medical-history" && (
+          {activeTab !== "medical-history" && activeTab !== "history" && (
             <>
               <Button variant="secondary" onClick={() => printCarePlan(activePlan, serviceUser, exportScope)}>
                 Print / PDF
@@ -729,7 +711,7 @@ export function CarePlanTab({ serviceUserId, serviceUser }: { serviceUserId: num
           activePlan.sections
             .filter((s) => s.area === activeTab)
             .map((section) => (
-              <SectionDetail
+              <CarePlanSectionDetail
                 key={section.id}
                 section={section}
                 actions={{
@@ -753,82 +735,10 @@ export function CarePlanTab({ serviceUserId, serviceUser }: { serviceUserId: num
           </RiskAssessmentList>
         )}
         {activeTab === "goals" && <GoalsTab sections={activePlan.sections} />}
+        {activeTab === "history" && <CarePlanHistory plans={plans ?? []} serviceUser={serviceUser} />}
       </div>
 
-      <Drawer
-        isOpen={isOpen}
-        onClose={() => {
-          setIsOpen(false);
-          setVersionError(null);
-        }}
-        title="New Care Plan Version"
-      >
-        <form onSubmit={handleCreate}>
-          {versionError && (
-            <div className="mb-4">
-              <Alert tone="danger">{versionError}</Alert>
-            </div>
-          )}
-          <FormField label="Effective from" htmlFor="effective_from">
-            <Input
-              id="effective_from"
-              type="date"
-              required
-              value={effectiveFrom}
-              onChange={(e) => setEffectiveFrom(e.target.value)}
-            />
-          </FormField>
-          <FormField label="Notes" htmlFor="plan-notes">
-            <Textarea id="plan-notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
-          </FormField>
-
-          <div className="mb-2 mt-6 text-sm font-semibold text-ink">
-            Sections {activePlan && "(pre-filled from the current active plan — edit what's changed)"}
-          </div>
-          {(activePlan?.risk_assessments?.length ?? 0) > 0 && (
-            <p className="mb-3 text-xs text-inksoft">
-              The current plan's {activePlan?.risk_assessments?.length} risk assessment(s) carry over to this version — manage them from the
-              Risk Assessment and Medication Risk tabs.
-            </p>
-          )}
-          {sections.map((section, index) => (
-            <div key={index} className="mb-4 rounded-lg border border-line p-3">
-              <SectionFormFields
-                value={section}
-                onChange={(patch) => updateSection(index, patch)}
-                idPrefix={`section-${index}`}
-                staff={staff?.data}
-              />
-              {sections.length > 1 && (
-                <button
-                  type="button"
-                  className="text-sm text-red-600 hover:text-red-500"
-                  onClick={() => setSections((prev) => prev.filter((_, i) => i !== index))}
-                >
-                  Remove section
-                </button>
-              )}
-            </div>
-          ))}
-          <Button
-            type="button"
-            variant="secondary"
-            className="mb-6"
-            onClick={() => setSections((prev) => [...prev, newSection(!activePlan)])}
-          >
-            Add another section
-          </Button>
-
-          <div className="flex justify-end gap-2 border-t border-line pt-4">
-            <Button type="button" variant="secondary" onClick={() => setIsOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" isLoading={createCarePlan.isPending}>
-              Save Version
-            </Button>
-          </div>
-        </form>
-      </Drawer>
+      {newVersionDrawer}
 
       <Drawer
         isOpen={Boolean(editingSection)}
@@ -837,6 +747,7 @@ export function CarePlanTab({ serviceUserId, serviceUser }: { serviceUserId: num
           setVersionError(null);
         }}
         title={editingSection ? `Edit — ${areaLabel(editingSection.area)}` : "Edit Section"}
+        size="wide"
       >
         <form onSubmit={handleSaveEditedSection}>
           {versionError && (
@@ -865,7 +776,8 @@ export function CarePlanTab({ serviceUserId, serviceUser }: { serviceUserId: num
           setRiskDrawerOpen(false);
           setVersionError(null);
         }}
-        title={`${editingRiskId === null ? "Add" : "Edit"} ${riskDraft.type === "medication" ? "Medication Risk Assessment" : "Risk Assessment"}`}
+        title={`${editingRiskId === null ? "Add" : "Edit"} ${riskDraft.type === "medication" ? "Medication Risk Assessment" : "Care Plan Risk"}`}
+        size="wide"
       >
         <form onSubmit={handleSaveRisk}>
           {versionError && (
@@ -911,6 +823,7 @@ export function CarePlanTab({ serviceUserId, serviceUser }: { serviceUserId: num
           setVersionError(null);
         }}
         title="Home Care Plan"
+        size="wide"
       >
         <form onSubmit={handleSaveHomeCarePlan}>
           {versionError && (

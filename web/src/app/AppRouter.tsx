@@ -1,4 +1,5 @@
-import { Route, Routes } from "react-router-dom";
+import { createBrowserRouter, Route, RouterProvider, Routes } from "react-router-dom";
+import { PageCrash } from "./PageCrash";
 import { Providers } from "./Providers";
 import { DefaultRedirect, FamilyPortalRoute, HomeRoute, ProtectedRoute } from "./ProtectedRoute";
 import { LoginPage } from "../modules/identity/pages/LoginPage";
@@ -295,10 +296,20 @@ function Routing() {
   );
 }
 
+// A data router rather than <BrowserRouter>, because only that can hold a
+// navigation back (useBlocker) while someone has unsaved writing open.
+const router = createBrowserRouter([
+  {
+    path: "*",
+    element: (
+      <Providers>
+        <Routing />
+      </Providers>
+    ),
+    errorElement: <PageCrash />,
+  },
+]);
+
 export function AppRouter() {
-  return (
-    <Providers>
-      <Routing />
-    </Providers>
-  );
+  return <RouterProvider router={router} />;
 }

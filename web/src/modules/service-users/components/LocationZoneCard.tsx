@@ -8,6 +8,8 @@ import { apiErrorMessage } from "../../../lib/api-error";
 import { useAuth } from "../../../lib/auth-context";
 import { tenantSettings } from "../../../lib/preferences";
 import type { ServiceUser } from "../../../lib/types";
+import { findPostcode } from "../../addresses/address";
+import { searchPlaces } from "../../addresses/api";
 import { useUpdateServiceUser } from "../api";
 
 const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined;
@@ -167,6 +169,23 @@ function LocationEditor({
         setIsSearching(false);
         const location = status === "OK" ? results?.[0]?.geometry.location : undefined;
         if (!location) {
+          // Google's address search needs billing on its account. Without
+          // it, the postcode still gets the map to the right street. The
+          // pin isn't placed: a postcode isn't a front door.
+          const postcode = findPostcode(query);
+          if (postcode && status !== "ZERO_RESULTS") {
+            setIsSearching(true);
+            searchPlaces(postcode)
+              .then(([place]) => {
+                if (!place) throw new Error("Not found");
+                setCenter({ lat: place.latitude, lng: place.longitude });
+                setZoom(18);
+                setNotice(`The map is at ${postcode}. Click the client's home to place the pin.`);
+              })
+              .catch(() => setNotice("Address search isn't available at the moment. Drag the pin, or click the map where the home is."))
+              .finally(() => setIsSearching(false));
+            return;
+          }
           if (!quiet) {
             const problem = status === "ZERO_RESULTS" ? "Couldn't find that address." : "Address search isn't available at the moment.";
             setNotice(`${problem} Drag the pin, or click the map where the home is.`);

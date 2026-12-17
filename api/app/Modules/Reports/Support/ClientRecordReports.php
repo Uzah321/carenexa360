@@ -33,6 +33,7 @@ class ClientRecordReports
     private const RESUSCITATION_LABELS = [
         'for_resuscitation' => 'For resuscitation (CPR)',
         'dnacpr' => 'DNACPR in place',
+        'not_confirmed' => 'Not yet confirmed',
     ];
 
     private const CONDITION_CATEGORIES = [

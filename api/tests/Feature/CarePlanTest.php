@@ -69,6 +69,37 @@ class CarePlanTest extends TestCase
             ->assertJsonPath('data.1.sections.0.identified_need', $v1OriginalNeed);
     }
 
+    public function test_the_version_history_says_who_saved_each_version_and_what_changed(): void
+    {
+        $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
+        $first = User::factory()->withRoles('Nurse / Senior Carer')->create(['tenant_id' => $tenant->id, 'name' => 'First Author']);
+        $second = User::factory()->withRoles('Manager')->create(['tenant_id' => $tenant->id, 'name' => 'Second Author']);
+        $serviceUser = ServiceUser::create(['tenant_id' => $tenant->id, 'first_name' => 'John', 'last_name' => 'Smith']);
+        $url = "/api/v1/service-users/{$serviceUser->id}/care-plans";
+
+        $mobility = $this->createSection();
+        $sleep = [...$mobility, 'area' => 'sleep'];
+        $risk = ['type' => 'general', 'hazard' => 'Loose rug', 'likelihood' => 2];
+
+        $this->actingAs($first)->postJson($url, ['effective_from' => '2026-01-01', 'sections' => [$mobility]])->assertCreated();
+        $this->actingAs($second)->postJson($url, [
+            'effective_from' => '2026-02-01', 'notes' => 'After review',
+            'sections' => [[...$mobility, 'goal' => 'Walk to the shop', 'risk' => 'low'], $sleep], 'risk_assessments' => [$risk],
+        ])->assertCreated();
+        $this->actingAs($first)->postJson($url, [
+            'effective_from' => '2026-03-01', 'notes' => 'After review', 'sections' => [$sleep], 'risk_assessments' => [[...$risk, 'likelihood' => 4]],
+        ])->assertCreated();
+
+        $this->actingAs($first)->getJson($url)->assertOk()
+            ->assertJsonPath('data.*.version', [3, 2, 1])
+            ->assertJsonPath('data.*.status', ['active', 'archived', 'archived'])
+            ->assertJsonPath('data.*.created_by_name', ['First Author', 'Second Author', 'First Author'])
+            ->assertJsonPath('data.0.changes', ['Removed Mobility', 'Changed risk "Loose rug": likelihood'])
+            ->assertJsonPath('data.1.changes', ['Changed Mobility: risk level, goal', 'Added Sleep', 'Added risk "Loose rug"', 'Updated the notes'])
+            ->assertJsonPath('data.2.changes', [])
+            ->assertJsonPath('data.2.sections.0.goal', 'Walk independently with frame');
+    }
+
     public function test_a_section_accepts_equipment_and_a_valid_risk_level(): void
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);

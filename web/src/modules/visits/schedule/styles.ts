@@ -19,6 +19,15 @@ export const STATUS_TONE: Record<VisitStatus, CardTone> = {
   cancelled: { bg: "bg-paper", text: "text-inksoft", border: "border-line", accent: "bg-inksoft/40" },
 };
 
+/** The same statuses as badges, outside the calendar. */
+export const VISIT_BADGE_TONE: Record<VisitStatus, "success" | "warning" | "neutral" | "danger" | "info"> = {
+  scheduled: "info",
+  in_progress: "warning",
+  completed: "success",
+  missed: "danger",
+  cancelled: "neutral",
+};
+
 export const BAND_TONE: Record<TimeBand, CardTone> = {
   morning: { bg: "bg-ambertint", text: "text-ink", border: "border-amber/50", accent: "bg-amber" },
   lunch: { bg: "bg-limetint", text: "text-ink", border: "border-lime/50", accent: "bg-lime" },

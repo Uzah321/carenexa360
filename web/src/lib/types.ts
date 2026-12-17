@@ -126,7 +126,13 @@ export interface ServiceUser {
   language: string | null;
   phone: string | null;
   email: string | null;
+  /** The whole address on one line. Built by the API from the parts below. */
   address: string | null;
+  address_line_1: string | null;
+  address_line_2: string | null;
+  town: string | null;
+  county: string | null;
+  postcode: string | null;
   latitude: number | null;
   longitude: number | null;
   /** The client's own check-in zone in metres; null uses the organisation's. */
@@ -144,6 +150,11 @@ export interface ServiceUser {
   alcohol_intake: string | null;
   resuscitation_status: ResuscitationStatus | null;
   resuscitation_notes: string | null;
+  /** When the decision was recorded, and by whom: separate from its form. */
+  resuscitation_recorded_at: string | null;
+  resuscitation_recorded_by_name?: string | null;
+  /** The signed form behind a DNACPR decision. Null while it's missing. */
+  dnacpr_document?: CareDocument | null;
   medical_history_summary: string | null;
   medical_history_reviewed_at: string | null;
   medical_history_reviewed_by: number | null;
@@ -242,7 +253,7 @@ export interface ServiceUserContact {
 // Mirror App\Modules\ServiceUsers\Models\ServiceUser on the backend.
 export const SMOKING_STATUSES = ["never", "former", "current"] as const;
 export type SmokingStatus = (typeof SMOKING_STATUSES)[number];
-export const RESUSCITATION_STATUSES = ["for_resuscitation", "dnacpr"] as const;
+export const RESUSCITATION_STATUSES = ["for_resuscitation", "dnacpr", "not_confirmed"] as const;
 export type ResuscitationStatus = (typeof RESUSCITATION_STATUSES)[number];
 
 // Mirror App\Modules\MedicalHistory\Models\MedicalHistoryEntry on the backend.
@@ -341,7 +352,39 @@ export interface CarePlan {
   home_care_plan: HomeCarePlan | null;
   sections: CarePlanSection[];
   risk_assessments?: CarePlanRiskAssessment[];
+  /** What this version changed from the one before, in words. Empty for the first. */
+  changes?: string[];
   created_at: string;
+}
+
+/** A risk assessment on the client's Risk Assessment tab: not part of a care plan. */
+export interface RiskAssessment {
+  id: number;
+  service_user_id: number;
+  risk_name: string;
+  risk_triggers: string;
+  risk_management: string;
+  /** The written report, as HTML. Only sent when one assessment is opened. */
+  report?: string | null;
+  version: number;
+  created_by: number | null;
+  created_by_name?: string | null;
+  updated_by_name?: string | null;
+  archived_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RiskAssessmentVersion {
+  id: number;
+  version: number;
+  risk_name: string;
+  risk_triggers: string;
+  risk_management: string;
+  report: string | null;
+  saved_by_name: string | null;
+  saved_at: string;
+  changes: string[];
 }
 
 // The narrative "Home Care Plan" on each version. Mirrors
@@ -619,9 +662,13 @@ export interface Visit {
   client_alerts?: VisitClientAlerts | null;
   carer_id: number | null;
   carer_name?: string | null;
+  /** The kind of visit, e.g. "Personal care". */
+  title: string | null;
   visit_date: string;
   start_time: string;
   end_time: string;
+  /** Only when it isn't at the client's home. */
+  location: string | null;
   care_tasks: string[];
   completed_care_tasks: string[];
   medication_tasks: boolean;

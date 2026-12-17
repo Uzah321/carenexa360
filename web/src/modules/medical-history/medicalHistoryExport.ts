@@ -83,7 +83,6 @@ export function buildMedicalHistoryHtml(
   <p class="meta">${reviewed} · Printed ${esc(todayIso())}</p>
   <h2>Key information</h2>
   <table class="kv">${keyRows}</table>
-  ${serviceUser.medical_history_summary ? `<h3>Summary</h3><p>${multiline(serviceUser.medical_history_summary)}</p>` : ""}
   ${CATEGORY_ORDER.map((category) => categoryHtml(category, entries)).join("\n")}`;
 
   return htmlDocument(`Medical history — ${name}`, body, EXTRA_STYLES);

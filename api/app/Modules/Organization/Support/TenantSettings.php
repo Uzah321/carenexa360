@@ -79,6 +79,16 @@ class TenantSettings
                 "Parkinson's disease", 'Multiple sclerosis', 'Epilepsy', 'Osteoarthritis', 'Rheumatoid arthritis', 'Osteoporosis',
                 'Chronic kidney disease', 'Hypothyroidism', 'Cancer', 'Depression', 'Anxiety', 'Bipolar disorder', 'Schizophrenia',
             ],
+            'disabilities' => [
+                'Physical disability', 'Reduced mobility', 'Wheelchair user', 'Amputation', 'Paralysis', 'Hearing impairment',
+                'Deaf', 'Visual impairment', 'Blind', 'Speech impairment', 'Learning disability', 'Autism', 'ADHD',
+                'Cognitive impairment', 'Acquired brain injury', 'Cerebral palsy', 'Spinal cord injury',
+            ],
+            'visit_types' => [
+                'Personal care', 'Medication', 'Meal preparation', 'Welfare check', 'Companionship', 'Domestic support',
+                'Shopping', 'Waking night', 'Sleep-in', 'Respite', 'Nursing or clinical care', 'Appointment escort',
+                'Assessment', 'Care review',
+            ],
             'allergens' => [
                 'Penicillin', 'Amoxicillin', 'Aspirin', 'Ibuprofen', 'Codeine', 'Morphine', 'Trimethoprim', 'Sulfonamides',
                 'Latex', 'Sticking plasters', 'Chlorhexidine', 'Peanuts', 'Tree nuts', 'Shellfish', 'Eggs', 'Milk', 'Wheat',
@@ -99,8 +109,8 @@ class TenantSettings
 
     public const REFERENCE_LISTS = [
         'care_tasks', 'skills', 'job_titles', 'staff_document_categories', 'client_document_categories',
-        'medication_routes', 'medication_forms', 'equipment', 'medical_conditions', 'allergens', 'vaccines',
-        'cancellation_reasons',
+        'medication_routes', 'medication_forms', 'equipment', 'medical_conditions', 'disabilities', 'allergens', 'vaccines',
+        'visit_types', 'cancellation_reasons',
     ];
 
     /** Validation rules for a settings update (all optional — only what's sent is saved). */

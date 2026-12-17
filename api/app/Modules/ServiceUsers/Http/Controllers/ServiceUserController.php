@@ -3,20 +3,26 @@
 namespace App\Modules\ServiceUsers\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Modules\Identity\Support\RoleAccess;
 use App\Modules\ServiceUsers\Http\Requests\StoreServiceUserRequest;
 use App\Modules\ServiceUsers\Http\Requests\UpdateServiceUserRequest;
 use App\Modules\ServiceUsers\Http\Resources\ServiceUserResource;
 use App\Modules\ServiceUsers\Models\ServiceUser;
+use App\Modules\ServiceUsers\Support\ResuscitationRecord;
 use App\Notifications\AssignmentMessages;
 use App\Support\AssignmentNotifier;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class ServiceUserController extends Controller
 {
+    /** What the client's own page shows beyond the record itself. */
+    public const RELATIONS = ['carers', 'medicalHistoryReviewer', 'resuscitationRecorder', 'dnacprDocument.uploadedBy'];
+
     /**
      * Search and status filtering are applied server-side, before pagination —
      * filtering the current page in the browser instead would silently miss
@@ -64,16 +70,19 @@ class ServiceUserController extends Controller
     {
         $attributes = $request->validated();
         $carerIds = Arr::pull($attributes, 'carer_ids');
+        $dnacprForm = Arr::pull($attributes, 'dnacpr_document');
 
-        $serviceUser = ServiceUser::create([
-            ...$attributes,
-            'tenant_id' => $request->user()->tenant_id,
-        ]);
+        $serviceUser = $this->save(
+            new ServiceUser(['tenant_id' => $request->user()->tenant_id]),
+            $attributes,
+            $dnacprForm,
+            $request->user(),
+        );
 
         AssignmentNotifier::notify($serviceUser->care_manager_id, AssignmentMessages::careManager($serviceUser));
         $this->syncCarers($serviceUser, $carerIds);
 
-        return (new ServiceUserResource($serviceUser->fresh()->load('carers')))
+        return (new ServiceUserResource($serviceUser->fresh()->load(self::RELATIONS)))
             ->response()
             ->setStatusCode(201);
     }
@@ -85,21 +94,38 @@ class ServiceUserController extends Controller
             403
         );
 
-        return new ServiceUserResource($serviceUser->load(['carers', 'medicalHistoryReviewer']));
+        return new ServiceUserResource($serviceUser->load(self::RELATIONS));
     }
 
     public function update(UpdateServiceUserRequest $request, ServiceUser $serviceUser)
     {
         $attributes = $request->validated();
         $carerIds = Arr::pull($attributes, 'carer_ids');
+        $dnacprForm = Arr::pull($attributes, 'dnacpr_document');
 
         $previousManager = $serviceUser->care_manager_id;
-        $serviceUser->update($attributes);
+        $this->save($serviceUser, $attributes, $dnacprForm, $request->user());
 
         AssignmentNotifier::notifyIfChanged($previousManager, $serviceUser->care_manager_id, AssignmentMessages::careManager($serviceUser));
         $this->syncCarers($serviceUser, $carerIds);
 
-        return new ServiceUserResource($serviceUser->fresh()->load('carers'));
+        return new ServiceUserResource($serviceUser->fresh()->load(self::RELATIONS));
+    }
+
+    /** The client and, with a DNACPR decision, its form: both or neither. */
+    protected function save(ServiceUser $serviceUser, array $attributes, ?UploadedFile $dnacprForm, User $user): ServiceUser
+    {
+        return DB::transaction(function () use ($serviceUser, $attributes, $dnacprForm, $user) {
+            $serviceUser->fill($attributes);
+            ResuscitationRecord::stamp($serviceUser, $user);
+            $serviceUser->save();
+
+            if ($dnacprForm) {
+                ResuscitationRecord::attach($serviceUser, $dnacprForm, $user);
+            }
+
+            return $serviceUser;
+        });
     }
 
     /**
@@ -134,7 +160,7 @@ class ServiceUserController extends Controller
 
         $serviceUser->update(['status' => 'inactive']);
 
-        return new ServiceUserResource($serviceUser->fresh()->load('carers'));
+        return new ServiceUserResource($serviceUser->fresh()->load(self::RELATIONS));
     }
 
     public function reactivate(Request $request, ServiceUser $serviceUser)
@@ -143,7 +169,7 @@ class ServiceUserController extends Controller
 
         $serviceUser->update(['status' => 'active']);
 
-        return new ServiceUserResource($serviceUser->fresh()->load('carers'));
+        return new ServiceUserResource($serviceUser->fresh()->load(self::RELATIONS));
     }
 
     /**

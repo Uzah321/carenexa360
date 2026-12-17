@@ -2,6 +2,7 @@
 
 namespace App\Modules\ServiceUsers\Http\Resources;
 
+use App\Modules\Documents\Http\Resources\DocumentResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -23,7 +24,13 @@ class ServiceUserResource extends JsonResource
             'language' => $this->language,
             'phone' => $this->phone,
             'email' => $this->email,
+            // The whole address on one line; the parts below build it.
             'address' => $this->address,
+            'address_line_1' => $this->address_line_1,
+            'address_line_2' => $this->address_line_2,
+            'town' => $this->town,
+            'county' => $this->county,
+            'postcode' => $this->postcode,
             // Eloquent's decimal:7 cast returns a string (to preserve
             // precision) — cast to float here so the frontend gets real
             // numbers to hand straight to Leaflet/Haversine math.
@@ -41,6 +48,10 @@ class ServiceUserResource extends JsonResource
             'alcohol_intake' => $this->alcohol_intake,
             'resuscitation_status' => $this->resuscitation_status,
             'resuscitation_notes' => $this->resuscitation_notes,
+            'resuscitation_recorded_at' => $this->resuscitation_recorded_at,
+            'resuscitation_recorded_by_name' => $this->whenLoaded('resuscitationRecorder', fn () => $this->resuscitationRecorder?->name),
+            'dnacpr_document_id' => $this->dnacpr_document_id,
+            'dnacpr_document' => $this->whenLoaded('dnacprDocument', fn () => $this->dnacprDocument ? new DocumentResource($this->dnacprDocument) : null),
             'medical_history_summary' => $this->medical_history_summary,
             'medical_history_reviewed_at' => $this->medical_history_reviewed_at,
             'medical_history_reviewed_by' => $this->medical_history_reviewed_by,

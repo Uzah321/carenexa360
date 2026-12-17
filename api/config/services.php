@@ -42,6 +42,12 @@ return [
         ],
     ],
 
+    // Royal Mail address lists for the postcode lookup. Optional: without a
+    // key the lookup still finds the town and map position (AddressLookup).
+    'ideal_postcodes' => [
+        'key' => env('IDEAL_POSTCODES_API_KEY'),
+    ],
+
     'osrm' => [
         'url' => env('OSRM_URL', 'http://127.0.0.1:5001'),
     ],

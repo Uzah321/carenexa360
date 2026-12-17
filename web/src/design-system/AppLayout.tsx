@@ -231,6 +231,13 @@ export function AppLayout({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isMobileNavOpen]);
 
+  // Also on the click itself, not only once the page has changed: a page with
+  // unsaved work can hold the change back, and its question is behind the menu.
+  function closeMenus() {
+    setFlyout(null);
+    setIsMobileNavOpen(false);
+  }
+
   const initials = user?.name
     ? user.name
         .split(" ")
@@ -268,6 +275,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
               <NavLink
                 key={item.to}
                 to={item.to}
+                onClick={closeMenus}
                 className={({ isActive }) =>
                   `rounded-lg px-3 py-2 text-left font-medium transition-colors duration-150 ${DARK_FOCUS} ${
                     isActive ? DARK_ACTIVE : "text-lilac hover:bg-white/10 hover:text-white"
@@ -327,6 +335,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         <div className="mt-3 flex items-center gap-3">
           <Link
             to="/account"
+            onClick={closeMenus}
             className={`text-sm font-medium text-lilac transition-colors duration-150 hover:text-white ${DARK_FOCUS}`}
           >
             My Account
@@ -457,6 +466,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                     <NavLink
                       key={item.to}
                       to={item.to}
+                      onClick={closeMenus}
                       className={({ isActive }) =>
                         `rounded-lg px-3 py-2 text-left font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-1 ${
                           isActive ? "bg-tealtint font-semibold text-teal" : "text-inksoft hover:bg-paper hover:text-ink"

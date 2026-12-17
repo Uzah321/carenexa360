@@ -32,9 +32,40 @@ export function useVisit(id: number | null) {
   });
 }
 
+/** One client's calls between two dates, for the calendar on their profile. A double-up is one entry. */
+export function useClientCalendar(serviceUserId: number, from: string, to: string) {
+  return useQuery({
+    // Under "visits", so booking, moving or cancelling anywhere refreshes it.
+    queryKey: ["visits", "client", serviceUserId, "calendar", from, to],
+    queryFn: async () => {
+      const { data } = await apiClient.get<{ data: Visit[] }>(`/service-users/${serviceUserId}/visits/calendar`, { params: { from, to } });
+      return data.data;
+    },
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** One client's visits still to come, or everything before. */
+export function useClientVisits(serviceUserId: number, view: "upcoming" | "history", status: string, page: number) {
+  return useQuery({
+    queryKey: ["visits", "client", serviceUserId, view, status, page],
+    queryFn: async () => {
+      const { data } = await apiClient.get<Paginated<Visit>>(`/service-users/${serviceUserId}/visits`, {
+        params: { view, page, ...(status ? { status } : {}) },
+      });
+      return data;
+    },
+    placeholderData: keepPreviousData,
+  });
+}
+
 export interface CreateVisitInput {
   service_user_id: number;
   carer_id?: number | null;
+  /** The type of visit. */
+  title?: string | null;
+  /** Only when it isn't at the client's home. */
+  location?: string | null;
   visit_date: string;
   start_time: string;
   end_time: string;
@@ -50,6 +81,8 @@ export interface CreateVisitInput {
   /** Double-ups: how many carers the call needs. carer_id fills place 1, additional_carer_ids the rest. */
   carers_required?: number;
   additional_carer_ids?: (number | null)[];
+  /** Refuse to book a call the client already has at exactly these times. */
+  prevent_duplicates?: boolean;
 }
 
 interface MutationResult<T> {
@@ -72,6 +105,8 @@ export function useCreateVisit() {
 
 export interface UpdateVisitInput {
   carer_id?: number | null;
+  title?: string | null;
+  location?: string | null;
   visit_date?: string;
   start_time?: string;
   end_time?: string;

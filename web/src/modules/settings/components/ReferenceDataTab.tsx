@@ -3,6 +3,9 @@ import { Alert, Button, Card, CardBody, CardHeader, TagInput } from "../../../de
 import { DEFAULT_SETTINGS, REFERENCE_LISTS, REFERENCE_LIST_LABELS, type ReferenceList } from "../defaults";
 import { useSaveSettings } from "./useSaveSettings";
 
+/** Immunisations aren't recorded in the app any more, so their list has nothing to feed. */
+const SHOWN_LISTS = REFERENCE_LISTS.filter((key) => key !== "vaccines");
+
 /**
  * The organisation's own lists — care tasks, skills, job titles, document
  * categories, medication routes and forms, equipment — offered as quick
@@ -57,7 +60,7 @@ function ReferenceDataForm({
           </div>
         )}
         <div className="grid grid-cols-1 gap-x-8 gap-y-6 lg:grid-cols-2">
-          {REFERENCE_LISTS.map((key) => (
+          {SHOWN_LISTS.map((key) => (
             <div key={key}>
               <div className="mb-1 flex items-baseline justify-between gap-2">
                 <label htmlFor={`ref-${key}`} className="text-sm font-medium text-ink">

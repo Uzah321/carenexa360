@@ -24,7 +24,11 @@ export interface ServiceUserInput {
   language?: string | null;
   phone?: string | null;
   email?: string | null;
-  address?: string | null;
+  address_line_1?: string | null;
+  address_line_2?: string | null;
+  town?: string | null;
+  county?: string | null;
+  postcode?: string | null;
   latitude?: number | null;
   longitude?: number | null;
   geofence_radius_meters?: number | null;
@@ -37,7 +41,8 @@ export interface ServiceUserInput {
   alcohol_intake?: string | null;
   resuscitation_status?: ResuscitationStatus | null;
   resuscitation_notes?: string | null;
-  medical_history_summary?: string | null;
+  /** The signed form, needed to record a DNACPR decision. */
+  dnacpr_document?: File | null;
   mobility_notes?: string | null;
   communication_needs?: string | null;
   dietary_needs?: string | null;
@@ -66,6 +71,24 @@ export interface ServiceUserInput {
   carers_per_visit?: number | null;
   carers_per_visit_notes?: string | null;
   immediate_risks?: string[];
+}
+
+/**
+ * A client's details with a file have to go as a form rather than JSON. A
+ * form only carries text, so nulls go as blanks and booleans as 1 or 0,
+ * which the API reads the same way.
+ */
+function withFile(input: Partial<ServiceUserInput>): FormData {
+  const form = new FormData();
+  const add = (key: string, value: unknown) => {
+    if (value === undefined) return;
+    if (Array.isArray(value)) value.forEach((item, i) => add(`${key}[${i}]`, item));
+    else if (value instanceof File) form.append(key, value);
+    else if (typeof value === "boolean") form.append(key, value ? "1" : "0");
+    else form.append(key, value === null ? "" : String(value));
+  };
+  for (const [key, value] of Object.entries(input)) add(key, value);
+  return form;
 }
 
 export interface ServiceUserFilters {
@@ -117,7 +140,7 @@ export function useCreateServiceUser() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (input: ServiceUserInput) => {
-      const { data } = await apiClient.post<{ data: ServiceUser }>("/service-users", input);
+      const { data } = await apiClient.post<{ data: ServiceUser }>("/service-users", input.dnacpr_document ? withFile(input) : input);
       return data.data;
     },
     onSuccess: () => {
@@ -130,11 +153,19 @@ export function useUpdateServiceUser(id: number) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (input: Partial<ServiceUserInput>) => {
-      const { data } = await apiClient.patch<{ data: ServiceUser }>(`/service-users/${id}`, input);
+      if (!input.dnacpr_document) {
+        const { data } = await apiClient.patch<{ data: ServiceUser }>(`/service-users/${id}`, input);
+        return data.data;
+      }
+      // PHP only reads uploads from a POST, so the method goes in the form.
+      const form = withFile(input);
+      form.append("_method", "PATCH");
+      const { data } = await apiClient.post<{ data: ServiceUser }>(`/service-users/${id}`, form);
       return data.data;
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["service-users", id] });
+      void queryClient.invalidateQueries({ queryKey: ["service-users", "list"] });
     },
   });
 }

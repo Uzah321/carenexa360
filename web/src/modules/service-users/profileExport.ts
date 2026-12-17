@@ -167,7 +167,7 @@ export function clientProfileHtml(
   const alerts = `
     <div class="alerts">
       <div class="dnar${dnar === "in_place" ? " in-place" : ""}"><h2>DNAR</h2><p>${text(
-        dnar === "in_place" ? "In place" : dnar === "not_in_place" ? "Not in place" : null,
+        dnar === "in_place" ? "In place" : dnar === "not_in_place" ? "Not in place" : dnar === "not_confirmed" ? "Not yet confirmed" : null,
       )}</p></div>
       <div><h2>Allergies</h2><p>${text(allergySummary(serviceUser))}</p></div>
       <div class="conditions"><h2>Medical conditions</h2><p>${text(conditionsOf(serviceUser).join(", "))}</p></div>
@@ -179,7 +179,7 @@ export function clientProfileHtml(
     item("Religion", serviceUser.religious_background),
     item("Language", serviceUser.language),
     item("Interpreter", serviceUser.interpreter_needs),
-    item("I live with", serviceUser.living_arrangements),
+    item("Living", serviceUser.living_arrangements),
     item("Address", serviceUser.address, true),
     item("Phone", serviceUser.phone, true),
     item("Email", serviceUser.email, true),

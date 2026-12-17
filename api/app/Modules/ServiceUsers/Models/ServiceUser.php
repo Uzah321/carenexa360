@@ -14,6 +14,7 @@ use App\Modules\MedicalHistory\Models\MedicalHistoryEntry;
 use App\Modules\Medications\Models\Medication;
 use App\Modules\Observations\Models\Observation;
 use App\Modules\Organization\Models\Branch;
+use App\Modules\RiskAssessments\Models\RiskAssessment;
 use App\Modules\Visits\Models\Visit;
 use App\Support\Concerns\BelongsToTenant;
 use App\Support\Concerns\HasAuditLog;
@@ -32,7 +33,28 @@ class ServiceUser extends Model
 
     public const SMOKING_STATUSES = ['never', 'former', 'current'];
 
-    public const RESUSCITATION_STATUSES = ['for_resuscitation', 'dnacpr'];
+    /**
+     * for_resuscitation: no DNACPR decision, CPR would be attempted.
+     * dnacpr: a decision is in place.
+     * not_confirmed: asked for, but not established yet. Never to be read
+     * as either of the others.
+     */
+    public const RESUSCITATION_STATUSES = ['for_resuscitation', 'dnacpr', 'not_confirmed'];
+
+    /**
+     * The Care Pathway: the care and support needs every client's record has
+     * to cover. Mirrored in web/src/modules/service-users/carePathway.ts.
+     */
+    public const CARE_PATHWAY_FIELDS = [
+        'communication_needs' => 'Communication',
+        'sensory_cognition_needs' => 'Sensory needs and cognition',
+        'personal_care_needs' => 'Toileting and personal hygiene',
+        'dietary_needs' => 'Nutrition and hydration',
+        'mobility_notes' => 'Mobility and transfers',
+    ];
+
+    /** The address in parts, in the order it's written. */
+    public const ADDRESS_PARTS = ['address_line_1', 'address_line_2', 'town', 'county', 'postcode'];
 
     protected $fillable = [
         'tenant_id',
@@ -48,6 +70,11 @@ class ServiceUser extends Model
         'phone',
         'email',
         'address',
+        'address_line_1',
+        'address_line_2',
+        'town',
+        'county',
+        'postcode',
         'latitude',
         'longitude',
         'geofence_radius_meters',
@@ -65,6 +92,9 @@ class ServiceUser extends Model
         'alcohol_intake',
         'resuscitation_status',
         'resuscitation_notes',
+        'resuscitation_recorded_at',
+        'resuscitation_recorded_by',
+        'dnacpr_document_id',
         'medical_history_summary',
         'medical_history_reviewed_at',
         'medical_history_reviewed_by',
@@ -113,10 +143,36 @@ class ServiceUser extends Model
             'disabilities' => 'array',
             'no_known_allergies' => 'boolean',
             'medical_history_reviewed_at' => 'datetime',
+            'resuscitation_recorded_at' => 'datetime',
             'discharge_date' => 'date',
             'immediate_risks' => 'array',
             'carers_per_visit' => 'integer',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // `address` is what reports, the route planner, the family portal and
+        // the printed profile read, so it always matches the parts. An
+        // address saved whole (from before there were parts) stays as it is.
+        static::saving(function (self $serviceUser) {
+            $parts = array_filter(
+                array_map(fn ($part) => trim((string) $serviceUser->{$part}), self::ADDRESS_PARTS),
+                fn ($part) => $part !== '',
+            );
+
+            if ($serviceUser->isDirty(self::ADDRESS_PARTS)) {
+                if ($parts !== []) {
+                    $serviceUser->address = implode(', ', $parts);
+                } elseif (! $serviceUser->isDirty('address')) {
+                    $serviceUser->address = null;
+                }
+            } elseif ($parts !== [] && $serviceUser->isDirty('address')) {
+                foreach (self::ADDRESS_PARTS as $part) {
+                    $serviceUser->{$part} = null;
+                }
+            }
+        });
     }
 
     public function branch(): BelongsTo
@@ -172,6 +228,22 @@ class ServiceUser extends Model
     public function medicalHistoryReviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'medical_history_reviewed_by');
+    }
+
+    public function resuscitationRecorder(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'resuscitation_recorded_by');
+    }
+
+    /** The signed form supporting the DNACPR decision now in place. */
+    public function dnacprDocument(): BelongsTo
+    {
+        return $this->belongsTo(Document::class, 'dnacpr_document_id');
+    }
+
+    public function riskAssessments(): HasMany
+    {
+        return $this->hasMany(RiskAssessment::class);
     }
 
     public function currentAllergies(): HasMany

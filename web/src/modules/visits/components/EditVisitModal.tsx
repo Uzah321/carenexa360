@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Alert, Button, FormField, Input, Modal, Select, TagInput, Textarea } from "../../../design-system";
+import { Alert, Button, FormField, Input, Modal, Select, SelectWithOther, TagInput, Textarea } from "../../../design-system";
 import { useStaff } from "../../staff/api";
 import { deliversVisits } from "../../../lib/access";
 import { VISIT_PRIORITIES, type Visit } from "../../../lib/types";
@@ -10,6 +10,8 @@ import { CancelVisitModal } from "./CancelVisitModal";
 function visitToEditForm(visit: Visit): UpdateVisitInput {
   return {
     carer_id: visit.carer_id,
+    title: visit.title ?? "",
+    location: visit.location ?? "",
     visit_date: visit.visit_date,
     start_time: visit.start_time,
     end_time: visit.end_time,
@@ -105,6 +107,16 @@ export function EditVisitModal({ visit, onClose }: { visit: Visit | null; onClos
             status back to Scheduled to reinstate it.
           </p>
         )}
+        <FormField label="Visit type" htmlFor="edit-visit-title">
+          <SelectWithOther
+            id="edit-visit-title"
+            options={tenantSettings().reference_data.visit_types ?? []}
+            placeholder="Not set"
+            otherPlaceholder="Name this visit"
+            value={editForm.title ?? ""}
+            onChange={(title) => setEditForm({ ...editForm, title })}
+          />
+        </FormField>
         <FormField label="Carer" htmlFor="edit-visit-carer">
           <Select
             id="edit-visit-carer"
@@ -153,6 +165,15 @@ export function EditVisitModal({ visit, onClose }: { visit: Visit | null; onClos
             />
           </FormField>
         </div>
+        <FormField label="Location" htmlFor="edit-visit-location" hint="Leave blank for the client's home.">
+          <Input
+            id="edit-visit-location"
+            maxLength={255}
+            placeholder="Client's home"
+            value={editForm.location ?? ""}
+            onChange={(e) => setEditForm({ ...editForm, location: e.target.value })}
+          />
+        </FormField>
         <FormField label="Priority" htmlFor="edit-visit-priority">
           <Select
             id="edit-visit-priority"

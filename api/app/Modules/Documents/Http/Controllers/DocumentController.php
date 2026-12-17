@@ -7,14 +7,19 @@ use App\Models\User;
 use App\Modules\Documents\Http\Requests\StoreDocumentRequest;
 use App\Modules\Documents\Http\Resources\DocumentResource;
 use App\Modules\Documents\Models\Document;
+use App\Modules\Documents\Support\DocumentStore;
 use App\Modules\Identity\Support\RoleAccess;
 use App\Modules\ServiceUsers\Models\ServiceUser;
+use App\Modules\ServiceUsers\Support\ResuscitationRecord;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class DocumentController extends Controller
 {
+    private const VIEWABLE_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+
     public function index(Request $request, ServiceUser $serviceUser)
     {
         abort_unless(
@@ -29,22 +34,17 @@ class DocumentController extends Controller
 
     public function store(StoreDocumentRequest $request, ServiceUser $serviceUser)
     {
-        $file = $request->file('file');
-        $storedName = Str::uuid()->toString().'.'.$file->getClientOriginalExtension();
-        $path = $file->storeAs("documents/{$serviceUser->tenant_id}/{$serviceUser->id}", $storedName, 'local');
+        $document = DB::transaction(function () use ($request, $serviceUser) {
+            $document = DocumentStore::forServiceUser(
+                $serviceUser,
+                $request->file('file'),
+                $request->user(),
+                $request->safe()->only(['category', 'expiry_date', 'visible_to_family']),
+            );
+            ResuscitationRecord::linkIfMissing($serviceUser, $document);
 
-        $document = $serviceUser->documents()->create([
-            'tenant_id' => $serviceUser->tenant_id,
-            'category' => $request->validated('category'),
-            'original_filename' => $file->getClientOriginalName(),
-            'path' => $path,
-            'mime_type' => $file->getClientMimeType(),
-            'size' => $file->getSize(),
-            'version' => 1,
-            'uploaded_by' => $request->user()->id,
-            'expiry_date' => $request->validated('expiry_date'),
-            'visible_to_family' => $request->validated('visible_to_family', false),
-        ]);
+            return $document;
+        });
 
         return new DocumentResource($document->load('uploadedBy'));
     }
@@ -58,9 +58,37 @@ class DocumentController extends Controller
         return Storage::disk('local')->download($document->path, $document->original_filename);
     }
 
+    /**
+     * Opens the file in the browser instead of saving it. Only for types a
+     * browser shows safely, going by what the file really is rather than
+     * what it was uploaded as: anything else has to be downloaded.
+     */
+    public function view(Request $request, Document $document)
+    {
+        self::assertCanAccess($request->user(), $document);
+
+        $disk = Storage::disk('local');
+        abort_unless($disk->exists($document->path), 404);
+
+        $type = $disk->mimeType($document->path);
+        abort_unless(in_array($type, self::VIEWABLE_TYPES, true), 415, 'This file can\'t be shown in the browser. Download it instead.');
+
+        return $disk->response($document->path, $document->original_filename, [
+            'Content-Type' => $type,
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
     public function destroy(Request $request, Document $document)
     {
         self::assertCanAccess($request->user(), $document);
+
+        if (ResuscitationRecord::isInUse($document)) {
+            throw ValidationException::withMessages([
+                'document' => 'This form supports the DNACPR decision now in place. Upload a replacement in Medical History first.',
+            ]);
+        }
 
         Storage::disk('local')->delete($document->path);
         $document->delete();

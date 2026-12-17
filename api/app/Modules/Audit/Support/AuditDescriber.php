@@ -30,7 +30,7 @@ class AuditDescriber
         'user_id', 'carer_id', 'care_manager_id', 'assigned_to', 'administered_by', 'witness_id', 'responsible_staff_id',
         'action_owner_id', 'created_by', 'recorded_by', 'reported_by', 'reviewed_by', 'responsible_user_id', 'staff_user_id',
         'checked_by', 'approved_by', 'acknowledged_by', 'author_id', 'uploaded_by', 'posted_by', 'completed_by',
-        'closed_by', 'overridden_by', 'medical_history_reviewed_by',
+        'closed_by', 'overridden_by', 'medical_history_reviewed_by', 'resuscitation_recorded_by', 'updated_by',
     ];
 
     /** Kinds of record: label, how to name one, where it lives in the app. */
@@ -55,7 +55,8 @@ class AuditDescriber
             'Visit' => ['Visit', fn ($a) => self::join(self::dateOnly($a['visit_date'] ?? null).(isset($a['start_time']) ? ' '.substr($a['start_time'], 0, 5) : ''), $client($a['service_user_id'] ?? null)), fn ($a, $id) => "/visits/{$id}"],
             'CarePlan' => ['Care plan', fn ($a) => self::join(isset($a['version']) ? "Version {$a['version']}" : null, $client($a['service_user_id'] ?? null)), fn ($a) => $clientLink($a['service_user_id'] ?? null)],
             'CarePlanSection' => ['Care plan section', fn ($a) => self::join(self::label($a['area'] ?? null), $client(self::planClient($a['care_plan_id'] ?? null))), fn ($a) => $clientLink(self::planClient($a['care_plan_id'] ?? null))],
-            'CarePlanRiskAssessment' => ['Risk assessment', fn ($a) => self::join($a['hazard'] ?? null, $client(self::planClient($a['care_plan_id'] ?? null))), fn ($a) => $clientLink(self::planClient($a['care_plan_id'] ?? null))],
+            'CarePlanRiskAssessment' => ['Care plan risk', fn ($a) => self::join($a['hazard'] ?? null, $client(self::planClient($a['care_plan_id'] ?? null))), fn ($a) => $clientLink(self::planClient($a['care_plan_id'] ?? null))],
+            'RiskAssessment' => ['Risk assessment', fn ($a) => self::join($a['risk_name'] ?? null, $client($a['service_user_id'] ?? null)), fn ($a) => $clientLink($a['service_user_id'] ?? null)],
             'AssessmentResponse' => ['Assessment', fn ($a) => self::join(self::label($a['status'] ?? null), $client($a['service_user_id'] ?? null)), fn ($a) => $clientLink($a['service_user_id'] ?? null)],
             'AssessmentTemplate' => ['Assessment template', fn ($a) => $a['name'] ?? null, fn () => '/assessment-templates'],
             'CareNote' => ['Care note', fn ($a) => self::join(Str::limit((string) ($a['caption'] ?? ''), 60) ?: null, $client($a['service_user_id'] ?? null)), fn ($a) => $clientLink($a['service_user_id'] ?? null)],

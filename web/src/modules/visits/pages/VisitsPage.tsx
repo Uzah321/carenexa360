@@ -12,6 +12,7 @@ import {
   Pagination,
   RowActionsMenu,
   Select,
+  SelectWithOther,
   StatusBadge,
   TagInput,
   type Column,
@@ -70,7 +71,8 @@ export function VisitsPage() {
   const [error, setError] = useState<string | null>(null);
 
   const { data, isLoading } = useVisits({ date: date || undefined, page });
-  const { data: serviceUsers } = useServiceUsers(1);
+  // Every active client, not the API's default first page of 15.
+  const { data: serviceUsers } = useServiceUsers(1, { status: "active", perPage: 200 });
   const { data: staff } = useStaff(1, 500);
   const createVisit = useCreateVisit();
 
@@ -153,6 +155,7 @@ export function VisitsPage() {
       },
     },
     { key: "service_user", header: "Service User", render: (row) => row.service_user_name ?? "—" },
+    { key: "title", header: "Visit Type", render: (row) => row.title ?? "—" },
     {
       key: "carer",
       header: "Carer",
@@ -280,6 +283,16 @@ export function VisitsPage() {
                 </option>
               ))}
             </Select>
+          </FormField>
+          <FormField label="Visit type" htmlFor="visit-title">
+            <SelectWithOther
+              id="visit-title"
+              options={tenantSettings().reference_data.visit_types ?? []}
+              placeholder="Not set"
+              otherPlaceholder="Name this visit"
+              value={form.title ?? ""}
+              onChange={(title) => setForm({ ...form, title })}
+            />
           </FormField>
           <FormField label="Carers needed" htmlFor="visit-carers-required">
             <Select

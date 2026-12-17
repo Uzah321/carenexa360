@@ -7,6 +7,7 @@ use App\Modules\Identity\Support\RoleAccess;
 use App\Modules\MedicalHistory\Http\Requests\SaveMedicalHistoryEntryRequest;
 use App\Modules\MedicalHistory\Http\Resources\MedicalHistoryEntryResource;
 use App\Modules\MedicalHistory\Models\MedicalHistoryEntry;
+use App\Modules\ServiceUsers\Http\Controllers\ServiceUserController;
 use App\Modules\ServiceUsers\Http\Resources\ServiceUserResource;
 use App\Modules\ServiceUsers\Models\ServiceUser;
 use Illuminate\Http\Request;
@@ -95,6 +96,6 @@ class MedicalHistoryController extends Controller
             'medical_history_reviewed_by' => $request->user()->id,
         ]);
 
-        return new ServiceUserResource($serviceUser->fresh()->load(['carers', 'medicalHistoryReviewer']));
+        return new ServiceUserResource($serviceUser->fresh()->load(ServiceUserController::RELATIONS));
     }
 }

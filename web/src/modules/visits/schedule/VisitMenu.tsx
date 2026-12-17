@@ -124,6 +124,7 @@ export function VisitMenu({
     >
       <div className="border-b border-line px-2.5 pb-2 pt-1">
         <p className="truncate text-sm font-semibold text-ink">{visit.service_user_name ?? "Visit"}</p>
+        {visit.title && <p className="truncate text-xs font-medium text-ink">{visit.title}</p>}
         <p className="mt-0.5 flex items-center gap-1.5 text-xs text-inksoft">
           <span className="tabular-nums">
             {formatLongDate(visit.visit_date)} · {visit.start_time}–{visit.end_time} ({formatDuration(visitMinutes(visit))})

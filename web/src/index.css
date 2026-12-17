@@ -151,3 +151,77 @@ body {
   border-radius: 2px;
   padding: 0 1px;
 }
+
+/* A written document (DocumentEditor, and reading one back). The sizes match
+   the PDF, RiskAssessmentPdf on the API. */
+.document-text {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 11pt;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.document-text > * + * {
+  margin-top: 0.5rem;
+}
+
+.document-text h1,
+.document-text h2,
+.document-text h3 {
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.document-text h1 {
+  font-size: 17pt;
+}
+
+.document-text h2 {
+  font-size: 14pt;
+}
+
+.document-text h3 {
+  font-size: 12pt;
+}
+
+.document-text * + h1,
+.document-text * + h2,
+.document-text * + h3 {
+  margin-top: 1rem;
+}
+
+.document-text ul,
+.document-text ol {
+  padding-left: 1.75rem;
+}
+
+.document-text ul {
+  list-style: disc;
+}
+
+.document-text ol {
+  list-style: decimal;
+}
+
+.document-text hr {
+  margin-block: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.document-text blockquote {
+  border-left: 3px solid var(--line);
+  padding-left: 0.75rem;
+}
+
+.document-text mark {
+  background-color: #fde68a;
+  color: inherit;
+}
+
+.document-text p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: color-mix(in oklab, var(--inksoft) 70%, transparent);
+  pointer-events: none;
+}

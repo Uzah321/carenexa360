@@ -8,12 +8,13 @@ use App\Modules\ServiceUsers\Models\ServiceUser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\RegistersClients;
 use Tests\TestCase;
 
 /** The "My Essential Information" profile: its fields, photo and contacts. */
 class ClientProfileTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, RegistersClients;
 
     private function makeClient(string $slug = 'tenant-a'): array
     {
@@ -34,8 +35,7 @@ class ClientProfileTest extends TestCase
             'interpreter_needs' => 'None',
             'religious_background' => 'Quaker',
             'living_arrangements' => 'Lives with a friend',
-            'sensory_cognition_needs' => 'Wears glasses.',
-            'personal_care_needs' => 'Prefers a shower to a bath.',
+            ...$this->carePathway(['personal_care_needs' => 'Prefers a shower to a bath.']),
             'medication_storage' => 'In the bathroom cabinet.',
             'medication_how_taken' => 'With a glass of milk.',
             'medication_support' => 'A reminder each morning.',

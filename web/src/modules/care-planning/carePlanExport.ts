@@ -175,7 +175,7 @@ const SCOPE_TITLES: Record<CarePlanExportScope["kind"], string> = {
   full: "Care Plan",
   "home-care-plan": "Home Care Plan",
   area: "Care Plan",
-  risks: "Risk Assessment",
+  risks: "Care Plan Risks",
   "medication-risk": "Medication Risk Assessment",
   goals: "Care Plan Goals",
 };
@@ -199,7 +199,7 @@ function medicationRisksHtml(assessments: CarePlanRiskAssessment[]): string {
     : "<p>No medication risk assessments recorded.</p>";
 }
 
-/** Mirrors the "Care plan area risk levels" table on the Risk Assessment tab. */
+/** Mirrors the "Care plan area risk levels" table on the Care Plan Risks tab. */
 function areaRiskLevelsHtml(sections: CarePlanSection[]): string {
   const order: Record<string, number> = { high: 0, medium: 1, low: 2 };
   const withRisk = sections.filter((s) => s.risk).sort((a, b) => (order[a.risk ?? ""] ?? 3) - (order[b.risk ?? ""] ?? 3));

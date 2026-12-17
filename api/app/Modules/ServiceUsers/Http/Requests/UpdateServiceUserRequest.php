@@ -3,13 +3,14 @@
 namespace App\Modules\ServiceUsers\Http\Requests;
 
 use App\Modules\ServiceUsers\Models\ServiceUser;
+use App\Modules\ServiceUsers\Support\ResuscitationRecord;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class UpdateServiceUserRequest extends FormRequest
 {
-    use EssentialInformationRules;
+    use EssentialInformationRules, RegistrationRules;
 
     public function authorize(): bool
     {
@@ -54,7 +55,7 @@ class UpdateServiceUserRequest extends FormRequest
             'language' => ['nullable', 'string', 'max:50'],
             'phone' => ['nullable', 'string', 'max:50'],
             'email' => ['nullable', 'email', 'max:255'],
-            'address' => ['nullable', 'string'],
+            ...$this->addressRules(),
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'funding_source' => ['nullable', 'string', 'max:255'],
@@ -65,7 +66,9 @@ class UpdateServiceUserRequest extends FormRequest
             'no_known_allergies' => ['sometimes', 'boolean'],
             'smoking_status' => ['nullable', 'string', Rule::in(ServiceUser::SMOKING_STATUSES)],
             'alcohol_intake' => ['nullable', 'string', 'max:255'],
-            'resuscitation_status' => ['nullable', 'string', Rule::in(ServiceUser::RESUSCITATION_STATUSES)],
+            // Can change, but can't go back to unanswered.
+            'resuscitation_status' => ['sometimes', 'required', 'string', Rule::in(ServiceUser::RESUSCITATION_STATUSES)],
+            'dnacpr_document' => ['nullable', ...ResuscitationRecord::FILE_RULES],
             'resuscitation_notes' => ['nullable', 'string'],
             'medical_history_summary' => ['nullable', 'string'],
             'mobility_notes' => ['nullable', 'string'],
@@ -97,6 +100,9 @@ class UpdateServiceUserRequest extends FormRequest
                         'This client has allergies on record — mark them resolved before confirming no known allergies.',
                     );
                 }
+
+                $this->checkCarePathway($validator, $serviceUser);
+                $this->checkDnacprDocument($validator, $serviceUser);
             },
         ];
     }

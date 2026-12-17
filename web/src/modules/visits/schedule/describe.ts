@@ -10,10 +10,12 @@ export function describeVisit(visit: Visit, issues?: VisitIssue[]): string {
   const allergies = visit.client_alerts?.allergies?.map((a) => a.name) ?? [];
   return [
     `${visit.service_user_name ?? "Client"} with ${visit.carer_name ?? "no carer assigned"}`,
+    visit.title,
     `${visit.start_time}–${visit.end_time} (${formatDuration(visitMinutes(visit))})`,
     `${TIME_BAND_LABEL[timeBandFor(visit.start_time)]} call`,
     STATUS_LABEL[visit.status],
     required > 1 ? `double-up, place ${visit.slot ?? 1} of ${required}` : null,
+    visit.location ? `at ${visit.location}` : null,
     visit.medication_tasks ? "medication" : null,
     allergies.length ? `allergies: ${allergies.join(", ")}` : null,
     visit.status === "cancelled" && visit.cancellation_reason ? `cancelled: ${visit.cancellation_reason}` : null,

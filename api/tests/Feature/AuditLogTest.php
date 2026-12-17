@@ -12,11 +12,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\Concerns\RegistersClients;
 use Tests\TestCase;
 
 class AuditLogTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, RegistersClients;
 
     protected function makeUserWithRole(Tenant $tenant, string $roleName): User
     {
@@ -147,7 +148,7 @@ class AuditLogTest extends TestCase
         $carer = $this->makeUserWithRole($tenant, 'Carer / Domestic');
         $tenantB = Tenant::create(['name' => 'Tenant B', 'slug' => 'tenant-b', 'country' => 'UK']);
         $ownerB = $this->makeUserWithRole($tenantB, 'Administrator');
-        $this->actingAs($other)->postJson('/api/v1/service-users', ['first_name' => 'Peter', 'last_name' => 'Sibanda'])->assertCreated();
+        $this->actingAs($other)->postJson('/api/v1/service-users', $this->registration(['first_name' => 'Peter', 'last_name' => 'Sibanda']))->assertCreated();
 
         $this->actingAs($owner)->getJson("/api/v1/audit-log?user_id={$other->id}")
             ->assertOk()->assertJsonPath('data.0.record_name', 'Peter Sibanda');

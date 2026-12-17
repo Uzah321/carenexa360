@@ -36,18 +36,20 @@ export function initials(serviceUser: Pick<ServiceUser, "first_name" | "last_nam
   return `${serviceUser.first_name[0] ?? ""}${serviceUser.last_name[0] ?? ""}`.toUpperCase();
 }
 
-export type DnarState = "in_place" | "not_in_place" | "not_recorded";
+export type DnarState = "in_place" | "not_in_place" | "not_confirmed" | "not_recorded";
 
-/** DNAR (DNACPR) as the profile shows it: in place, not in place, or never recorded. */
+/** DNAR (DNACPR) as the profile shows it: in place, not in place, still to be confirmed, or never recorded. */
 export function dnarState(serviceUser: Pick<ServiceUser, "resuscitation_status">): DnarState {
   if (serviceUser.resuscitation_status === "dnacpr") return "in_place";
   if (serviceUser.resuscitation_status === "for_resuscitation") return "not_in_place";
+  if (serviceUser.resuscitation_status === "not_confirmed") return "not_confirmed";
   return "not_recorded";
 }
 
 export const DNAR_LABEL: Record<DnarState, string> = {
   in_place: "DNAR in place",
   not_in_place: "No DNAR — for resuscitation",
+  not_confirmed: "DNAR not yet confirmed",
   not_recorded: "DNAR not recorded",
 };
 

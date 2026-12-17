@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Addresses\Http\Controllers\AddressLookupController;
 use App\Modules\Analytics\Http\Controllers\OperationsDashboardController;
 use App\Modules\Analytics\Http\Controllers\TodayController;
 use App\Modules\Assessments\Http\Controllers\AssessmentResponseController;
@@ -37,6 +38,7 @@ use App\Modules\Payroll\Http\Controllers\PayslipController;
 use App\Modules\Quality\Http\Controllers\ComplaintController;
 use App\Modules\Quality\Http\Controllers\SpotCheckController;
 use App\Modules\Reports\Http\Controllers\ReportGeneratorController;
+use App\Modules\RiskAssessments\Http\Controllers\RiskAssessmentController;
 use App\Modules\Rostering\Http\Controllers\ShiftController;
 use App\Modules\Safeguarding\Http\Controllers\SafeguardingCaseController;
 use App\Modules\ServiceUsers\Http\Controllers\FamilyPortalController;
@@ -49,6 +51,7 @@ use App\Modules\Tracking\Http\Controllers\DutyPeriodController;
 use App\Modules\Training\Http\Controllers\TrainingCourseController;
 use App\Modules\Training\Http\Controllers\TrainingRecordController;
 use App\Modules\Visits\Http\Controllers\RouteController;
+use App\Modules\Visits\Http\Controllers\ServiceUserVisitController;
 use App\Modules\Visits\Http\Controllers\VisitCancellationController;
 use App\Modules\Visits\Http\Controllers\VisitCheckInController;
 use App\Modules\Visits\Http\Controllers\VisitController;
@@ -139,6 +142,13 @@ Route::prefix('v1')->group(function () {
                 Route::get('/{serviceUser}/care-notes', [CareNoteController::class, 'index']);
                 Route::post('/{serviceUser}/care-notes', [CareNoteController::class, 'store']);
 
+                Route::get('/{serviceUser}/risk-assessments', [RiskAssessmentController::class, 'index']);
+                Route::post('/{serviceUser}/risk-assessments', [RiskAssessmentController::class, 'store']);
+
+                // The client's calendar. Booking and changing visits stays under /visits.
+                Route::get('/{serviceUser}/visits', [ServiceUserVisitController::class, 'index']);
+                Route::get('/{serviceUser}/visits/calendar', [ServiceUserVisitController::class, 'calendar']);
+
                 Route::get('/{serviceUser}/medical-history', [MedicalHistoryController::class, 'index']);
                 Route::post('/{serviceUser}/medical-history', [MedicalHistoryController::class, 'store']);
                 Route::post('/{serviceUser}/medical-history/review', [MedicalHistoryController::class, 'review']);
@@ -160,6 +170,22 @@ Route::prefix('v1')->group(function () {
 
             Route::middleware('access:SERVICE_USERS')->group(function () {
                 Route::get('/care-plans/{carePlan}', [CarePlanController::class, 'show']);
+
+                Route::prefix('risk-assessments/{riskAssessment}')->group(function () {
+                    Route::get('/', [RiskAssessmentController::class, 'show']);
+                    Route::patch('/', [RiskAssessmentController::class, 'update']);
+                    Route::patch('/archive', [RiskAssessmentController::class, 'archive']);
+                    Route::patch('/restore', [RiskAssessmentController::class, 'restore']);
+                    Route::get('/versions', [RiskAssessmentController::class, 'versions']);
+                    Route::get('/pdf', [RiskAssessmentController::class, 'pdf']);
+                });
+
+                // Throttled: each lookup is a call to an outside service, and may be charged for.
+                Route::middleware('throttle:60,1')->prefix('address-lookup')->group(function () {
+                    Route::get('/postcode', [AddressLookupController::class, 'postcode']);
+                    Route::get('/search', [AddressLookupController::class, 'search']);
+                    Route::get('/nearest', [AddressLookupController::class, 'nearest']);
+                });
 
                 Route::get('/assessment-templates', [AssessmentTemplateController::class, 'index']);
                 Route::post('/assessment-templates', [AssessmentTemplateController::class, 'store']);
@@ -199,6 +225,7 @@ Route::prefix('v1')->group(function () {
             // Client and staff documents both download and delete through
             // these, so DocumentController checks access by what it belongs to.
             Route::get('/documents/{document}/download', [DocumentController::class, 'download']);
+            Route::get('/documents/{document}/view', [DocumentController::class, 'view']);
             Route::delete('/documents/{document}', [DocumentController::class, 'destroy']);
 
             Route::prefix('incidents')->group(function () {

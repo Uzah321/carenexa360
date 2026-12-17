@@ -29,6 +29,8 @@ class StoreVisitRequest extends FormRequest
                 'integer',
                 Rule::exists('users', 'id')->where('tenant_id', $tenantId),
             ],
+            'title' => ['nullable', 'string', 'max:255'],
+            'location' => ['nullable', 'string', 'max:255'],
             'visit_date' => ['required', 'date'],
             'start_time' => ['required', 'date_format:H:i'],
             'end_time' => ['required', 'date_format:H:i', 'after:start_time'],
@@ -42,7 +44,10 @@ class StoreVisitRequest extends FormRequest
             'recurrence' => ['nullable', 'array'],
             'recurrence.weekdays' => ['required_with:recurrence', 'array', 'min:1'],
             'recurrence.weekdays.*' => ['integer', 'between:0,6'],
-            'recurrence.until' => ['required_with:recurrence', 'date', 'after_or_equal:visit_date'],
+            'recurrence.until' => ['required_with:recurrence', 'date', 'after_or_equal:visit_date', ...$this->latestRepeat()],
+            // Refuses a call the client already has at exactly these times.
+            // Sent by the client's calendar; the Schedule leaves it to the planner.
+            'prevent_duplicates' => ['sometimes', 'boolean'],
             // Double-up calls: carer_id fills slot 1, additional_carer_ids the
             // rest in order. Slots left without a carer are created unassigned.
             'carers_required' => ['nullable', 'integer', 'between:1,'.Visit::MAX_CARERS],
@@ -52,6 +57,22 @@ class StoreVisitRequest extends FormRequest
                 'integer',
                 Rule::exists('users', 'id')->where('tenant_id', $tenantId),
             ],
+        ];
+    }
+
+    /** Each repeat is booked as a visit of its own, so a mistyped year can't run to thousands. */
+    private function latestRepeat(): array
+    {
+        $start = strtotime((string) $this->input('visit_date'));
+
+        return $start ? ['before_or_equal:'.date('Y-m-d', strtotime('+1 year', $start))] : [];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'recurrence.until.before_or_equal' => 'Visits can be booked up to a year ahead at a time.',
+            'end_time.after' => 'The end time must be after the start time.',
         ];
     }
 

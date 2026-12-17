@@ -26,6 +26,8 @@ class UpdateVisitRequest extends FormRequest
                 'integer',
                 Rule::exists('users', 'id')->where('tenant_id', $tenantId),
             ],
+            'title' => ['nullable', 'string', 'max:255'],
+            'location' => ['nullable', 'string', 'max:255'],
             'visit_date' => ['sometimes', 'required', 'date'],
             'start_time' => ['sometimes', 'required', 'date_format:H:i'],
             'end_time' => ['sometimes', 'required', 'date_format:H:i', 'after:start_time'],

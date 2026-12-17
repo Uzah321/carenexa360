@@ -21,6 +21,7 @@ use App\Modules\Observations\Models\Observation;
 use App\Modules\Payroll\Models\Payslip;
 use App\Modules\Quality\Models\Complaint;
 use App\Modules\Quality\Models\SpotCheck;
+use App\Modules\RiskAssessments\Models\RiskAssessment;
 use App\Modules\Rostering\Models\Shift;
 use App\Modules\Safeguarding\Models\SafeguardingCase;
 use App\Modules\ServiceUsers\Models\ServiceUser;
@@ -72,6 +73,7 @@ class ReportClientFilter
         MedicalHistoryEntry::class => 'service_user_id',
         Medication::class => 'service_user_id',
         Observation::class => 'service_user_id',
+        RiskAssessment::class => 'service_user_id',
         SafeguardingCase::class => 'service_user_id',
         SpotCheck::class => 'service_user_id',
         AssessmentResponse::class => 'service_user_id',

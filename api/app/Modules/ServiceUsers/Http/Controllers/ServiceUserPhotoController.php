@@ -50,7 +50,7 @@ class ServiceUserPhotoController extends Controller
             Storage::disk('local')->delete($previous);
         }
 
-        return new ServiceUserResource($serviceUser->fresh()->load('carers'));
+        return new ServiceUserResource($serviceUser->fresh()->load(ServiceUserController::RELATIONS));
     }
 
     public function destroy(Request $request, ServiceUser $serviceUser)
@@ -62,6 +62,6 @@ class ServiceUserPhotoController extends Controller
             $serviceUser->update(['photo_path' => null]);
         }
 
-        return new ServiceUserResource($serviceUser->fresh()->load('carers'));
+        return new ServiceUserResource($serviceUser->fresh()->load(ServiceUserController::RELATIONS));
     }
 }

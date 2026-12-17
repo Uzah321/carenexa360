@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 
 interface ModalProps {
   isOpen: boolean;
@@ -11,6 +11,7 @@ interface ModalProps {
 }
 
 export function Modal({ isOpen, onClose, title, children, footer, size = "default" }: ModalProps) {
+  const titleId = useId();
   if (!isOpen) return null;
 
   return (
@@ -20,11 +21,11 @@ export function Modal({ isOpen, onClose, title, children, footer, size = "defaul
       <div
         role="dialog"
         aria-modal="true"
-        aria-labelledby="modal-title"
+        aria-labelledby={titleId}
         className={`animate-panel-in flex max-h-[90vh] w-full ${size === "wide" ? "max-w-4xl" : "max-w-lg"} flex-col overflow-hidden rounded-lg border border-line bg-white shadow-xl`}
       >
         <div className="flex shrink-0 items-center justify-between border-b border-line px-5 py-3">
-          <h2 id="modal-title" className="font-display text-base font-semibold text-ink">
+          <h2 id={titleId} className="font-display text-base font-semibold text-ink">
             {title}
           </h2>
           <button

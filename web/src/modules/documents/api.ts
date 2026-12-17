@@ -45,7 +45,9 @@ export function useUploadDocument(serviceUserId: number) {
   return useMutation({
     mutationFn: (input: UploadDocumentInput) => uploadServiceUserDocument(serviceUserId, input),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["service-users", serviceUserId, "documents"] });
+      // The whole client, not just the list: a DNACPR form uploaded here
+      // becomes the one supporting their decision.
+      void queryClient.invalidateQueries({ queryKey: ["service-users", serviceUserId] });
     },
   });
 }
@@ -105,4 +107,16 @@ export async function downloadDocument(documentId: number, filename: string) {
   link.download = filename;
   link.click();
   window.URL.revokeObjectURL(url);
+}
+
+/** Types the API will show in the browser rather than only download. */
+const VIEWABLE = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
+
+export function canViewDocument(document: Pick<CareDocument, "mime_type">): boolean {
+  return VIEWABLE.includes(document.mime_type ?? "");
+}
+
+/** Opens in a new tab. The browser sends the session cookie, so it's a plain link. */
+export function documentViewUrl(documentId: number): string {
+  return `/api/v1/documents/${documentId}/view`;
 }

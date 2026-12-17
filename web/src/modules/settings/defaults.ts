@@ -12,8 +12,10 @@ export const REFERENCE_LISTS = [
   "medication_forms",
   "equipment",
   "medical_conditions",
+  "disabilities",
   "allergens",
   "vaccines",
+  "visit_types",
   "cancellation_reasons",
 ] as const;
 export type ReferenceList = (typeof REFERENCE_LISTS)[number];
@@ -92,6 +94,16 @@ export const DEFAULT_SETTINGS: EffectiveTenantSettings = {
       "Parkinson's disease", "Multiple sclerosis", "Epilepsy", "Osteoarthritis", "Rheumatoid arthritis", "Osteoporosis",
       "Chronic kidney disease", "Hypothyroidism", "Cancer", "Depression", "Anxiety", "Bipolar disorder", "Schizophrenia",
     ],
+    disabilities: [
+      "Physical disability", "Reduced mobility", "Wheelchair user", "Amputation", "Paralysis", "Hearing impairment",
+      "Deaf", "Visual impairment", "Blind", "Speech impairment", "Learning disability", "Autism", "ADHD",
+      "Cognitive impairment", "Acquired brain injury", "Cerebral palsy", "Spinal cord injury",
+    ],
+    visit_types: [
+      "Personal care", "Medication", "Meal preparation", "Welfare check", "Companionship", "Domestic support",
+      "Shopping", "Waking night", "Sleep-in", "Respite", "Nursing or clinical care", "Appointment escort",
+      "Assessment", "Care review",
+    ],
     allergens: [
       "Penicillin", "Amoxicillin", "Aspirin", "Ibuprofen", "Codeine", "Morphine", "Trimethoprim", "Sulfonamides",
       "Latex", "Sticking plasters", "Chlorhexidine", "Peanuts", "Tree nuts", "Shellfish", "Eggs", "Milk", "Wheat",
@@ -120,7 +132,9 @@ export const REFERENCE_LIST_LABELS: Record<ReferenceList, { label: string; usedF
   medication_forms: { label: "Medication forms", usedFor: "Offered when adding a medication." },
   equipment: { label: "Equipment", usedFor: "Offered on care plan sections." },
   medical_conditions: { label: "Medical conditions", usedFor: "Offered when recording conditions, mental health and family history." },
+  disabilities: { label: "Disabilities", usedFor: "Offered when recording a client's disabilities and impairments." },
+  visit_types: { label: "Visit types", usedFor: "Offered when booking a visit, and shown on the Schedule and the client's calendar." },
   allergens: { label: "Allergens", usedFor: "Offered when recording a client's allergies." },
-  vaccines: { label: "Vaccines", usedFor: "Offered when recording a client's immunisations." },
+  vaccines: { label: "Vaccines", usedFor: "Kept with existing immunisation records. No longer offered anywhere." },
   cancellation_reasons: { label: "Cancellation reasons", usedFor: "Offered when cancelling a visit, and shown on the Cancelled Visits and Visit Detail Period reports." },
 };

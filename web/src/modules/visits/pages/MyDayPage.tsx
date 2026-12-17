@@ -180,7 +180,11 @@ export function MyDayPage() {
                 </span>
                 <StatusBadge label={visit.status.replaceAll("_", " ")} tone={STATUS_TONE[visit.status]} />
               </div>
-              <div className="mt-1 text-sm text-inksoft">{visit.service_user_name ?? "—"}</div>
+              <div className="mt-1 text-sm text-inksoft">
+                {visit.service_user_name ?? "—"}
+                {visit.title && ` · ${visit.title}`}
+              </div>
+              {visit.location && <div className="mt-1 text-xs font-medium text-ink">At {visit.location}, not their home</div>}
               {(visit.carers_required ?? 1) > 1 && (
                 <div className="mt-1 text-xs font-medium text-ink">
                   Double-up with{" "}

@@ -28,6 +28,7 @@ export function ClientAlertsPanel({ alerts }: { alerts: VisitClientAlerts | null
 
   const isDnacpr = alerts.resuscitation_status === "dnacpr";
   const isForCpr = alerts.resuscitation_status === "for_resuscitation";
+  const isUnconfirmed = alerts.resuscitation_status === "not_confirmed";
   const hasAllergies = alerts.allergies.length > 0;
   const isNoKnownAllergies = !hasAllergies && alerts.no_known_allergies;
 
@@ -40,6 +41,12 @@ export function ClientAlertsPanel({ alerts }: { alerts: VisitClientAlerts | null
           ) : (
             <p>Do not attempt CPR. Check with the office where the signed form is kept.</p>
           )}
+        </Alert>
+      )}
+
+      {isUnconfirmed && (
+        <Alert tone="warning" title="DNACPR status not yet confirmed">
+          <p className="whitespace-pre-line">{alerts.resuscitation_notes || "The office is still finding out whether there's a decision in place."}</p>
         </Alert>
       )}
 

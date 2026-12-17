@@ -26,6 +26,7 @@ class VisitResource extends JsonResource
             ] : null),
             'carer_id' => $this->carer_id,
             'carer_name' => $this->whenLoaded('carer', fn () => $this->carer?->name),
+            'title' => $this->title,
             'visit_date' => $this->visit_date?->toDateString(),
             // The start_time/end_time columns aren't cast, so the DB driver
             // hands back whatever it stores (often "H:i:s"). Trim to "H:i" so
@@ -34,6 +35,8 @@ class VisitResource extends JsonResource
             // still pass validation on save.
             'start_time' => $this->start_time ? substr($this->start_time, 0, 5) : null,
             'end_time' => $this->end_time ? substr($this->end_time, 0, 5) : null,
+            // Set only when it isn't at the client's home.
+            'location' => $this->location,
             'care_tasks' => $this->care_tasks ?? [],
             'completed_care_tasks' => $this->completed_care_tasks ?? [],
             'medication_tasks' => $this->medication_tasks,

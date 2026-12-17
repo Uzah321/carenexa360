@@ -13,3 +13,9 @@ export function apiErrorMessage(err: unknown, fallback = "Something went wrong. 
   if (errors) return Object.values(errors).flat().join(" ");
   return response?.data?.message ?? fallback;
 }
+
+/** A 422's messages keyed by field, to show each beside its own input. Empty for anything else. */
+export function apiFieldErrors(err: unknown): Record<string, string> {
+  const errors = (err as { response?: { data?: { errors?: Record<string, string[]> } } }).response?.data?.errors ?? {};
+  return Object.fromEntries(Object.entries(errors).map(([field, messages]) => [field, messages[0]]));
+}

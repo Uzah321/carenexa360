@@ -40,6 +40,7 @@ export function EditableCard({
   headerExtra,
   className = "",
   canEdit = true,
+  size,
 }: {
   title: string;
   subtitle?: string;
@@ -54,6 +55,7 @@ export function EditableCard({
   headerExtra?: ReactNode;
   className?: string;
   canEdit?: boolean;
+  size?: "default" | "wide";
 }) {
   return (
     <Card className={className}>
@@ -78,6 +80,7 @@ export function EditableCard({
       <Modal
         isOpen={isOpen}
         onClose={() => onOpenChange(false)}
+        size={size}
         title={`Edit ${title}`}
         footer={
           <>

@@ -12,11 +12,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\Concerns\RegistersClients;
 use Tests\TestCase;
 
 class AssignmentNotificationTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, RegistersClients;
 
     protected Tenant $tenant;
 
@@ -129,11 +130,9 @@ class AssignmentNotificationTest extends TestCase
         $manager = $this->staff();
         $next = $this->staff('Next Manager');
 
-        $id = $this->actingAs($admin)->postJson('/api/v1/service-users', [
-            'first_name' => 'Ruth',
-            'last_name' => 'Chikafu',
+        $id = $this->actingAs($admin)->postJson('/api/v1/service-users', $this->registration([
             'care_manager_id' => $manager->id,
-        ])->assertCreated()->json('data.id');
+        ]))->assertCreated()->json('data.id');
         $this->assertEmailed($manager, 'care_manager', 'Ruth Chikafu');
 
         $this->actingAs($admin)->patchJson("/api/v1/service-users/{$id}", ['phone' => '0771 000 000'])->assertOk();
@@ -240,11 +239,9 @@ class AssignmentNotificationTest extends TestCase
         $ben = $this->carer('Ben Dube');
         $cara = $this->carer('Cara Ncube');
 
-        $id = $this->actingAs($admin)->postJson('/api/v1/service-users', [
-            'first_name' => 'Ruth',
-            'last_name' => 'Chikafu',
+        $id = $this->actingAs($admin)->postJson('/api/v1/service-users', $this->registration([
             'carer_ids' => [$amy->id, $ben->id],
-        ])->assertCreated()
+        ]))->assertCreated()
             ->assertJsonCount(2, 'data.carers')
             ->json('data.id');
 

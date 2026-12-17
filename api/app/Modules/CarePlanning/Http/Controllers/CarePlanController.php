@@ -7,6 +7,7 @@ use App\Modules\CarePlanning\Http\Requests\StoreCarePlanRequest;
 use App\Modules\CarePlanning\Http\Resources\CarePlanResource;
 use App\Modules\CarePlanning\Models\CarePlan;
 use App\Modules\CarePlanning\Support\CarePathway;
+use App\Modules\CarePlanning\Support\CarePlanChanges;
 use App\Modules\CarePlanning\Support\HomeCarePlan;
 use App\Modules\ServiceUsers\Models\ServiceUser;
 use App\Notifications\AssignmentMessages;
@@ -24,12 +25,15 @@ class CarePlanController extends Controller
             403
         );
 
-        return CarePlanResource::collection(
-            $serviceUser->carePlans()
-                ->with(['sections.responsibleStaff', 'riskAssessments.actionOwner', 'createdBy'])
-                ->orderByDesc('version')
-                ->get()
-        );
+        $plans = $serviceUser->carePlans()
+            ->with(['sections.responsibleStaff', 'riskAssessments.actionOwner', 'createdBy'])
+            ->orderByDesc('version')
+            ->get();
+
+        // The version history: what each version changed from the one before.
+        $plans->each(fn (CarePlan $plan, int $i) => $plan->changes_from_previous = CarePlanChanges::between($plans->get($i + 1), $plan));
+
+        return CarePlanResource::collection($plans);
     }
 
     public function store(StoreCarePlanRequest $request, ServiceUser $serviceUser)
@@ -37,6 +41,10 @@ class CarePlanController extends Controller
         $previousPlan = $serviceUser->carePlans()->where('status', 'active')->with(['sections', 'riskAssessments'])->first();
 
         $carePlan = DB::transaction(function () use ($request, $serviceUser) {
+            // Held until the new version is in, so two people saving at once
+            // get versions 3 and 4 rather than both writing 3.
+            ServiceUser::whereKey($serviceUser->id)->lockForUpdate()->first();
+
             $serviceUser->carePlans()
                 ->where('status', 'active')
                 ->update(['status' => 'archived']);

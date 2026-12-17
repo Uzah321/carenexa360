@@ -200,6 +200,16 @@ export function VisitDetailPage() {
                 </span>
               </dd>
             </div>
+            {visit.title && (
+              <div>
+                <dt className="text-inksoft">Visit type</dt>
+                <dd className="font-medium text-ink">{visit.title}</dd>
+              </div>
+            )}
+            <div>
+              <dt className="text-inksoft">Location</dt>
+              <dd className="font-medium text-ink">{visit.location ?? "Client's home"}</dd>
+            </div>
             <div>
               <dt className="text-inksoft">Carer</dt>
               <dd className="font-medium text-ink">

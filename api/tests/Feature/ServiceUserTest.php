@@ -8,29 +8,30 @@ use App\Modules\ServiceUsers\Models\ServiceUser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\Concerns\RegistersClients;
 use Tests\TestCase;
 
 class ServiceUserTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, RegistersClients;
 
     public function test_tenant_user_can_create_and_view_a_service_user(): void
     {
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
         $user = User::factory()->withRoles('Nurse / Senior Carer')->create(['tenant_id' => $tenant->id]);
 
-        $response = $this->actingAs($user)->postJson('/api/v1/service-users', [
+        $response = $this->actingAs($user)->postJson('/api/v1/service-users', $this->registration([
             'first_name' => 'John',
             'last_name' => 'Smith',
             'date_of_birth' => '1950-01-01',
             'no_known_allergies' => true,
-            'resuscitation_status' => 'dnacpr',
-        ]);
+            'resuscitation_status' => 'for_resuscitation',
+        ]));
 
         $response->assertCreated()
             ->assertJsonPath('data.first_name', 'John')
             ->assertJsonPath('data.no_known_allergies', true)
-            ->assertJsonPath('data.resuscitation_status', 'dnacpr');
+            ->assertJsonPath('data.resuscitation_status', 'for_resuscitation');
 
         $serviceUserId = $response->json('data.id');
 
@@ -45,7 +46,7 @@ class ServiceUserTest extends TestCase
         $tenant = Tenant::create(['name' => 'Tenant A', 'slug' => 'tenant-a', 'country' => 'Zimbabwe']);
         $user = User::factory()->withRoles('Nurse / Senior Carer')->create(['tenant_id' => $tenant->id]);
 
-        $response = $this->actingAs($user)->postJson('/api/v1/service-users', [
+        $response = $this->actingAs($user)->postJson('/api/v1/service-users', $this->registration([
             'first_name' => 'John',
             'last_name' => 'Smith',
             'referring_hospital' => 'Parirenyatwa Group of Hospitals',
@@ -53,7 +54,7 @@ class ServiceUserTest extends TestCase
             'nhs_number' => '462 423 5614',
             'discharge_date' => '2026-09-01',
             'discharge_summary' => 'Discharged post-hip-fracture surgery; needs mobility support and pain review.',
-        ]);
+        ]));
 
         $response->assertCreated()
             ->assertJsonPath('data.referring_hospital', 'Parirenyatwa Group of Hospitals')
